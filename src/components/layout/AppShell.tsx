@@ -85,7 +85,7 @@ function Shell({ children }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const groups = navGroupsFor(user);
   const mine = WORKSPACES.find((workspace) => workspace.key === workspaceOf(user));
-  const isActive = (item) => (item.to ? pathname.startsWith(item.to) : item.anchor === "dashboard");
+  const isActive = (item) => item.to ? pathname === item.to : false;
 
   return (
     <div className="flex min-h-screen bg-background">

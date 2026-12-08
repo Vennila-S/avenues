@@ -1,11 +1,8 @@
-import MeUploadsPage from "@/views/me/MeUploadsPage";
+import MeUploadsView from "@/views/me/MeUploadsView";
 
 export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "Bulk uploads · M&E",
-};
+export const metadata = { title: "Bulk Upload & Duplicates · M&E · Avenues" };
 
 export default function Page() {
-  return <MeUploadsPage />;
+  return <MeUploadsView />;
 }

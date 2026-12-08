@@ -1,0 +1,336 @@
+"use client";
+
+import { Link } from "@/lib/router";
+import {
+  ArrowRight,
+  Banknote,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  Compass,
+  FileText,
+  Landmark,
+  ListChecks,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  UserRound,
+} from "lucide-react";
+import { useStudent } from "@/components/student/StudentProvider";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatCard } from "@/components/common/StatCard";
+import { SectionCard } from "@/components/common/SectionCard";
+import { StatusPill } from "@/components/common/StatusPill";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { formatDate } from "@/lib/format";
+import { CAREER_LIBRARY } from "@/lib/studentCatalog";
+
+const QUICK_LINKS = [
+  { to: "/student/profile", title: "My profile & verification", desc: "Personal details & Registration Base status", icon: UserRound },
+  { to: "/student/assessments", title: "Take assessments", desc: "Psychometric & career interest modules", icon: Sparkles },
+  { to: "/student/reports", title: "Assessment reports", desc: "Career DNA, clusters & downloadable PDF", icon: FileText },
+  { to: "/student/counselling", title: "1-on-1 counselling", desc: "Book sessions, action plan & follow-ups", icon: CalendarClock },
+  { to: "/student/careers", title: "Career library", desc: "Explore career clusters & future roles", icon: Compass },
+  { to: "/student/colleges", title: "College library", desc: "Meghalaya & national institutions", icon: Landmark },
+  { to: "/student/exams", title: "Entrance exams", desc: "CUET, NEET, JEE, NERIST & timelines", icon: ListChecks },
+  { to: "/student/scholarships", title: "Scholarships", desc: "ST Post-Matric, Ishan Uday & merit aid", icon: Banknote },
+  { to: "/student/resources", title: "Skills & resources", desc: "NSQF vocational courses & study guides", icon: BookOpen },
+];
+
+export default function StudentDashboardView() {
+  const { student, assessments, sessions, guidance, followUps, assignedCounsellor } = useStudent();
+
+  if (!student) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-8 text-center">
+        <p className="font-heading text-lg font-semibold">No student record found</p>
+        <p className="mt-1 text-sm text-muted-foreground">Complete self-registration to start your career journey.</p>
+        <Button asChild className="mt-4">
+          <Link to="/student-register">Self-register now</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const latest = assessments[0];
+  const upcoming = sessions.filter((s) => s.status === "scheduled" || s.status === "requested");
+  const verified = student.registration_status === "verified";
+  const hasAssessment = verified && Boolean(latest);
+  const matchedCareers = hasAssessment
+    ? CAREER_LIBRARY.filter(
+        (c) => c.riasec === latest.interest_primary || c.riasec === latest.interest_secondary,
+      )
+    : [];
+
+  const journeySteps = [
+    { label: "Self-registration submitted", done: true, detail: "In Registration Base" },
+    { label: "M&E ID verification", done: verified, detail: verified ? "Added to Programme Base" : "Awaiting M&E review" },
+    { label: "Psychometric assessment", done: hasAssessment, detail: hasAssessment ? `Score ${latest.score}/100` : verified ? "Ready to start" : "Unlocks after M&E" },
+    { label: "Career report & exploration", done: hasAssessment, detail: hasAssessment ? `${latest.interest_primary} profile` : "Unlocks after assessment" },
+    { label: "1-on-1 counselling & plan", done: hasAssessment && (guidance.length > 0 || sessions.some((s) => s.status === "completed")), detail: !hasAssessment ? "Unlocks after assessment" : guidance[0] ? "Action plan shared" : "Schedule with coach" },
+  ];
+  const completedSteps = journeySteps.filter((s) => s.done).length;
+  const progressPct = Math.round((completedSteps / journeySteps.length) * 100);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Student workspace · EKH-IYEP"
+        title={`Welcome, ${student.full_name.split(" ")[0]}`}
+        description={`${student.student_ref} · ${student.grade} · ${student.school} · ${student.district}`}
+        actions={
+          <>
+            {!verified ? (
+              <Button asChild variant="outline" className="rounded-xl">
+                <Link to="/student/profile">
+                  <ShieldCheck className="mr-1.5 h-4 w-4" />
+                  Awaiting M&amp;E verification
+                </Link>
+              </Button>
+            ) : (
+              <Button asChild variant={hasAssessment ? "outline" : "default"} className="rounded-xl">
+                <Link to="/student/assessments">
+                  <Sparkles className="mr-1.5 h-4 w-4" />
+                  {hasAssessment ? "Retake / New assessment" : "Start assessment"}
+                </Link>
+              </Button>
+            )}
+            {hasAssessment ? (
+              <Button asChild className="rounded-xl">
+                <Link to="/student/counselling">
+                  <CalendarClock className="mr-1.5 h-4 w-4" />
+                  Counselling hub
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" disabled className="rounded-xl">
+                <CalendarClock className="mr-1.5 h-4 w-4" />
+                Counselling locked
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      {/* Registration Base vs Programme Base Banner */}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${verified ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-heading text-sm font-semibold">Registration & verification status</h2>
+                <Badge variant={verified ? "default" : "secondary"}>
+                  {verified ? "Verified · Programme Base" : student.registration_status.replaceAll("_", " ")}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {verified
+                  ? `Verified by M&E on ${student.verified_on || "record"}. Your record is active in the Programme Base.`
+                  : student.registration_status === "returned"
+                    ? `Returned by M&E for correction: ${student.verification_note || "Please review your profile details."}`
+                    : "Your record is in the Registration Base. An authorised M&E user uploads your ID proof and completes verification to add you to the Programme Base."}
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/student/profile">
+              View status details <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
+
+        <div className="mt-4 border-t border-border/70 pt-4">
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-medium">Overall student journey progress</span>
+            <span className="text-muted-foreground">{completedSteps} of {journeySteps.length} milestones ({progressPct}%)</span>
+          </div>
+          <Progress value={progressPct} className="h-2" />
+          <div className="mt-3 grid gap-2 sm:grid-cols-5">
+            {journeySteps.map((step, i) => (
+              <div
+                key={step.label}
+                className={`rounded-lg border px-2.5 py-2 text-[11px] ${step.done ? "border-primary/30 bg-primary/5" : "border-border bg-background/60"}`}
+              >
+                <p className="flex items-center gap-1 font-medium">
+                  {step.done ? <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> : <span className="text-muted-foreground">{i + 1}.</span>}
+                  <span className="truncate">{step.label}</span>
+                </p>
+                <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{step.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 4 KPI Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Readiness score"
+          value={hasAssessment && latest?.score ? `${latest.score}/100` : "—"}
+          hint={hasAssessment ? `${latest.mbti_type || "Profile"} · ${latest.interest_primary}` : verified ? "Complete an assessment" : "Unlocks after M&E verification"}
+          icon={Target}
+        />
+        <StatCard
+          label="Assessments completed"
+          value={hasAssessment ? assessments.length : 0}
+          hint={hasAssessment ? `Latest on ${formatDate(latest.taken_date, "d MMM yyyy")}` : verified ? "Ready to start" : "Awaiting M&E verification"}
+          icon={ClipboardCheck}
+        />
+        <StatCard
+          label="Counselling sessions"
+          value={hasAssessment ? upcoming.length : 0}
+          hint={
+            !verified
+              ? "Unlocks after M&E & test"
+              : !hasAssessment
+                ? "Complete assessment first"
+                : upcoming[0]
+                  ? `Next: ${formatDate(upcoming[0].scheduled_for, "d MMM, HH:mm")}`
+                  : "Request 1-on-1 anytime"
+          }
+          icon={CalendarClock}
+        />
+        <StatCard
+          label="Matched pathways"
+          value={matchedCareers.length}
+          hint={hasAssessment ? `Aligned to ${latest.interest_primary}` : "Complete assessment to match"}
+          icon={Compass}
+        />
+      </div>
+
+      {/* Summary Snapshots */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard
+          title="Latest assessment snapshot"
+          description={latest ? "Summary from your psychometric profile" : "Take your assigned assessment to unlock insights"}
+          action={
+            <Link to="/student/reports" className="text-xs font-medium text-primary hover:underline">
+              Open full report →
+            </Link>
+          }
+        >
+          {latest ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge>{latest.mbti_type || "INFJ"}</Badge>
+                <Badge variant="outline">Primary: {latest.interest_primary}</Badge>
+                <Badge variant="outline">Learning: {latest.learning_style || "Visual"}</Badge>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">{latest.summary}</p>
+              <div className="grid grid-cols-2 gap-2 pt-1 text-xs sm:grid-cols-4">
+                {[
+                  ["Verbal", latest.verbal],
+                  ["Numerical", latest.numerical],
+                  ["Spatial", latest.spatial],
+                  ["Reasoning", latest.reasoning],
+                ].map(([label, val]) => (
+                  <div key={String(label)} className="rounded-lg bg-secondary/50 p-2.5">
+                    <p className="text-[10px] text-muted-foreground">{label}</p>
+                    <p className="mt-0.5 font-heading text-sm font-semibold">{val ?? "—"}%</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="py-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                {verified
+                  ? "No assessment recorded yet."
+                  : "Assessments unlock once an M&E user uploads your ID proof and verifies you into the Programme Base."}
+              </p>
+              {verified ? (
+                <Button asChild size="sm" className="mt-3">
+                  <Link to="/student/assessments">Start psychometric assessment</Link>
+                </Button>
+              ) : (
+                <Button asChild size="sm" variant="outline" className="mt-3">
+                  <Link to="/student/profile">Check verification status</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Counsellor & next actions"
+          description={`Assigned coach: ${assignedCounsellor.name}`}
+          action={
+            <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
+              Manage sessions →
+            </Link>
+          }
+        >
+          <div className="space-y-3">
+            {!hasAssessment ? (
+              <p className="py-3 text-xs text-muted-foreground">
+                {!verified
+                  ? "1-on-1 and group counselling unlock after M&E verification and completing your psychometric assessment."
+                  : "Complete your psychometric assessment first so your counsellor can review your profile before scheduling 1-on-1 or group counselling."}
+              </p>
+            ) : upcoming[0] ? (
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">Next appointment · {formatDate(upcoming[0].scheduled_for, "d MMM yyyy, HH:mm")}</span>
+                  <StatusPill value={upcoming[0].status} />
+                </div>
+                <p className="mt-1 text-muted-foreground">{upcoming[0].focus}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Mode: {upcoming[0].mode === "video" ? "Online video" : "In person"} · {upcoming[0].venue_or_link}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">No upcoming session scheduled right now.</p>
+            )}
+
+            {hasAssessment && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Follow-ups ({followUps.filter((f) => f.status !== "closed").length} open)
+                </p>
+                {followUps.slice(0, 2).map((fu) => (
+                  <div key={fu.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs">
+                    <span className="truncate">{fu.objective}</span>
+                    <StatusPill value={fu.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      </div>
+
+      {/* Dedicated Workspace Directory */}
+      <SectionCard
+        title="Explore your workspace"
+        description="Every tool in your sidebar opens a dedicated page for your career planning."
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {QUICK_LINKS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="group flex items-start gap-3 rounded-xl border border-border bg-background/60 p-3.5 transition-colors hover:border-primary/50 hover:bg-card"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold group-hover:text-primary">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{item.desc}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </SectionCard>
+    </div>
+  );
+}

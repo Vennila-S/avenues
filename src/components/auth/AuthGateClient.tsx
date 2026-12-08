@@ -15,21 +15,21 @@ function AuthLoading({ label }: { label: string }) {
 }
 
 /**
- * Client-side gate for signed-in workspaces (replaces TanStack beforeLoad requireSignedIn).
+ * Client-side gate for signed-in workspaces.
+ * Defers rendering children until after mount so SSR and initial client HTML
+ * match identically regardless of localStorage demo state.
  */
 export function AuthGateClient({ children }: { children: ReactNode }) {
   const { user, isLoadingAuth, authError } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  // Keep SSR and the first client paint on the same loading shell so auth
-  // resolution cannot hydrate a different tree (BootScreen vs spinner).
   const [mounted, setMounted] = useState(false);
-
-  const errorType = authError && typeof authError === "object" && "type" in authError ? String((authError as { type?: string }).type || "") : "";
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const errorType = authError && typeof authError === "object" && "type" in authError ? String((authError as { type?: string }).type || "") : "";
 
   useEffect(() => {
     if (!mounted || isLoadingAuth) return;
@@ -41,10 +41,14 @@ export function AuthGateClient({ children }: { children: ReactNode }) {
       from_url: returnTo || "/",
     });
     router.replace(`/login?${params.toString()}`);
-  }, [errorType, isLoadingAuth, mounted, pathname, router, user]);
+  }, [mounted, errorType, isLoadingAuth, pathname, router, user]);
 
   if (!mounted || isLoadingAuth) {
-    return <AuthLoading label="Checking your session…" />;
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loading label="Checking your session…" />
+      </div>
+    );
   }
 
   if (errorType === "user_not_registered") {

@@ -11,6 +11,9 @@ import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
 const ITEM =
   "flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:bg-secondary/40 hover:text-primary";
 
+const DISABLED_ITEM =
+  "flex items-center gap-2 rounded-lg border border-border/60 bg-secondary/30 px-2.5 py-2 text-[11.5px] font-medium text-muted-foreground opacity-70";
+
 export function QuickActions({ student }) {
   const ref = student.student_ref || student.id;
   const guidanceLabel = guidanceLabelFor(student.cohort);
@@ -32,6 +35,17 @@ export function QuickActions({ student }) {
 
   return (
     <Panel eyebrow="Actions" title="What you can do now">
+      {!eligibleForCounselling && (
+        <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            {!verified
+              ? "Student is still awaiting M&E verification into the Programme Base. Counselling actions unlock after verification and assessment."
+              : "Student has not completed their psychometric assessment yet. Counselling and group placement unlock after assessment."}
+          </span>
+        </div>
+      )}
+
       <div className="grid gap-1.5">
         <button type="button" onClick={onDownloadReport} disabled={downloading} className={`${ITEM} text-left`}>
           {downloading ? (

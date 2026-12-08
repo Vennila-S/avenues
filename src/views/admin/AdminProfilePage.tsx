@@ -97,6 +97,11 @@ function AdminProfilePage() {
             </li>
           ))}
         </ul>
+        <div className="flex flex-wrap gap-2 border-t border-border/70 px-4 py-3">
+          <a href="/super-admin" className="inline-flex items-center rounded-md border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground">
+            Attempt Super Admin governance access (shows restriction)
+          </a>
+        </div>
       </Card>
     </div>
   );

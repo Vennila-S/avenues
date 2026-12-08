@@ -20,12 +20,12 @@ function env(name) {
 export function getAppParams() {
   if (isClearAccessTokenRequested()) clearStoredAccessToken();
   return {
-    appId: env("NEXT_PUBLIC_BASE44_APP_ID") || env("VITE_BASE44_APP_ID"),
+    appId: process.env.NEXT_PUBLIC_BASE44_APP_ID || env("VITE_BASE44_APP_ID"),
     token: isBrowser ? getAccessToken() : null,
     functionsVersion:
       (isBrowser && new URLSearchParams(window.location.search).get("functions_version")?.trim()) ||
-      env("NEXT_PUBLIC_BASE44_FUNCTIONS_VERSION") ||
+      process.env.NEXT_PUBLIC_BASE44_FUNCTIONS_VERSION ||
       env("VITE_BASE44_FUNCTIONS_VERSION"),
-    appBaseUrl: env("NEXT_PUBLIC_BASE44_APP_BASE_URL") || env("VITE_BASE44_APP_BASE_URL"),
+    appBaseUrl: process.env.NEXT_PUBLIC_BASE44_APP_BASE_URL || env("VITE_BASE44_APP_BASE_URL"),
   };
 }

@@ -144,8 +144,15 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     if (incomplete.length) {
       list.push({
         key: "assessment",
-        tone: "caution",
-        text: `${incomplete.length} selected student(s) have no completed assessment on record. Grouping stays exploratory.`,
+        tone: "critical",
+        text: `${incomplete.length} selected student(s) have not completed M&E verification and psychometric assessment.`,
+      });
+    }
+    if (excludedCount > 0) {
+      list.push({
+        key: "excluded",
+        tone: "info",
+        text: `${excludedCount} student(s) in this cohort are excluded until M&E verification and psychometric assessment are completed.`,
       });
     }
     const overlapping = groups.filter(

@@ -1,14 +1,27 @@
 import {
   Building2,
   CalendarClock,
+  Banknote,
+  BookOpen,
   ClipboardCheck,
   Compass,
   Crown,
+  Database,
+  FileClock,
+  FileText,
+  FileUp,
+  FolderOpen,
   GraduationCap,
   HeartHandshake,
   LayoutDashboard,
+  Landmark,
+  ListChecks,
+  Settings2,
   ShieldCheck,
   Sparkles,
+  UploadCloud,
+  UserRound,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { WorkspaceKey } from "@/types/avenues";
@@ -23,17 +36,15 @@ export type WorkspaceDef = {
 
 export const WORKSPACES: WorkspaceDef[] = [
   { key: "student", label: "Student", path: "/student", icon: GraduationCap, blurb: "Your pathway" },
-  { key: "me", label: "M&E", path: "/me", icon: ClipboardCheck, blurb: "Verification & uploads" },
+  { key: "me", label: "M&E", path: "/me", icon: ClipboardCheck, blurb: "Registration & verification" },
   { key: "counsellor", label: "Counsellor", path: "/counsellor", icon: HeartHandshake, blurb: "Caseload & sessions" },
   { key: "admin", label: "Admin", path: "/admin", icon: ShieldCheck, blurb: "Students & programmes" },
-  { key: "super_admin", label: "Super Admin", path: "/super-admin", icon: Crown, blurb: "Access & catalogue" },
+  { key: "super_admin", label: "Super Admin", path: "/super-admin", icon: Crown, blurb: "Governance & oversight" },
   { key: "client", label: "Client", path: "/client", icon: Building2, blurb: "Programme monitoring" },
 ];
 
 export const WORKSPACE_BY_KEY: Record<string, WorkspaceDef> = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
 
-// The role chosen on the sign-in screen, remembered on this device so the
-// session opens that workspace even before the account's profile write lands.
 const ROLE_STORAGE_KEY = "avenues.workspace";
 
 export function storedWorkspace() {
@@ -46,49 +57,57 @@ export function storedWorkspace() {
   }
 }
 
-export function setStoredWorkspace(key) {
+export function setStoredWorkspace(key: string) {
   if (typeof window === "undefined" || !WORKSPACE_BY_KEY[key]) return;
   try {
     window.localStorage.setItem(ROLE_STORAGE_KEY, key);
   } catch {
-    // Private browsing with storage disabled: the account's own workspace applies.
+    // Ignore storage errors
   }
 }
 
-// The workspace an account opens: the role chosen at sign-in, else the one
-// assigned to the account, else Student for everyone, Admin for app admins.
-export function workspaceOf(user) {
-  const stored = storedWorkspace();
-  if (stored) return stored;
+export function workspaceOf(user: any): WorkspaceKey {
   const key = user?.workspace ?? user?.data?.workspace;
   if (key && WORKSPACE_BY_KEY[key]) return key;
+  const stored = storedWorkspace();
+  if (stored && WORKSPACE_BY_KEY[stored]) return stored as WorkspaceKey;
   return user?.role === "admin" ? "admin" : "student";
 }
 
-export function homePathFor(user) {
+export function homePathFor(user: any) {
   return WORKSPACE_BY_KEY[workspaceOf(user)]?.path || "/student";
 }
 
-// App admins can move between every workspace; everyone else sees their own.
-export function navFor(user) {
+export function navFor(user: any) {
   if (user?.role === "admin") return WORKSPACES;
   const mine = workspaceOf(user);
   return WORKSPACES.filter((workspace) => workspace.key === mine);
 }
 
-// Sidebar contents per workspace: a subtitle under the brand and labelled groups.
-// Items with `to` are routes; items with `anchor` jump to a section of the workspace page.
 export const WORKSPACE_NAV = {
   student: {
     subtitle: "Student workspace",
     groups: [
       {
-        label: "Pathway",
+        label: "My journey",
         items: [
-          { label: "Dashboard", icon: LayoutDashboard, anchor: "dashboard" },
-          { label: "My assessments", icon: Sparkles, anchor: "assessments" },
-          { label: "My sessions", icon: CalendarClock, anchor: "sessions" },
-          { label: "Pathways", icon: Compass, anchor: "pathways" },
+          { label: "Dashboard", icon: LayoutDashboard, to: "/student", exact: true },
+          { label: "My profile & settings", icon: UserRound, to: "/student/profile" },
+          { label: "Assessments", icon: Sparkles, to: "/student/assessments" },
+          { label: "My reports", icon: FileText, to: "/student/reports" },
+          { label: "Counselling", icon: CalendarClock, to: "/student/counselling" },
+          { label: "Notifications", icon: ShieldCheck, to: "/student/notifications" },
+        ],
+      },
+      {
+        label: "Explore & simulate",
+        items: [
+          { label: "Career library", icon: Compass, to: "/student/careers" },
+          { label: "Career simulation", icon: Sparkles, to: "/student/simulation" },
+          { label: "College library", icon: Landmark, to: "/student/colleges" },
+          { label: "Entrance exams", icon: ListChecks, to: "/student/exams" },
+          { label: "Scholarships", icon: Banknote, to: "/student/scholarships" },
+          { label: "Skills & resources", icon: BookOpen, to: "/student/resources" },
         ],
       },
     ],
@@ -97,41 +116,68 @@ export const WORKSPACE_NAV = {
     subtitle: "Monitoring & evaluation",
     groups: [
       {
-        label: "Registration & verification",
+        label: "Verification",
         items: [
-          { label: "Overview", icon: LayoutDashboard, to: "/me" },
-          { label: "Verification queue", icon: ClipboardCheck, to: "/me/verification" },
+          { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
+          { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue" },
+          { label: "Bulk upload & duplicates", icon: FileUp, to: "/me/uploads" },
+          { label: "Coverage & statistics", icon: Database, to: "/me/coverage" },
+          { label: "Review history", icon: FileClock, to: "/me/activity" },
         ],
       },
     ],
   },
   counsellor: {
     subtitle: "Counsellor workspace",
-    groups: [{ label: "Counselling", items: [{ label: "Dashboard", icon: HeartHandshake, to: "/counsellor" }] }],
+    groups: [{ label: "Counselling", items: [{ label: "Dashboard", icon: HeartHandshake, to: "/counsellor", exact: true }] }],
   },
   admin: {
     subtitle: "Admin workspace",
-    groups: [{ label: "Administration", items: [{ label: "Dashboard", icon: ShieldCheck, to: "/admin" }] }],
+    groups: [{ label: "Administration", items: [{ label: "Dashboard", icon: ShieldCheck, to: "/admin", exact: true }] }],
   },
   super_admin: {
     subtitle: "Super admin",
-    groups: [{ label: "Governance", items: [{ label: "Dashboard", icon: Crown, to: "/super-admin" }] }],
+    groups: [
+      {
+        label: "Governance & control",
+        items: [
+          { label: "Dashboard", icon: LayoutDashboard, to: "/super-admin", exact: true },
+          { label: "User accounts", icon: Users, to: "/super-admin/accounts" },
+          { label: "Roles & permissions", icon: ShieldCheck, to: "/super-admin/permissions" },
+          { label: "Assignments & modules", icon: GraduationCap, to: "/super-admin/assignments" },
+          { label: "Pathways & catalogue", icon: Compass, to: "/super-admin/pathways" },
+          { label: "Master data", icon: Database, to: "/super-admin/master" },
+          { label: "Programme settings", icon: Settings2, to: "/super-admin/settings" },
+          { label: "Audit trail", icon: FileClock, to: "/super-admin/audit" },
+        ],
+      },
+      {
+        label: "Admin operations (inherited)",
+        items: [
+          { label: "Student records", icon: Users, to: "/super-admin/ops/students" },
+          { label: "Bulk uploads", icon: UploadCloud, to: "/super-admin/ops/uploads" },
+          { label: "Verification progress", icon: ClipboardCheck, to: "/super-admin/ops/registration" },
+          { label: "Permitted records", icon: FolderOpen, to: "/super-admin/ops/records" },
+          { label: "Reports & downloads", icon: FileText, to: "/super-admin/ops/reports" },
+        ],
+      },
+    ],
   },
   client: {
     subtitle: "Client workspace",
-    groups: [{ label: "Programme", items: [{ label: "Outcomes", icon: Building2, to: "/client" }] }],
+    groups: [{ label: "Programme", items: [{ label: "Outcomes", icon: Building2, to: "/client", exact: true }] }],
   },
 };
 
-export function workspaceSubtitle(user) {
+export function workspaceSubtitle(user: any) {
   return WORKSPACE_NAV[workspaceOf(user)]?.subtitle || "Workspace";
 }
 
-export function navGroupsFor(user) {
+export function navGroupsFor(user: any) {
   const mine = workspaceOf(user);
   const groups = (WORKSPACE_NAV[mine]?.groups || []).map((group) => ({ ...group, items: [...group.items] }));
-  if (user?.role === "admin") {
-    const others = WORKSPACES.filter((workspace) => workspace.key !== mine);
+  if (user?.role === "admin" && mine === "admin") {
+    const others = WORKSPACES.filter((workspace) => workspace.key !== mine && workspace.key !== "super_admin");
     if (others.length) {
       groups.push({
         label: "Workspaces",
