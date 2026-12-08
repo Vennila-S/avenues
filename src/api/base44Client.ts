@@ -6,17 +6,19 @@ import { mockEntities, shouldUseMockData } from "@/lib/mockEntities";
 import { hasDemoSession } from "@/lib/demoAuth";
 
 const { appId, token, functionsVersion, appBaseUrl } = getAppParams();
+const isLocalPreview = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const useDemoData = () => isLocalPreview || !appId || hasDemoSession();
 
 /** Real SDK client — never spread this object; `asServiceRole` is a throwing getter. */
 let sdk = null;
 try {
-  sdk = createClient({
-    appId: appId || "demo-avenues",
+  sdk = !isLocalPreview && appId ? createClient({
+    appId,
     token: token ?? undefined,
     functionsVersion,
     serverUrl: "",
     appBaseUrl,
-  });
+  }) : null;
 } catch {
   sdk = null;
 }
@@ -27,7 +29,7 @@ function createEntitiesProxy() {
     {
       get(_target, entityName) {
         if (typeof entityName === "symbol") return undefined;
-        if (shouldUseMockData(sdk)) {
+        if (useDemoData() || shouldUseMockData(sdk)) {
           return mockEntities[entityName] || mockEntities.Student;
         }
         return sdk?.entities?.[entityName];
@@ -38,10 +40,11 @@ function createEntitiesProxy() {
 
 const demoAuth = {
   hasToken() {
-    return hasDemoSession() || Boolean(sdk?.auth?.hasToken?.());
+    return useDemoData() ? hasDemoSession() : Boolean(sdk?.auth?.hasToken?.());
   },
   async isAuthenticated() {
     if (hasDemoSession()) return true;
+    if (useDemoData()) return false;
     try {
       return Boolean(await sdk?.auth?.isAuthenticated?.());
     } catch {
@@ -53,14 +56,15 @@ const demoAuth = {
       const { readDemoSession } = await import("@/lib/demoAuth");
       return readDemoSession();
     }
+    if (useDemoData()) return null;
     return sdk?.auth?.me?.();
   },
   async updateMe(payload) {
-    if (hasDemoSession()) return payload;
+    if (useDemoData()) return payload;
     return sdk?.auth?.updateMe?.(payload);
   },
   logout(returnUrl) {
-    if (hasDemoSession()) {
+    if (useDemoData()) {
       window.location.href = returnUrl || "/login";
       return;
     }
@@ -70,6 +74,7 @@ const demoAuth = {
     window.location.href = `/login?returnTo=${encodeURIComponent(returnUrl || "/")}`;
   },
   setToken(next) {
+    if (useDemoData()) return;
     return sdk?.auth?.setToken?.(next);
   },
 };

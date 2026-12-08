@@ -1,0 +1,119 @@
+"use client";
+
+import { CheckCircle2, Settings2, ShieldAlert, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
+import { PageHeader } from "@/components/common/PageHeader";
+import { SectionCard } from "@/components/common/SectionCard";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+
+const SETTING_DEFS = [
+  { key: "selfRegistrationOpen", title: "Student self-registration open", desc: "Allow students to independently self-register via /student-register" },
+  { key: "requireMeIdVerificationForProgrammeBase", title: "Require M&E ID verification for Programme Base", desc: "Only M&E-verified students with ID proof enter Programme Base counts" },
+  { key: "studentsCannotUploadIdDocs", title: "Restrict ID uploads to M&E only", desc: "Prevent students from uploading identification documents themselves" },
+  { key: "restrictConfidentialNotesToCounsellorAndSuperAdmin", title: "Restrict confidential counselling notes", desc: "Hide counsellor-only clinical notes from Student, Client and regular Admin views" },
+  { key: "preserveCounsellingHistoryOnReassign", title: "Preserve counselling history on reassignment", desc: "Keep chronological session records attached to student profile when counsellor changes" },
+  { key: "assessmentAccessEnabled", title: "Psychometric assessment access", desc: "Allow students to take assigned assessments in their workspace" },
+  { key: "notificationsEnabled", title: "Platform notifications", desc: "Show follow-up, verification and session alerts across workspaces" },
+];
+
+export default function SuperAdminSettingsView() {
+  const { sa, mutate } = useSuperAdmin();
+  const settings = sa.programmeSettings || {};
+  const approvals = sa.sensitiveApprovals || [];
+
+  function toggleSetting(key: string, title: string, value: boolean) {
+    mutate(
+      "Updated programme setting",
+      title,
+      `Set to ${value ? "enabled" : "disabled"}`,
+      (state) => {
+        state.programmeSettings[key] = value;
+      },
+    );
+    toast.success(`${title}: ${value ? "enabled" : "disabled"}`);
+  }
+
+  function handleApproval(id: string, decision: "approved" | "rejected") {
+    const item = approvals.find((a: any) => a.id === id);
+    mutate(
+      `Sensitive request ${decision}`,
+      `${item?.type} · ${item?.student_name}`,
+      item?.detail || "",
+      (state) => {
+        state.sensitiveApprovals = state.sensitiveApprovals.map((a: any) =>
+          a.id === id ? { ...a, status: decision } : a,
+        );
+      },
+    );
+    toast.success(`Request ${decision} and recorded in audit trail`);
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Super admin · Programme rules & sensitive controls"
+        title="Programme settings & approvals"
+        description="Configure registration parameters, assessment & privacy rules, and approve sensitive data changes escalated by regular Admins."
+      />
+
+      <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+        <SectionCard
+          title="Programme configuration & access controls"
+          description="Changes immediately enforce behaviour across Student, M&E and Admin screens"
+          action={<Settings2 className="h-4 w-4 text-primary" />}
+        >
+          <div className="space-y-3">
+            {SETTING_DEFS.map((item) => (
+              <div key={item.key} className="flex items-center justify-between gap-4 rounded-xl border p-3.5">
+                <div>
+                  <p className="text-xs font-semibold">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{item.desc}</p>
+                </div>
+                <Switch
+                  aria-label={item.title}
+                  checked={Boolean(settings[item.key])}
+                  onCheckedChange={(val) => toggleSetting(item.key, item.title, val)}
+                />
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Sensitive data & administrative approvals"
+          description="Exercise Super Admin oversight over sensitive changes"
+          action={<ShieldAlert className="h-4 w-4 text-primary" />}
+        >
+          <div className="space-y-3">
+            {approvals.map((item: any) => (
+              <div key={item.id} className="rounded-xl border p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{item.type}</span>
+                  <Badge variant={item.status === "approved" ? "default" : item.status === "rejected" ? "destructive" : "secondary"}>
+                    {item.status}
+                  </Badge>
+                </div>
+                <p className="mt-1 font-medium">{item.student_name} {item.student_ref !== "—" ? `(${item.student_ref})` : ""}</p>
+                <p className="mt-1 text-muted-foreground">{item.detail}</p>
+                <p className="mt-1 text-[10.5px] text-muted-foreground">Requested by {item.requested_by} · {item.requested_at}</p>
+                {item.status === "pending" && (
+                  <div className="mt-3 flex gap-2">
+                    <Button size="sm" onClick={() => handleApproval(item.id, "approved")}>
+                      <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Approve
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleApproval(item.id, "rejected")}>
+                      <XCircle className="mr-1 h-3.5 w-3.5" /> Reject
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      </div>
+    </div>
+  );
+}

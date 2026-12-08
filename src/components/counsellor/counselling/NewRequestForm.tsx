@@ -15,7 +15,12 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
     priority: "routine",
   });
 
-  const selected = students.find((student) => (student.student_ref || student.id) === form.student_ref);
+  const eligibleStudents = students.filter(
+    (student) =>
+      student.registration_status === "verified" &&
+      ["completed", "reviewed"].includes(student.assessment_status),
+  );
+  const selected = eligibleStudents.find((student) => (student.student_ref || student.id) === form.student_ref);
 
   async function submit() {
     if (!selected) {
@@ -86,14 +91,14 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
       }
     >
       <div className="grid gap-2 sm:grid-cols-2">
-        <Field label="Student">
+        <Field label="Student" hint="Only M&E-verified students with completed assessments appear.">
           <select
             value={form.student_ref}
             onChange={(event) => setForm({ ...form, student_ref: event.target.value })}
             className={selectCls}
           >
-            <option value="">Select a student</option>
-            {students.map((student) => (
+            <option value="">Select an eligible student</option>
+            {eligibleStudents.map((student) => (
               <option key={student.id} value={student.student_ref || student.id}>
                 {student.full_name} · {student.student_ref} · {cohortShort(student.cohort)}
               </option>
