@@ -29,7 +29,7 @@ function Mark({ size }) {
   );
 }
 
-export function Logo({ size = 34, bordered = false, wordmark = true, className }) {
+export function Logo({ size = 34, bordered = false, wordmark = true, className = undefined }) {
   return (
     <div
       className={cn(

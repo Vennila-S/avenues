@@ -290,9 +290,9 @@ export function profileFor(student, index) {
 
 // Every chosen dropdown must match: an empty one does not constrain anyone.
 // skipKey leaves one dimension out, so its own menu can be counted against the rest.
-export function matchesFilters(profile, filters, skipKey) {
+export function matchesFilters(profile, filters = {}, skipKey = undefined) {
   return FILTER_DIMENSIONS.every((dimension) => {
-    if (dimension.key === skipKey) return true;
+    if (skipKey && dimension.key === skipKey) return true;
     const chosen = filters[dimension.key];
     if (!chosen) return true;
     return dimension.values(profile).includes(chosen);

@@ -2,7 +2,7 @@ import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { readDemoSession } from "@/lib/demoAuth";
 
 /** Accept flat args or the TanStack-style `{ data }` wrapper used by the UI. */
-function unwrapArgs(payload = {}) {
+function unwrapArgs(payload: any = {}) {
   return payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? payload.data : payload;
 }
 
@@ -42,7 +42,7 @@ function adminWorkspaceFromMock() {
         },
       ]),
     ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+  ].sort((a: any, b: any) => String(a.name || "").localeCompare(String(b.name || "")));
 
   return {
     generated_at: new Date().toISOString(),
@@ -69,8 +69,8 @@ function adminWorkspaceFromMock() {
     reports: store._adminReports || [],
     options: {
       institutions,
-      districts: [...new Set(institutions.map((item) => item.district).filter(Boolean))].sort(),
-      blocks: [...new Set(institutions.map((item) => item.block).filter(Boolean))].sort(),
+      districts: [...new Set(institutions.map((item: any) => item.district).filter(Boolean))].sort(),
+      blocks: [...new Set(institutions.map((item: any) => item.block).filter(Boolean))].sort(),
       classes: [...new Set(students.map((student) => student.grade).filter(Boolean))].sort(),
       cohorts: ["ix_x", "xi_xii", "college"],
       ageGroups: ["13-14", "15-16", "17-18", "19-21", "22+"],
@@ -96,18 +96,59 @@ export async function saveStudentCorrection(payload = {}) {
     throw Object.assign(new Error("Enter a correction reason of at least 5 characters."), { status: 400 });
   }
 
-  const changed = Object.entries(changes || {}).map(([field, next]) => {
-    const previous = student[field];
-    student[field] = next;
-    const raw = store.Student.find((row) => row.id === studentId);
-    if (raw) {
-      if (field === "name") raw.full_name = next;
-      else if (field === "institution") raw.school = next;
-      else if (field === "dob") raw.date_of_birth = next;
-      else if (field === "category") raw.institution_category = next;
-      else raw[field] = next;
-    }
-    return { field, previous, next };
+  const entries = Object.entries(changes || {});
+  if (!entries.length) {
+    throw Object.assign(new Error("No field changes were provided."), { status: 400 });
+  }
+
+  const demo = readDemoSession();
+  const raw = (store.Student || []).find((row) => row.id === studentId);
+  const wasVerified = Boolean(student.programme_base) || student.verification === "verified";
+  const wasReturned = student.verification === "returned" || student.registration_status === "returned";
+  const group = `COR-${Date.now().toString(36).toUpperCase()}`;
+  const at = new Date().toISOString();
+  const today = at.slice(0, 10);
+  const trimmedReason = String(reason).trim();
+
+  const changed = [];
+  for (const [field, nextValue] of entries) {
+    const meta = CORRECTION_FIELDS[field];
+    if (!meta) continue;
+    const next = String(nextValue ?? "").trim();
+    const previous = String(student[meta.studentKey] ?? "");
+    if (previous === next) continue;
+
+    student[meta.studentKey] = next;
+    if (raw && meta.rawKey) raw[meta.rawKey] = next;
+
+    changed.push({
+      field: meta.studentKey,
+      label: meta.label,
+      previous,
+      next,
+      eligibility: ELIGIBILITY_STUDENT_KEYS.has(meta.studentKey),
+    });
+  }
+
+  if (!changed.length) {
+    throw Object.assign(new Error("No differences were found to save."), { status: 400 });
+  }
+
+  const eligibilityTouched = changed.some((item) => item.eligibility);
+  const needsReverification = wasVerified && eligibilityTouched;
+
+  // Clear resolved quality flags for fields the Admin just corrected.
+  const correctedKeys = new Set(changed.map((item) => item.field));
+  const nextMissing = (student.quality?.missing || []).filter((label) => {
+    if (/date of birth|dob/i.test(label) && correctedKeys.has("dob") && student.dob) return false;
+    if (/phone|mobile/i.test(label) && correctedKeys.has("phone") && student.phone) return false;
+    if (/name/i.test(label) && correctedKeys.has("name") && student.name) return false;
+    return true;
+  });
+  const nextIssues = (student.quality?.issues || []).filter((issue) => {
+    if (issue.code === "block_mismatch" && (correctedKeys.has("block") || correctedKeys.has("institution"))) return false;
+    if (issue.code === "duplicate_ref") return true; // Admin cannot clear duplicate references here
+    return true;
   });
 
   let nextStatus = "correction_completed";
@@ -164,20 +205,50 @@ export async function saveStudentCorrection(payload = {}) {
   student.last_updated = at;
   if (needsReverification) student.verified_on = "";
 
+  const byName = demo?.full_name || "Admin Demo";
+  for (let index = changed.length - 1; index >= 0; index -= 1) {
+    const item = changed[index];
+    store._corrections.unshift({
+      id: `cor-${Date.now()}-${index}`,
+      student_ref: student.ref,
+      student_name: student.name,
+      institution: student.institution,
+      field: item.field,
+      field_label: item.label,
+      previous: item.previous,
+      next: item.next,
+      reason: trimmedReason,
+      group,
+      eligibility: item.eligibility,
+      reverification: reverificationStatus,
+      record_status: recordStatus,
+      by: byName,
+      at,
+    });
+  }
+
   if (store._superAdmin?.auditTrail) {
     store._superAdmin.auditTrail.unshift({
       id: `aud-${Date.now()}`,
-      actor: readDemoSession()?.full_name || "Programme Administrator",
-      role: readDemoSession()?.workspace === "super_admin" ? "Super Admin" : "Admin",
+      actor: byName,
+      role: demo?.workspace === "super_admin" ? "Super Admin" : "Admin",
       action: "Corrected student record",
       target: `${student.ref} (${student.name})`,
-      detail: `${changed.map((c) => `${c.field}: ${c.previous} → ${c.next}`).join(", ")}${reason ? ` · ${reason}` : ""}`,
-      timestamp: new Date().toISOString(),
+      detail: `${changed.map((c) => `${c.field}: ${c.previous} → ${c.next}`).join(", ")}${trimmedReason ? ` · ${trimmedReason}` : ""}`,
+      timestamp: at,
     });
   }
   persistMockStore(store);
 
-  return { group: store._corrections[0].group, changes: changed, reverification: true, student_ref: student.ref };
+  return {
+    group,
+    changes: changed,
+    reverification: needsReverification,
+    returned_resubmitted: wasReturned && !needsReverification,
+    student_ref: student.ref,
+    verification: verificationKey,
+    quality_status: nextStatus,
+  };
 }
 
 function ageGroupFromDob(dob) {
@@ -381,7 +452,8 @@ export async function updateAdminTask(payload = {}) {
   return task;
 }
 
-export async function logAdminReport(data = {}) {
+export async function logAdminReport(payload = {}) {
+  const data = unwrapArgs(payload);
   const store = getMockStore();
   const row = {
     id: `ar-${Date.now()}`,

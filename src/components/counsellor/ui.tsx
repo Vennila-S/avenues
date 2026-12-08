@@ -20,7 +20,7 @@ const DOT = {
   violet: "bg-violet-500",
 };
 
-export function Chip({ children, tone = "neutral", dot = false, className }) {
+export function Chip({ children, tone = "neutral", dot = false, className = undefined }) {
   return (
     <span
       className={cn(
@@ -35,7 +35,16 @@ export function Chip({ children, tone = "neutral", dot = false, className }) {
   );
 }
 
-export function Panel({ title, description, action, eyebrow, children, className, bodyClassName, dense }) {
+export function Panel({
+  title,
+  description = undefined,
+  action = undefined,
+  eyebrow = undefined,
+  children,
+  className = undefined,
+  bodyClassName = undefined,
+  dense = undefined,
+}) {
   return (
     <section className={cn("rounded-xl border border-border bg-card", className)}>
       {(title || action) && (
@@ -78,7 +87,7 @@ export function Metric({ label, value, hint, icon: Icon, tone = "ember", progres
   );
 }
 
-export function Bar({ value = 0, tone = "ember", className }) {
+export function Bar({ value = 0, tone = "ember", className = undefined }) {
   const safe = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-secondary", className)}>
@@ -99,7 +108,7 @@ export function Bar({ value = 0, tone = "ember", className }) {
   );
 }
 
-export function Detail({ label, children, value, className }) {
+export function Detail({ label, children = undefined, value = undefined, className = undefined }) {
   return (
     <div className={cn("min-w-0", className)}>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
@@ -108,7 +117,7 @@ export function Detail({ label, children, value, className }) {
   );
 }
 
-export function Segmented({ options, value, onChange, className }) {
+export function Segmented({ options, value, onChange, className = undefined }) {
   return (
     <div className={cn("inline-flex flex-wrap gap-1 rounded-lg border border-border bg-secondary/50 p-0.5", className)}>
       {options.map((option) => (
@@ -134,7 +143,7 @@ export function Segmented({ options, value, onChange, className }) {
   );
 }
 
-export function EmptyRow({ title, description, action }) {
+export function EmptyRow({ title, description = undefined, action = undefined }) {
   return (
     <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
       <p className="font-heading text-[13px] font-semibold">{title}</p>
@@ -146,7 +155,7 @@ export function EmptyRow({ title, description, action }) {
   );
 }
 
-export function SectionTitle({ children, hint }) {
+export function SectionTitle({ children, hint = undefined }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-3">
       <h3 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{children}</h3>
@@ -162,7 +171,7 @@ export const textareaCls =
 export const selectCls =
   "h-9 w-full rounded-md border border-input bg-card px-2 text-[12.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
 
-export function Field({ label, hint, children, className }) {
+export function Field({ label, hint = undefined, children, className = undefined }) {
   return (
     <label className={cn("block", className)}>
       <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -174,7 +183,7 @@ export function Field({ label, hint, children, className }) {
   );
 }
 
-export function Btn({ children, variant = "default", className, ...props }) {
+export function Btn({ children, variant = "default", className = undefined, ...props }) {
   return (
     <button
       type="button"
