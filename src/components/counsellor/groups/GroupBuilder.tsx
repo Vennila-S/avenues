@@ -22,8 +22,8 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const [district, setDistrict] = useState("");
   const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
-  const [filters, setFilters] = useState({});
-  const [memberRefs, setMemberRefs] = useState([]);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [memberRefs, setMemberRefs] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -41,44 +41,55 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const index = useMemo(() => buildAssessmentIndex(assessments), [assessments]);
 
   const cohortStudents = useMemo(() => caseload.filter((student) => student.cohort === cohort), [caseload, cohort]);
+  // Only M&E-verified students who have completed an assessment are eligible
+  // for profile-based group counselling.
+  const eligibleCohortStudents = useMemo(
+    () =>
+      cohortStudents.filter(
+        (student) => student.registration_status === "verified" && profileFor(student, index).assessed,
+      ),
+    [cohortStudents, index],
+  );
+  const excludedCount = cohortStudents.length - eligibleCohortStudents.length;
+
   const districts = useMemo(
-    () => [...new Set(cohortStudents.map((student) => student.district).filter(Boolean))].sort(),
-    [cohortStudents],
+    () => [...new Set(eligibleCohortStudents.map((student) => student.district).filter(Boolean))].sort(),
+    [eligibleCohortStudents],
   );
   const blocks = useMemo(
     () =>
       [
         ...new Set(
-          cohortStudents
+          eligibleCohortStudents
             .filter((student) => !district || student.district === district)
             .map((student) => student.block)
             .filter(Boolean),
         ),
       ].sort(),
-    [cohortStudents, district],
+    [eligibleCohortStudents, district],
   );
   const institutions = useMemo(
     () =>
       [
         ...new Set(
-          cohortStudents
+          eligibleCohortStudents
             .filter((student) => (!district || student.district === district) && (!block || student.block === block))
             .map((student) => student.school)
             .filter(Boolean),
         ),
       ].sort(),
-    [cohortStudents, district, block],
+    [eligibleCohortStudents, district, block],
   );
 
   // Filter options describe the cohort/district/block in scope; matching is limited to the
   // single institution the group is being formed at.
   const scope = useMemo(
     () =>
-      cohortStudents.filter(
+      eligibleCohortStudents.filter(
         (student) =>
           (!district || student.district === district) && (!block || student.block === block),
       ),
-    [cohortStudents, district, block],
+    [eligibleCohortStudents, district, block],
   );
   // The list covers the whole cohort and block in scope, so a filter always shows
   // the students it matches. The institution narrows it once the group is under way.
@@ -170,7 +181,7 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
       });
     }
     return list;
-  }, [selectedStudents, matched, index, groups, memberRefs]);
+  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount]);
 
   const groupRef = useMemo(() => nextRef("EKH-GRP", groups, "group_ref"), [groups]);
   const ready = Boolean(

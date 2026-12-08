@@ -2,7 +2,18 @@
 
 import { useState } from "react";
 import { Link } from "@/lib/router";
-import { CalendarPlus, ClipboardCheck, ClipboardList, Compass, Download, FileText, Flag, Loader2, Users } from "lucide-react";
+import {
+  CalendarPlus,
+  ClipboardCheck,
+  ClipboardList,
+  Compass,
+  Download,
+  FileText,
+  Flag,
+  Loader2,
+  Lock,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/counsellor/ui";
 import { guidanceLabelFor } from "@/lib/counsellor";
@@ -17,6 +28,9 @@ const DISABLED_ITEM =
 export function QuickActions({ student }) {
   const ref = student.student_ref || student.id;
   const guidanceLabel = guidanceLabelFor(student.cohort);
+  const verified = student.registration_status === "verified";
+  const assessed = ["completed", "reviewed"].includes(student.assessment_status);
+  const eligibleForCounselling = verified && assessed;
   const [downloading, setDownloading] = useState(false);
 
   const onDownloadReport = async () => {
@@ -61,25 +75,41 @@ export function QuickActions({ student }) {
         <Link to="/counsellor/students/$studentRef/report" params={{ studentRef: ref }} className={ITEM}>
           <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" /> Open assessment report
         </Link>
-        <Link to="/counsellor/groups" className={ITEM}>
-          <Users className="h-3.5 w-3.5" aria-hidden="true" /> Log group attendance
-        </Link>
-        <Link to="/counsellor/guidance/$studentRef" params={{ studentRef: ref }} className={ITEM}>
-          <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {guidanceLabel}
-        </Link>
-        <Link to="/counsellor/counselling" className={ITEM}>
-          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Refer for individual counselling
-        </Link>
-        <Link to="/counsellor/followups" className={ITEM}>
-          <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log a follow-up
-        </Link>
+        {eligibleForCounselling ? (
+          <>
+            <Link to="/counsellor/groups" className={ITEM}>
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Log group attendance
+            </Link>
+            <Link to="/counsellor/guidance/$studentRef" params={{ studentRef: ref }} className={ITEM}>
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {guidanceLabel}
+            </Link>
+            <Link to="/counsellor/counselling" className={ITEM}>
+              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Refer for individual counselling
+            </Link>
+            <Link to="/counsellor/followups" className={ITEM}>
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log a follow-up
+            </Link>
+          </>
+        ) : (
+          <>
+            <span className={DISABLED_ITEM}>
+              <Lock className="h-3.5 w-3.5" /> Group counselling (requires verification &amp; test)
+            </span>
+            <span className={DISABLED_ITEM}>
+              <Lock className="h-3.5 w-3.5" /> {guidanceLabel} (requires verification &amp; test)
+            </span>
+            <span className={DISABLED_ITEM}>
+              <Lock className="h-3.5 w-3.5" /> 1-on-1 counselling (requires verification &amp; test)
+            </span>
+          </>
+        )}
         <a href="#history" className={ITEM}>
           <Flag className="h-3.5 w-3.5" aria-hidden="true" /> View journey history
         </a>
       </div>
       <p className="mt-2.5 text-[10px] leading-snug text-muted-foreground">
-        Downloads the assessment report (Sameera-style): five dimensions, streams, subjects, 21 clusters and pathways from this student&apos;s
-        results — the same record every role sees.
+        Downloads the assessment report (Sameera-style): five dimensions, streams, subjects, 21 clusters and pathways from
+        this student&apos;s results — the same record every role sees.
       </p>
     </Panel>
   );

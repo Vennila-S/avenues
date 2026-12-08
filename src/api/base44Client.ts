@@ -104,7 +104,8 @@ const demoAuth = {
  */
 export const base44 = {
   auth: demoAuth,
-  entities: createEntitiesProxy(),
+  // Mock/SDK entity surface varies by environment; keep calls loose for the demo client.
+  entities: createEntitiesProxy() as any,
   get integrations() {
     return sdk?.integrations;
   },
