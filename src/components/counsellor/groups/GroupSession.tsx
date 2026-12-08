@@ -200,19 +200,19 @@ export function GroupSession({ group, students, participants, requests, onSaved 
   return (
     <div className="space-y-4">
       <div className="grid gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Participants</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{members.length}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Present</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-emerald-700">{counts.present}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Absent / excused</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{counts.absent + counts.excused}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Not confirmed</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-amber-700">{counts.unconfirmed}</p>
         </div>
@@ -398,7 +398,7 @@ export function GroupSession({ group, students, participants, requests, onSaved 
         )}
       </Panel>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 avenues-surface px-4 py-3.5">
         <p className="text-[10.5px] leading-snug text-muted-foreground">
           {online
             ? "Submitting marks the session complete and updates each student's journey."

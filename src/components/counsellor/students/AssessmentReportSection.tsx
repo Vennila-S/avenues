@@ -48,7 +48,7 @@ function DimensionCard({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="avenues-surface overflow-hidden">
       <div className="border-b border-border/70 px-3.5 py-2.5">
         <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-primary">
           Dimension {index} of 5

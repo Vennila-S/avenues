@@ -75,20 +75,20 @@ export default function SuperAdminDashboardView() {
         <SectionCard title="Assessment breakdown" description="106-question test progress across Programme Base">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Completed</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{completedAssessments}</p>
+              <p className="type-label">Completed</p>
+              <p className="mt-1 font-heading text-base font-semibold text-emerald-700">{completedAssessments}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Pending / In progress</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{Math.max(0, progBase - completedAssessments)}</p>
+              <p className="type-label">Pending / In progress</p>
+              <p className="mt-1 font-heading text-base font-semibold">{Math.max(0, progBase - completedAssessments)}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Avg readiness</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-primary">{avgReadiness}/100</p>
+              <p className="type-label">Avg readiness</p>
+              <p className="mt-1 font-heading text-base font-semibold text-primary">{avgReadiness}/100</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Enabled modules</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{(sa.assessmentModules || []).filter((m: any) => m.enabled).length}</p>
+              <p className="type-label">Enabled modules</p>
+              <p className="mt-1 font-heading text-base font-semibold">{(sa.assessmentModules || []).filter((m: any) => m.enabled).length}</p>
             </div>
           </div>
         </SectionCard>
@@ -96,20 +96,20 @@ export default function SuperAdminDashboardView() {
         <SectionCard title="Counselling activity" description="1-on-1, group sessions & follow-ups">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">1-on-1 requests</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{requests.length}</p>
+              <p className="type-label">1-on-1 requests</p>
+              <p className="mt-1 font-heading text-base font-semibold">{requests.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Group cohorts</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{groups.length}</p>
+              <p className="type-label">Group cohorts</p>
+              <p className="mt-1 font-heading text-base font-semibold">{groups.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Sessions completed</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{totalSessionsCompleted}</p>
+              <p className="type-label">Sessions completed</p>
+              <p className="mt-1 font-heading text-base font-semibold text-emerald-700">{totalSessionsCompleted}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Open follow-ups</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{followUps.filter((f) => f.status !== "closed").length}</p>
+              <p className="type-label">Open follow-ups</p>
+              <p className="mt-1 font-heading text-base font-semibold">{followUps.filter((f) => f.status !== "closed").length}</p>
             </div>
           </div>
         </SectionCard>
@@ -117,20 +117,20 @@ export default function SuperAdminDashboardView() {
         <SectionCard title="Master & governance health" description="Configured infrastructure & approvals">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Institutions</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.institutions?.length || 0}</p>
+              <p className="type-label">Institutions</p>
+              <p className="mt-1 font-heading text-base font-semibold">{sa.masterData?.institutions?.length || 0}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Districts / Blocks</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.districts?.length || 0} / {sa.masterData?.blocks?.length || 0}</p>
+              <p className="type-label">Districts / Blocks</p>
+              <p className="mt-1 font-heading text-base font-semibold">{sa.masterData?.districts?.length || 0} / {sa.masterData?.blocks?.length || 0}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Pending approvals</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-amber-700">{pendingApprovals.length}</p>
+              <p className="type-label">Pending approvals</p>
+              <p className="mt-1 font-heading text-base font-semibold text-amber-700">{pendingApprovals.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Total audit logs</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{auditTrail.length}</p>
+              <p className="type-label">Total audit logs</p>
+              <p className="mt-1 font-heading text-base font-semibold">{auditTrail.length}</p>
             </div>
           </div>
         </SectionCard>

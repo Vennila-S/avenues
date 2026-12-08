@@ -116,7 +116,7 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
         <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Assigned students
       </Link>
 
-      <div className="rounded-xl border border-border bg-card px-5 py-4">
+      <div className="avenues-surface px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">

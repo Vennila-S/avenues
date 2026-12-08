@@ -37,7 +37,7 @@ export function StudentProfileForm({ user, onCreated }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+    <form onSubmit={submit} className="avenues-surface p-6 sm:p-8">
       <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">One shared record</p>
       <h2 className="mt-2 font-heading text-xl font-semibold tracking-tight">
         Set up your student profile

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function ReportLibrary({ selectedKey, onSelect }) {
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="avenues-surface overflow-hidden">
       <p className="border-b border-border/70 px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         Report library
       </p>

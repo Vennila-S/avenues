@@ -27,15 +27,15 @@ export function AdminFilterBar({ children }) {
   const institutionOptions = scopedInstitutions.map((item) => ({ value: item.name, label: item.name }));
 
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+    <div className="avenues-surface overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
         <div className="relative min-w-[190px] flex-1">
           <input
             value={filters.search}
             onChange={(event) => update({ search: event.target.value })}
             placeholder="Search name, reference, institution, district or block"
             aria-label="Search student records"
-            className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30"
+            className="h-8 w-full rounded-lg border border-input/90 bg-background px-2.5 text-[11.5px] shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40"
           />
         </div>
         <label className="block min-w-[160px]">

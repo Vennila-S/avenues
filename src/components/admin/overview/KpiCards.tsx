@@ -28,12 +28,12 @@ export function KpiCards() {
           key={card.label}
           to={card.to}
           search={card.search}
-          className="group flex h-full flex-col rounded-xl border border-border bg-card p-4 shadow-[0_1px_2px_hsl(var(--foreground)/0.04)] transition-colors hover:border-primary/40"
+          className="avenues-surface group flex h-full flex-col p-4 transition-all duration-200 hover:border-primary/35 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]"
         >
           <p className="text-[9.5px] font-semibold uppercase leading-snug tracking-[0.15em] text-muted-foreground">
             {card.label}
           </p>
-          <p className="mt-2 font-heading text-[26px] font-semibold leading-none tabular-nums">{num(card.value)}</p>
+          <p className="mt-2.5 font-heading text-[26px] font-semibold leading-none tracking-tight tabular-nums">{num(card.value)}</p>
           <p className="mt-1.5 text-[10.5px] leading-snug text-muted-foreground">{card.sub}</p>
           <span className="mt-auto flex items-center gap-1 pt-3 text-[10.5px] font-semibold text-primary">
             View details

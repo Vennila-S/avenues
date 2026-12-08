@@ -73,7 +73,7 @@ export function StudentTable({ students, onOpen }) {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="avenues-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
         <p className="text-[11px] text-muted-foreground">
           <span className="font-semibold text-foreground">{num(sorted.length)}</span> record{sorted.length === 1 ? "" : "s"} in scope

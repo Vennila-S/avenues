@@ -10,7 +10,7 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
         </div>
-        <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-[0_18px_50px_-30px_rgba(26,23,20,0.35)]">
+        <div className="avenues-surface p-8 text-card-foreground shadow-[0_18px_50px_-30px_rgba(26,23,20,0.28)]">
           {children}
         </div>
         {footer && <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>}

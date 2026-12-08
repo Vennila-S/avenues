@@ -46,9 +46,9 @@ export function Panel({
   dense = undefined,
 }) {
   return (
-    <section className={cn("rounded-xl border border-border bg-card", className)}>
+    <section className={cn("avenues-surface overflow-hidden", className)}>
       {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 px-5 py-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-secondary/15 px-5 py-3.5">
           <div className="min-w-0">
             {eyebrow && (
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>
@@ -68,16 +68,16 @@ export function Panel({
 
 export function Metric({ label, value, hint, icon: Icon, tone = "ember", progress, footnote }) {
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+    <div className="avenues-surface px-4 py-3.5 transition-shadow duration-200 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
         {Icon && (
-          <span className={cn("flex h-6 w-6 items-center justify-center rounded-md border", TONE[tone])}>
+          <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg border", TONE[tone])}>
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         )}
       </div>
-      <p className="mt-2 font-heading text-[25px] font-semibold leading-none tracking-tight tabular-nums">
+      <p className="mt-2.5 font-heading text-[25px] font-semibold leading-none tracking-tight tabular-nums">
         {value}
       </p>
       {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-2.5" />}
@@ -119,7 +119,7 @@ export function Detail({ label, children = undefined, value = undefined, classNa
 
 export function Segmented({ options, value, onChange, className = undefined }) {
   return (
-    <div className={cn("inline-flex flex-wrap gap-1 rounded-lg border border-border bg-secondary/50 p-0.5", className)}>
+    <div className={cn("inline-flex flex-wrap gap-1 rounded-xl border border-border/80 bg-secondary/40 p-1", className)}>
       {options.map((option) => (
         <button
           key={option.key}
@@ -127,9 +127,9 @@ export function Segmented({ options, value, onChange, className = undefined }) {
           onClick={() => onChange(option.key)}
           aria-pressed={value === option.key}
           className={cn(
-            "rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+            "rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-all duration-200",
             value === option.key
-              ? "bg-card text-foreground shadow-sm"
+              ? "bg-card text-foreground shadow-[var(--surface-shadow-sm)]"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -145,12 +145,12 @@ export function Segmented({ options, value, onChange, className = undefined }) {
 
 export function EmptyRow({ title, description = undefined, action = undefined }) {
   return (
-    <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
-      <p className="font-heading text-[13px] font-semibold">{title}</p>
+    <div className="rounded-[1.05rem] border border-dashed border-border/90 bg-secondary/15 px-4 py-10 text-center">
+      <p className="font-heading text-[13px] font-semibold tracking-tight">{title}</p>
       {description && (
-        <p className="mx-auto mt-1 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
       )}
-      {action && <div className="mt-3 flex justify-center">{action}</div>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -165,11 +165,11 @@ export function SectionTitle({ children, hint = undefined }) {
 }
 
 export const inputCls =
-  "h-9 w-full rounded-md border border-input bg-card px-2.5 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "h-9 w-full rounded-xl border border-input/90 bg-card px-3 text-[12.5px] text-foreground shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40";
 export const textareaCls =
-  "min-h-[74px] w-full rounded-md border border-input bg-card px-2.5 py-2 text-[12.5px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "min-h-[80px] w-full rounded-xl border border-input/90 bg-card px-3 py-2.5 text-[12.5px] leading-relaxed text-foreground shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40";
 export const selectCls =
-  "h-9 w-full rounded-md border border-input bg-card px-2 text-[12.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "h-9 w-full rounded-xl border border-input/90 bg-card px-2.5 text-[12.5px] text-foreground shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40";
 
 export function Field({ label, hint = undefined, children, className = undefined }) {
   return (

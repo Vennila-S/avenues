@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 function Mark({ size }) {
   return (
     <span
-      className="inline-flex shrink-0 overflow-hidden rounded-[10px]"
+      className="inline-flex shrink-0 overflow-hidden rounded-[10px] shadow-sm ring-2 ring-white/50"
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -40,7 +40,7 @@ export function Logo({ size = 34, bordered = false, wordmark = true, className =
     >
       <Mark size={size} />
       {wordmark && (
-        <span className="font-heading text-xs font-semibold uppercase tracking-[0.34em]">
+        <span className="font-heading text-[12px] font-medium uppercase tracking-[0.22em]">
           Avenues
         </span>
       )}

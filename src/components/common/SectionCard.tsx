@@ -2,19 +2,17 @@ import { cn } from "@/lib/utils";
 
 export function SectionCard({ title, description, action, children, className, bodyClassName }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card", className)}>
+    <section className={cn("avenues-surface overflow-hidden", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 px-5 py-4">
-          <div>
-            <h2 className="font-heading text-[15px] font-semibold tracking-tight">{title}</h2>
-            {description && (
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{description}</p>
-            )}
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-secondary/20 px-4 py-3.5 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="type-section">{title}</h2>
+            {description && <p className="type-muted mt-0.5">{description}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className={cn("px-5 py-4", bodyClassName)}>{children}</div>
+      <div className={cn("px-4 py-4 text-sm font-normal sm:px-5", bodyClassName)}>{children}</div>
     </section>
   );
 }

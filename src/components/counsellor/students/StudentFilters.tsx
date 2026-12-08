@@ -84,7 +84,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
   });
 
   return (
-    <div className="rounded-xl border border-border bg-card px-4 py-3">
+    <div className="avenues-surface px-4 py-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={filters.q}

@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const selectCls =
-  "h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "h-10 w-full rounded-xl border border-input/90 bg-card px-3 text-sm text-foreground shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40";
 
 type Props = {
   value: CareerFilterState;
@@ -35,7 +35,7 @@ export function CareerReportFilters({ value, onChange, className, dense, showCle
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-card",
+        "avenues-surface",
         dense ? "px-3 py-2.5" : "px-4 py-4",
         className,
       )}

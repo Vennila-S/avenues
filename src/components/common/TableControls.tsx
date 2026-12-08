@@ -85,12 +85,12 @@ export function FilterBar({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-secondary/20 p-3.5">
+    <div className="avenues-surface-soft space-y-3 p-3.5 sm:p-4">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="h-9 bg-background pl-8 text-xs"
+            className="h-9 bg-card pl-8 text-xs"
             placeholder={searchPlaceholder}
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -103,7 +103,7 @@ export function FilterBar({
             aria-label={sel.label}
             value={sel.value}
             onChange={(e) => sel.onChange(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
+            className="h-9 rounded-xl border border-input/90 bg-card px-2.5 text-xs shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25"
           >
             <option value="all">All {sel.label.toLowerCase()}</option>
             {sel.options.map((opt) => (
@@ -143,8 +143,8 @@ export function FilterBar({
               aria-label="Sort by"
               value={sort.value}
               onChange={(e) => sort.onChange(e.target.value)}
-              className="h-9 flex-1 rounded-md border border-input bg-background px-2.5 text-xs"
-            >
+            className="h-9 flex-1 rounded-xl border border-input/90 bg-card px-2.5 text-xs shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25"
+          >
               {sort.options.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   Sort: {opt.label}
@@ -229,7 +229,7 @@ export function PaginationBar({
               onPageSizeChange(Number(e.target.value));
               onPageChange(1);
             }}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+            className="h-8 rounded-lg border border-input/90 bg-card px-2 text-xs text-foreground shadow-[var(--surface-shadow-sm)]"
           >
             {[8, 15, 25, 50].map((n) => (
               <option key={n} value={n}>

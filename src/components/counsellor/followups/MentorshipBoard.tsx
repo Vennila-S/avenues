@@ -86,7 +86,7 @@ export function MentorshipBoard({ events, students, onChanged }) {
           { label: "Upcoming activities", value: counts.upcoming },
           { label: "Students attended", value: counts.attended },
         ].map((item) => (
-          <div key={item.label} className="rounded-xl border border-border bg-card px-4 py-3">
+          <div key={item.label} className="avenues-surface px-4 py-3.5">
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{item.label}</p>
             <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{item.value}</p>
           </div>

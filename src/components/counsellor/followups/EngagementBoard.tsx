@@ -9,15 +9,15 @@ export function EngagementBoard({ students }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-2.5 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Report not opened</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-amber-700">{notOpened.length}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Dormant engagement</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-rose-700">{dormant.length}</p>
         </div>
-        <div className="rounded-xl border border-border bg-card px-4 py-3">
+        <div className="avenues-surface px-4 py-3.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Active students</p>
           <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-emerald-700">
             {students.filter((student) => student.engagement_status === "active").length}

@@ -27,7 +27,7 @@ export function StatusPill({ value, className }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium capitalize",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium capitalize tracking-[0.01em]",
         TONES[value] || "bg-secondary text-secondary-foreground border-border",
         className,
       )}

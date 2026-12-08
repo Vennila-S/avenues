@@ -25,7 +25,7 @@ const FILL = {
 
 export function Card({ className, children }) {
   return (
-    <section className={cn("rounded-xl border border-border bg-card shadow-[0_1px_2px_hsl(var(--foreground)/0.04)]", className)}>
+    <section className={cn("avenues-surface overflow-hidden", className)}>
       {children}
     </section>
   );
@@ -33,7 +33,7 @@ export function Card({ className, children }) {
 
 export function CardHead({ eyebrow, title, description, action, className }) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-border/70 px-4 py-3", className)}>
+    <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-secondary/15 px-4 py-3.5", className)}>
       <div className="min-w-0">
         {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>}
         {title && <h2 className="mt-0.5 font-heading text-[14.5px] font-semibold tracking-tight">{title}</h2>}
@@ -88,12 +88,12 @@ export function Delta({ delta }) {
 
 export function Kpi({ kpi, to, onOpen }) {
   return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-card p-4 shadow-[0_1px_2px_hsl(var(--foreground)/0.04)] transition-colors hover:border-primary/40">
+    <article className="avenues-surface flex h-full flex-col p-4 transition-all duration-200 hover:border-primary/35 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[9.5px] font-semibold uppercase leading-snug tracking-[0.15em] text-muted-foreground">{kpi.label}</p>
         <InfoDot text={kpi.hint} />
       </div>
-      <p className="mt-2 font-heading text-[27px] font-semibold leading-none tracking-tight tabular-nums">{num(kpi.value)}</p>
+      <p className="mt-2.5 font-heading text-[27px] font-semibold leading-none tracking-tight tabular-nums">{num(kpi.value)}</p>
       {kpi.percent != null ? (
         <div className="mt-1.5">
           <p className="text-[11px] text-muted-foreground">
@@ -179,10 +179,10 @@ export function Td({ children, className, align }) {
 
 export function Empty({ title, description, action }) {
   return (
-    <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
-      <p className="font-heading text-[13px] font-semibold">{title}</p>
-      {description && <p className="mx-auto mt-1 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>}
-      {action && <div className="mt-3 flex justify-center">{action}</div>}
+    <div className="rounded-[1.05rem] border border-dashed border-border/90 bg-secondary/15 px-4 py-10 text-center">
+      <p className="font-heading text-[13px] font-semibold tracking-tight">{title}</p>
+      {description && <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -198,11 +198,11 @@ export function LoadingBlock({ label = "Loading programme data…" }) {
 
 export function RestrictedBlock({ title = "This information is restricted", message }) {
   return (
-    <div className="mx-auto max-w-lg rounded-xl border border-border bg-card px-6 py-10 text-center">
+    <div className="avenues-surface mx-auto max-w-lg px-6 py-10 text-center">
       <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
         <Lock className="h-4 w-4" aria-hidden="true" />
       </span>
-      <p className="mt-3 font-heading text-[15px] font-semibold">{title}</p>
+      <p className="mt-3 font-heading text-[15px] font-semibold tracking-tight">{title}</p>
       <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
         {message ||
           "This information is restricted and is not available under your current programme access permissions."}
@@ -213,11 +213,11 @@ export function RestrictedBlock({ title = "This information is restricted", mess
 
 export function PageTitle({ eyebrow, title, description, actions }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-6">
       <div className="min-w-0">
         {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.26em] text-primary">{eyebrow}</p>}
         <h1 className="mt-1.5 font-heading text-[22px] font-semibold tracking-tight sm:text-[26px]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-3xl text-[12px] leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="mt-2 max-w-3xl text-[12.5px] leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

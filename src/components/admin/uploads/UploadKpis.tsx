@@ -24,9 +24,9 @@ export function UploadKpis({ batches = [] }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => (
-        <div key={card.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
+        <div key={card.label} className="avenues-surface px-3.5 py-3.5">
           <p className="text-[9px] font-semibold uppercase leading-snug tracking-[0.15em] text-muted-foreground">{card.label}</p>
-          <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tabular-nums">{num(card.value)}</p>
+          <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tracking-tight tabular-nums">{num(card.value)}</p>
         </div>
       ))}
     </div>

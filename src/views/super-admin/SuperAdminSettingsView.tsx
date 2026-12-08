@@ -3,6 +3,7 @@
 import { CheckCircle2, Settings2, ShieldAlert, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
+import { ThemeAppearancePanel } from "@/components/theme/ThemeAppearancePanel";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,8 @@ export default function SuperAdminSettingsView() {
         description="Configure registration parameters, assessment & privacy rules, and approve sensitive data changes escalated by regular Admins."
       />
 
+      <ThemeAppearancePanel />
+
       <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
         <SectionCard
           title="Programme configuration & access controls"
@@ -69,8 +72,8 @@ export default function SuperAdminSettingsView() {
             {SETTING_DEFS.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-4 rounded-xl border p-3.5">
                 <div>
-                  <p className="text-xs font-semibold">{item.title}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{item.desc}</p>
+                  <p className="text-sm font-medium text-foreground">{item.title}</p>
+                  <p className="type-muted mt-0.5">{item.desc}</p>
                 </div>
                 <Switch
                   aria-label={item.title}
@@ -89,16 +92,16 @@ export default function SuperAdminSettingsView() {
         >
           <div className="space-y-3">
             {approvals.map((item: any) => (
-              <div key={item.id} className="rounded-xl border p-3.5 text-xs">
+              <div key={item.id} className="rounded-xl border p-3.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{item.type}</span>
+                  <span className="font-medium text-foreground">{item.type}</span>
                   <Badge variant={item.status === "approved" ? "default" : item.status === "rejected" ? "destructive" : "secondary"}>
                     {item.status}
                   </Badge>
                 </div>
-                <p className="mt-1 font-medium">{item.student_name} {item.student_ref !== "—" ? `(${item.student_ref})` : ""}</p>
-                <p className="mt-1 text-muted-foreground">{item.detail}</p>
-                <p className="mt-1 text-[10.5px] text-muted-foreground">Requested by {item.requested_by} · {item.requested_at}</p>
+                <p className="mt-1 font-medium text-foreground">{item.student_name} {item.student_ref !== "—" ? `(${item.student_ref})` : ""}</p>
+                <p className="type-muted mt-1">{item.detail}</p>
+                <p className="type-meta mt-1">Requested by {item.requested_by} · {item.requested_at}</p>
                 {item.status === "pending" && (
                   <div className="mt-3 flex gap-2">
                     <Button size="sm" onClick={() => handleApproval(item.id, "approved")}>
