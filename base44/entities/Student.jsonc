@@ -1,0 +1,397 @@
+{
+  "name": "Student",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Student's full name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Student email; links the record to their sign-in account"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "female",
+        "male",
+        "other",
+        "not_recorded"
+      ],
+      "enumColors": [
+        "pink",
+        "blue",
+        "purple",
+        "gray"
+      ]
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date"
+    },
+    "school": {
+      "type": "string",
+      "description": "Institution name"
+    },
+    "institution_category": {
+      "type": "string",
+      "enum": [
+        "government",
+        "government_aided",
+        "private",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "gray"
+      ]
+    },
+    "district": {
+      "type": "string"
+    },
+    "block": {
+      "type": "string"
+    },
+    "grade": {
+      "type": "string",
+      "description": "Class or year, e.g. Class XII"
+    },
+    "stream": {
+      "type": "string",
+      "enum": [
+        "Science",
+        "Commerce",
+        "Arts",
+        "Vocational",
+        "Undecided"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow",
+        "gray"
+      ]
+    },
+    "counsellor_email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "on_hold",
+        "graduated"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue"
+      ]
+    },
+    "goals": {
+      "type": "string"
+    },
+    "student_ref": {
+      "type": "string",
+      "description": "District unique student reference, e.g. EKH-2026-0142"
+    },
+    "institution_type": {
+      "type": "string",
+      "enum": [
+        "school",
+        "college"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "cohort": {
+      "type": "string",
+      "enum": [
+        "ix_x",
+        "xi_xii",
+        "college"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "description": "ix_x = Classes IX-X, xi_xii = Classes XI-XII, college = College cohort"
+    },
+    "registration_status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "pending_verification",
+        "returned",
+        "verified",
+        "exception"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "red",
+        "green",
+        "gray"
+      ],
+      "description": "M&E verification state of the registration"
+    },
+    "registered_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "verified_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "preferred_language": {
+      "type": "string"
+    },
+    "accessibility_support": {
+      "type": "string"
+    },
+    "interest_cluster": {
+      "type": "string",
+      "description": "Primary RIASEC interest cluster"
+    },
+    "secondary_clusters": {
+      "type": "string",
+      "description": "Comma separated secondary clusters"
+    },
+    "profile_mixed": {
+      "type": "boolean",
+      "description": "Multiple strong or overlapping interest areas"
+    },
+    "assessment_status": {
+      "type": "string",
+      "enum": [
+        "not_assigned",
+        "assigned",
+        "completed",
+        "reviewed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "group_status": {
+      "type": "string",
+      "enum": [
+        "not_assigned",
+        "assigned",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green"
+      ]
+    },
+    "referral_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "requested",
+        "scheduled",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "pathway_status": {
+      "type": "string",
+      "enum": [
+        "not_applicable",
+        "not_started",
+        "draft",
+        "in_review",
+        "reviewed",
+        "shared",
+        "acknowledged",
+        "action_started",
+        "in_progress",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "gray",
+        "yellow",
+        "yellow",
+        "blue",
+        "blue",
+        "purple",
+        "purple",
+        "blue",
+        "green"
+      ]
+    },
+    "follow_up_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "open",
+        "due",
+        "overdue",
+        "closed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "red",
+        "green"
+      ]
+    },
+    "journey_stage": {
+      "type": "string",
+      "description": "Current stage of the student counselling journey"
+    },
+    "last_activity": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "engagement_status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "low",
+        "dormant"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "report_viewed": {
+      "type": "boolean",
+      "description": "Whether the student has opened their assessment report"
+    },
+    "last_platform_activity": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "stated_interests": {
+      "type": "string"
+    },
+    "career_aspirations": {
+      "type": "string"
+    },
+    "preferred_subjects": {
+      "type": "string"
+    },
+    "academic_context": {
+      "type": "string"
+    },
+    "personal_considerations": {
+      "type": "string"
+    },
+    "student_questions": {
+      "type": "string"
+    },
+    "guidance_expectations": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "full_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

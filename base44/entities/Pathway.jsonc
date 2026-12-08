@@ -1,0 +1,71 @@
+{
+  "name": "Pathway",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "stream": {
+      "type": "string",
+      "enum": [
+        "Science",
+        "Commerce",
+        "Arts",
+        "Vocational"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "subjects": {
+      "type": "string",
+      "description": "Comma separated subjects that keep this pathway open"
+    },
+    "entrance_exams": {
+      "type": "string"
+    },
+    "demand": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "gray"
+      ]
+    },
+    "outlook": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "ProgrammeMilestone",
+  "type": "object",
+  "properties": {
+    "milestone_ref": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "deliverable_id": {
+      "type": "string"
+    },
+    "month_index": {
+      "type": "number",
+      "description": "Month of the 12-month rollout, 1-12"
+    },
+    "planned_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "actual_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "submitted",
+        "under_review",
+        "accepted",
+        "delayed",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "red",
+        "green"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "title",
+    "planned_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

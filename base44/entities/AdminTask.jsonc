@@ -1,0 +1,113 @@
+{
+  "name": "AdminTask",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "data_correction",
+        "bulk_upload",
+        "registration_review",
+        "reporting",
+        "other"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "gray"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "routine",
+        "elevated",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "red"
+      ]
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "completed",
+        "blocked"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ]
+    },
+    "assigned_to_email": {
+      "type": "string"
+    },
+    "completion_note": {
+      "type": "string"
+    },
+    "completed_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "link_to": {
+      "type": "string",
+      "description": "Admin route the task relates to"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "title",
+    "category"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

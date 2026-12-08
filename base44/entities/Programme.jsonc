@@ -1,0 +1,108 @@
+{
+  "name": "Programme",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "school": {
+      "type": "string"
+    },
+    "cohort": {
+      "type": "string"
+    },
+    "students_target": {
+      "type": "number"
+    },
+    "students_enrolled": {
+      "type": "number"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "active",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "blue"
+      ]
+    },
+    "lead": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

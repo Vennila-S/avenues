@@ -1,0 +1,133 @@
+{
+  "name": "StudentCorrection",
+  "type": "object",
+  "properties": {
+    "student_id": {
+      "type": "string",
+      "description": "Student record that was corrected"
+    },
+    "student_ref": {
+      "type": "string",
+      "description": "District unique student reference"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "field": {
+      "type": "string",
+      "description": "Machine field name that changed"
+    },
+    "field_label": {
+      "type": "string",
+      "description": "Readable field label"
+    },
+    "previous_value": {
+      "type": "string"
+    },
+    "new_value": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Correction reason entered by the Admin"
+    },
+    "correction_group": {
+      "type": "string",
+      "description": "Groups the fields changed in one correction"
+    },
+    "batch_id": {
+      "type": "string",
+      "description": "Related import batch, where the change came from an upload"
+    },
+    "eligibility_affected": {
+      "type": "boolean",
+      "description": "Whether the change touches information M&E verified"
+    },
+    "reverification_required": {
+      "type": "boolean"
+    },
+    "reverification_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "required",
+        "cleared"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ]
+    },
+    "record_status": {
+      "type": "string",
+      "enum": [
+        "applied",
+        "under_review",
+        "re_verified"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue"
+      ]
+    },
+    "corrected_by_email": {
+      "type": "string"
+    },
+    "corrected_by_name": {
+      "type": "string"
+    },
+    "corrected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "student_ref",
+    "field",
+    "reason"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

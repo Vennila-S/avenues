@@ -1,0 +1,221 @@
+{
+  "name": "CounsellingGroup",
+  "type": "object",
+  "properties": {
+    "group_ref": {
+      "type": "string",
+      "description": "Group identifier, e.g. EKH-GRP-014"
+    },
+    "name": {
+      "type": "string"
+    },
+    "profile_theme": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "block": {
+      "type": "string"
+    },
+    "cohort": {
+      "type": "string",
+      "enum": [
+        "ix_x",
+        "xi_xii",
+        "college"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ]
+    },
+    "class_range": {
+      "type": "string"
+    },
+    "member_refs": {
+      "type": "array",
+      "description": "Student references in this group"
+    },
+    "member_count": {
+      "type": "number"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "end_time": {
+      "type": "string"
+    },
+    "venue": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "in_person",
+        "online"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "objective": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "planned",
+        "scheduled",
+        "completed",
+        "cancelled"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ]
+    },
+    "documentation_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "submitted"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ]
+    },
+    "counsellor_email": {
+      "type": "string"
+    },
+    "counsellor_name": {
+      "type": "string"
+    },
+    "attendance_rate": {
+      "type": "number"
+    },
+    "present_refs": {
+      "type": "array"
+    },
+    "absent_refs": {
+      "type": "array"
+    },
+    "excused_refs": {
+      "type": "array"
+    },
+    "cross_institution": {
+      "type": "boolean"
+    },
+    "cross_institution_reason": {
+      "type": "string"
+    },
+    "topics": {
+      "type": "string"
+    },
+    "themes": {
+      "type": "string"
+    },
+    "common_discussion": {
+      "type": "string"
+    },
+    "group_notes": {
+      "type": "string"
+    },
+    "feedback": {
+      "type": "string"
+    },
+    "recommendations": {
+      "type": "string"
+    },
+    "next_steps": {
+      "type": "string"
+    },
+    "completed_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "name",
+    "cohort"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

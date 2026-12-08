@@ -1,0 +1,113 @@
+{
+  "name": "ClientPermission",
+  "type": "object",
+  "properties": {
+    "client_email": {
+      "type": "string",
+      "description": "Client account this permission set applies to"
+    },
+    "organisation": {
+      "type": "string"
+    },
+    "districts": {
+      "type": "string",
+      "description": "Comma separated permitted districts"
+    },
+    "blocks": {
+      "type": "string",
+      "description": "Comma separated permitted blocks; blank means all in scope"
+    },
+    "institutions": {
+      "type": "string",
+      "description": "Comma separated permitted institutions; blank means all in scope"
+    },
+    "view_overview": {
+      "type": "boolean"
+    },
+    "view_participation": {
+      "type": "boolean"
+    },
+    "view_assessment": {
+      "type": "boolean"
+    },
+    "view_counselling": {
+      "type": "boolean"
+    },
+    "view_impact": {
+      "type": "boolean"
+    },
+    "view_governance": {
+      "type": "boolean"
+    },
+    "download_pdf": {
+      "type": "boolean"
+    },
+    "download_excel": {
+      "type": "boolean"
+    },
+    "download_csv": {
+      "type": "boolean"
+    },
+    "download_package": {
+      "type": "boolean"
+    },
+    "download_impact": {
+      "type": "boolean"
+    },
+    "download_institution": {
+      "type": "boolean"
+    },
+    "download_assessment": {
+      "type": "boolean"
+    },
+    "download_counsellor": {
+      "type": "boolean"
+    },
+    "download_individual": {
+      "type": "boolean",
+      "description": "Individual student assessment report - requires separate authorisation"
+    },
+    "view_finance": {
+      "type": "boolean",
+      "description": "Financial and contractual reporting"
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "client_email"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.client_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

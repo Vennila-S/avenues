@@ -1,0 +1,68 @@
+import { Download } from "lucide-react";
+import { useAdmin } from "@/components/admin/AdminProvider";
+import { btn } from "@/components/client/ui";
+import { downloadCsv, downloadExcel } from "@/lib/client-export";
+import { filtersSummary, COHORT_LABEL, GENDER_LABEL, CATEGORY_LABEL } from "@/lib/admin-model";
+import { formatDate } from "@/lib/format";
+
+const COLUMNS = [
+  { key: "ref", label: "Student reference" },
+  { key: "name", label: "Student name" },
+  { key: "institution", label: "Institution" },
+  { key: "district", label: "District" },
+  { key: "block", label: "Block" },
+  { key: "category", label: "Institution category" },
+  { key: "gender", label: "Gender" },
+  { key: "grade", label: "Class / year" },
+  { key: "cohort", label: "Cohort" },
+  { key: "registered", label: "Registered on" },
+  { key: "registration", label: "Registration status" },
+  { key: "verification", label: "Verification status" },
+  { key: "assessment", label: "Assessment status" },
+  { key: "quality", label: "Data quality status" },
+  { key: "updated", label: "Last updated" },
+];
+
+export function ExportStudents() {
+  const { students, filters, dataset } = useAdmin();
+
+  const rows = students.map((student) => ({
+    ref: student.ref,
+    name: student.name,
+    institution: student.institution,
+    district: student.district,
+    block: student.block,
+    category: CATEGORY_LABEL[student.category] || student.category,
+    gender: GENDER_LABEL[student.gender] || student.gender,
+    cohort: COHORT_LABEL[student.cohort] || student.cohort,
+    registration: String(student.registration_status).replace(/_/g, " "),
+    verification: student.verification_label,
+    assessment: String(student.assessment_status).replace(/_/g, " "),
+    quality: String(student.quality.status).replace(/_/g, " "),
+    registered: student.registration_date ? formatDate(student.registration_date, "d MMM yyyy") : "",
+    updated: student.last_updated ? formatDate(student.last_updated, "d MMM yyyy") : "",
+  }));
+
+  const annexure = { name: "Student records", columns: COLUMNS, rows, level: "Student record" };
+  const meta = [
+    ["Report", "Student records (permitted export)"],
+    ["Assigned scope", dataset.scope.label],
+    ["Applied filters", filtersSummary(filters)],
+    ["Records", String(rows.length)],
+    ["Generated", new Date().toLocaleString("en-IN", { hour12: false })],
+    ["Confidentiality", "No counselling notes, safeguarding records or assessment responses are included."],
+  ];
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={() => downloadExcel("Student records", annexure, meta)} className={btn.outline}>
+        <Download className="h-3.5 w-3.5" aria-hidden="true" /> Excel
+      </button>
+      <button type="button" onClick={() => downloadCsv("Student records", annexure, meta)} className={btn.outline}>
+        <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+      </button>
+    </div>
+  );
+}
+
+export const studentExportColumns = COLUMNS;

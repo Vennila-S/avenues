@@ -1,0 +1,113 @@
+{
+  "name": "PlatformHealthRecord",
+  "type": "object",
+  "properties": {
+    "period_label": {
+      "type": "string"
+    },
+    "uptime_percent": {
+      "type": "number"
+    },
+    "support_tickets": {
+      "type": "number"
+    },
+    "exports_successful": {
+      "type": "number"
+    },
+    "exports_failed": {
+      "type": "number"
+    },
+    "exports_pending": {
+      "type": "number"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "healthy",
+        "delayed",
+        "failed"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "security_status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "under_review",
+        "action_required"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "data_protection_review": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "scheduled",
+        "overdue"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "red"
+      ]
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recorded_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "period_label"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

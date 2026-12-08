@@ -1,0 +1,69 @@
+{
+  "name": "FinancialSummary",
+  "type": "object",
+  "properties": {
+    "period_label": {
+      "type": "string"
+    },
+    "contract_value": {
+      "type": "number"
+    },
+    "approved_expenditure": {
+      "type": "number"
+    },
+    "forecast_expenditure": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "reporting_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "accepted_milestones": {
+      "type": "number"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "period_label",
+    "contract_value"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

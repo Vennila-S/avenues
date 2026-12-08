@@ -1,0 +1,122 @@
+{
+  "name": "ProgrammeDeliverable",
+  "type": "object",
+  "properties": {
+    "deliverable_id": {
+      "type": "string",
+      "description": "Contractual identifier, e.g. D1"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "planned_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "actual_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "responsible": {
+      "type": "string",
+      "description": "Responsible department or role"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "submitted",
+        "under_review",
+        "accepted",
+        "delayed",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "red",
+        "green"
+      ]
+    },
+    "completion_percent": {
+      "type": "number"
+    },
+    "acceptance_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "changes_requested",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red",
+        "gray"
+      ]
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Permitted supporting evidence or report reference"
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date"
+    },
+    "reporting_period": {
+      "type": "string"
+    },
+    "demo_record": {
+      "type": "boolean",
+      "description": "Fictional demonstration record"
+    }
+  },
+  "required": [
+    "deliverable_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,427 @@
+﻿"use client";
+
+import { useMemo, useState } from "react";
+import { Link, useRouterState } from "@/lib/router";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  CloudOff,
+  Compass,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  RefreshCw,
+  ShieldAlert,
+  Users,
+  Wifi,
+  X,
+} from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
+import { useAuth } from "@/lib/AuthContext";
+import { useCollection } from "@/hooks/useCollection";
+import { base44 } from "@/api/base44Client";
+import { fmtDateTime, initialsOf, isBeforeToday, scopedStudents } from "@/lib/counsellor";
+import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
+import { StudentSearch } from "@/components/counsellor/StudentSearch";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  {
+    label: "Workspace",
+    items: [
+      { label: "Overview", to: "/counsellor", icon: LayoutDashboard, exact: true },
+      { label: "Assigned students", to: "/counsellor/students", icon: Users },
+      { label: "Group counselling", to: "/counsellor/groups", icon: Users },
+      { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList },
+      { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass },
+      { label: "Follow-ups & mentorship", to: "/counsellor/followups", icon: CalendarDays },
+    ],
+  },
+  { label: "Programme", items: [{ label: "Reports & monitoring", to: "/counsellor/reports", icon: BookOpen }] },
+];
+
+const SYNC_COPY = {
+  synced: { label: "Synced", tone: "text-emerald-700", ring: "bg-emerald-500" },
+  pending: { label: "Pending sync", tone: "text-amber-800", ring: "bg-amber-500" },
+  offline: { label: "Offline", tone: "text-rose-700", ring: "bg-rose-500" },
+  failed: { label: "Sync failed", tone: "text-rose-700", ring: "bg-rose-500" },
+  syncing: { label: "Syncing…", tone: "text-sky-700", ring: "bg-sky-500" },
+};
+
+function SyncIndicator() {
+  const { status, drafts, syncNow, syncing, online, lastSync } = useSync();
+  const [open, setOpen] = useState(false);
+  const copy = SYNC_COPY[status];
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1.5 text-[10.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        {online ? <Wifi className="h-3.5 w-3.5" aria-hidden="true" /> : <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />}
+        <span className={cn("h-1.5 w-1.5 rounded-full", copy.ring)} aria-hidden="true" />
+        <span className={cn("hidden sm:inline", copy.tone)}>{copy.label}</span>
+        {drafts.length > 0 && (
+          <span className="rounded-full bg-secondary px-1.5 text-[10px] tabular-nums">{drafts.length}</span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 w-[290px] rounded-xl border border-border bg-card p-3 shadow-lg">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            Connection & sync
+          </p>
+          <p className="mt-1.5 text-[12px] font-medium">
+            {online ? "Connected to the programme network" : "Working offline on this device"}
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            {online
+              ? "Saved records go straight to the student file. Drafts saved here are waiting to be submitted."
+              : "Records you save are held on this device and join the sync queue. Nothing is lost."}
+          </p>
+
+          <div className="mt-3 space-y-1.5">
+            {drafts.length === 0 ? (
+              <p className="flex items-center gap-1.5 text-[11.5px] text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> No drafts waiting
+              </p>
+            ) : (
+              drafts.map((draft) => (
+                <div key={draft.key} className="rounded-md border border-border/80 bg-secondary/40 px-2 py-1.5">
+                  <p className="truncate text-[11.5px] font-medium">{draft.label}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Saved on this device · {new Date(draft.savedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          {lastSync && (
+            <p className="mt-2 text-[10px] text-muted-foreground">Last confirmed sync {fmtDateTime(lastSync)}</p>
+          )}
+
+          <button
+            type="button"
+            disabled={!online || syncing || !drafts.length}
+            onClick={syncNow}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} aria-hidden="true" />
+            {syncing ? "Syncing…" : "Retry sync"}
+          </button>
+          <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+            A draft reopens for submission if this device is reloaded before it syncs.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NavItem({ item, active }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.to}
+      className={cn(
+        "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors",
+        active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+      )}
+    >
+      {active && <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-primary" />}
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="truncate">{item.label}</span>
+    </Link>
+  );
+}
+
+function SidebarBody({ pathname, user, logout, onNavigate }) {
+  const { drafts } = useSync();
+  return (
+    <div className="flex h-full flex-col">
+      <div className="px-1">
+        <Link to="/counsellor" onClick={onNavigate} className="inline-flex text-foreground">
+          <Logo size={28} />
+        </Link>
+        <p className="mt-2 pl-[38px] text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+          Counsellor portal
+        </p>
+      </div>
+
+      <div className="mt-4 rounded-lg border border-border bg-secondary/40 px-3 py-2.5">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">EKH-IYEP</p>
+        <p className="mt-0.5 text-[11px] font-medium leading-snug">Integrated Youth Empowerment Programme</p>
+        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">East Khasi Hills District</p>
+      </div>
+
+      <nav className="mt-5 flex-1 space-y-5 overflow-y-auto">
+        {NAV.map((group) => (
+          <div key={group.label}>
+            <p className="px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
+              {group.label}
+            </p>
+            <div className="mt-1.5 space-y-0.5">
+              {group.items.map((item) => {
+                const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
+                return <NavItem key={item.label} item={item} active={active} />;
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="mt-4 border-t border-border pt-3">
+        <div className="flex items-center gap-2.5 px-1">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-[10.5px] font-semibold text-primary">
+            {initialsOf(user?.full_name || user?.email)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[11.5px] font-medium">{user?.full_name || "Career counsellor"}</p>
+            <p className="truncate text-[10px] text-muted-foreground">
+              {user?.data?.institution || "District Career Cell"}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => logout()}
+          className="mt-2 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+        </button>
+        <p className="mt-2 px-1 text-[9.5px] leading-snug text-muted-foreground">
+          {drafts.length
+            ? `${drafts.length} draft${drafts.length > 1 ? "s" : ""} held on this device`
+            : "Illustrative demonstration records"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function TopBar({ user, logout, onMenu }) {
+  const { items: requests } = useCollection(
+    () => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }),
+    [],
+  );
+  const urgent = requests.filter(
+    (request) =>
+      (request.priority === "urgent" || request.escalation_flag) &&
+      !["closed", "completed"].includes(request.status),
+  );
+  const unacknowledged = requests.filter((request) => request.status === "requested");
+  const [panel, setPanel] = useState(null);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur print:hidden">
+      {panel && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setPanel(null)}
+          className="fixed inset-0 z-40 cursor-default"
+        />
+      )}
+      <div className="relative z-50 flex flex-wrap items-center gap-2.5 px-4 py-2.5 sm:px-6">
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label="Open navigation"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground lg:hidden"
+        >
+          <Menu className="h-4 w-4" />
+        </button>
+
+        <div className="hidden min-w-0 items-center gap-2 md:flex">
+          <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-primary">
+            Avenue
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[11px] font-semibold">EKH-IYEP · Counsellor</p>
+            <p className="truncate text-[9.5px] text-muted-foreground">
+              East Khasi Hills District · Career guidance & counselling
+            </p>
+          </div>
+        </div>
+
+        <div className="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:flex-1">
+          <StudentSearch />
+        </div>
+
+        <div className="ml-auto flex items-center gap-1.5">
+          <SyncIndicator />
+
+          <Link
+            to="/counsellor/counselling"
+            className={cn(
+              "relative flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10.5px] font-medium transition-colors",
+              urgent.length
+                ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                : "border-border bg-card text-muted-foreground hover:text-foreground",
+            )}
+            title="Urgent referrals and safeguarding alerts"
+          >
+            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Urgent</span>
+            <span className="tabular-nums">{urgent.length}</span>
+          </Link>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
+              aria-label="Notifications"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
+            >
+              <Bell className="h-3.5 w-3.5" />
+              {unacknowledged.length > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
+              )}
+            </button>
+            {panel === "alerts" && (
+              <div className="absolute right-0 z-50 mt-2 w-[300px] rounded-xl border border-border bg-card p-3 shadow-lg">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  Notifications
+                </p>
+                <ul className="mt-2 space-y-2">
+                  <li className="rounded-md bg-secondary/50 px-2 py-1.5 text-[11.5px]">
+                    {unacknowledged.length} counselling request{unacknowledged.length === 1 ? "" : "s"} awaiting
+                    acknowledgement.
+                  </li>
+                  <li className="rounded-md bg-secondary/50 px-2 py-1.5 text-[11.5px]">
+                    {urgent.length} case{urgent.length === 1 ? "" : "s"} marked urgent or escalated.
+                  </li>
+                  <li className="rounded-md bg-secondary/50 px-2 py-1.5 text-[11.5px]">
+                    Pathway plans awaiting supervisor review are listed in Pathway &amp; stream guidance.
+                  </li>
+                </ul>
+                <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+                  Confidential case detail is never shown in notifications.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setPanel(panel === "profile" ? null : "profile")}
+              className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                {initialsOf(user?.full_name || user?.email)}
+              </span>
+              <span className="hidden text-left leading-tight sm:block">
+                <span className="block max-w-[120px] truncate text-[11px] font-medium">
+                  {user?.full_name || "Counsellor"}
+                </span>
+                <span className="block text-[9.5px] text-muted-foreground">Career counsellor</span>
+              </span>
+              <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+            </button>
+            {panel === "profile" && (
+              <div className="absolute right-0 z-50 mt-2 w-[268px] rounded-xl border border-border bg-card p-3 shadow-lg">
+                <p className="text-[12px] font-medium">{user?.full_name || "Career counsellor"}</p>
+                <p className="text-[10.5px] text-muted-foreground">{user?.email}</p>
+                <dl className="mt-2 space-y-1 border-t border-border pt-2 text-[11px]">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Role</dt>
+                    <dd className="font-medium">Career counsellor</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Institution</dt>
+                    <dd className="text-right font-medium">{user?.data?.institution || "District Career Cell"}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Scope</dt>
+                    <dd className="text-right font-medium">East Khasi Hills</dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className="mt-2.5 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function CounsellorShell({ children }) {
+  return (
+    <SyncProvider>
+      <Frame>{children}</Frame>
+    </SyncProvider>
+  );
+}
+
+function Frame({ children }) {
+  const { user, logout } = useAuth();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [mobileNav, setMobileNav] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[262px] flex-col overflow-y-auto border-r border-border bg-card px-4 py-5 print:hidden lg:flex">
+        <SidebarBody pathname={pathname} user={user} logout={logout} />
+      </aside>
+
+      {mobileNav && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setMobileNav(false)}
+            className="absolute inset-0 bg-foreground/30"
+          />
+          <div className="absolute inset-y-0 left-0 w-[280px] overflow-y-auto border-r border-border bg-card px-4 py-5">
+            <button
+              type="button"
+              onClick={() => setMobileNav(false)}
+              aria-label="Close navigation"
+              className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+            <SidebarBody
+              pathname={pathname}
+              user={user}
+              logout={logout}
+              onNavigate={() => setMobileNav(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="print:pl-0 lg:pl-[262px]">
+        <TopBar user={user} logout={logout} onMenu={() => setMobileNav(true)} />
+        <main className="mx-auto w-full max-w-[1180px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function useStudentScope(students, user) {
+  return useMemo(() => scopedStudents(students || [], user), [students, user]);
+}
+
+export function OverdueDot({ date }) {
+  if (!isBeforeToday(date)) return null;
+  return <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />;
+}

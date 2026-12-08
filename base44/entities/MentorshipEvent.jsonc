@@ -1,0 +1,164 @@
+{
+  "name": "MentorshipEvent",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "block": {
+      "type": "string"
+    },
+    "cohort": {
+      "type": "string",
+      "enum": [
+        "ix_x",
+        "xi_xii",
+        "college",
+        "mixed"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "gray"
+      ]
+    },
+    "event_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "in_person",
+        "online"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "mentor_name": {
+      "type": "string"
+    },
+    "participants_planned": {
+      "type": "number"
+    },
+    "participants_attended": {
+      "type": "number"
+    },
+    "attendance_notes": {
+      "type": "string"
+    },
+    "feedback_summary": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "completed",
+        "cancelled"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "red"
+      ]
+    },
+    "follow_up_needed": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "event_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

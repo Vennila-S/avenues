@@ -1,0 +1,120 @@
+{
+  "name": "GroupParticipant",
+  "type": "object",
+  "properties": {
+    "group_ref": {
+      "type": "string"
+    },
+    "student_ref": {
+      "type": "string"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "class_year": {
+      "type": "string"
+    },
+    "attendance": {
+      "type": "string",
+      "enum": [
+        "present",
+        "absent",
+        "excused",
+        "not_confirmed"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "yellow",
+        "gray"
+      ]
+    },
+    "participation_notes": {
+      "type": "string"
+    },
+    "questions_raised": {
+      "type": "string"
+    },
+    "observations": {
+      "type": "string"
+    },
+    "exploration_required": {
+      "type": "boolean"
+    },
+    "referral_required": {
+      "type": "boolean"
+    },
+    "follow_up_required": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "group_ref",
+    "student_ref"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

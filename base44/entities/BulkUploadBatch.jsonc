@@ -1,0 +1,115 @@
+{
+  "name": "BulkUploadBatch",
+  "type": "object",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "Unique import batch identifier"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_type": {
+      "type": "string"
+    },
+    "file_size": {
+      "type": "number"
+    },
+    "uploaded_by_email": {
+      "type": "string"
+    },
+    "uploaded_by_name": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "total_rows": {
+      "type": "number"
+    },
+    "imported_rows": {
+      "type": "number"
+    },
+    "skipped_rows": {
+      "type": "number"
+    },
+    "failed_rows": {
+      "type": "number"
+    },
+    "duplicate_rows": {
+      "type": "number"
+    },
+    "review_rows": {
+      "type": "number",
+      "description": "Rows affecting an existing verified record \u2014 held for review"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "processed",
+        "processed_with_errors",
+        "pending_review",
+        "failed",
+        "interrupted"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue",
+        "red",
+        "red"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "error_summary": {
+      "type": "string",
+      "description": "Compact JSON of the first rejected rows for the error report"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "batch_id",
+    "file_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

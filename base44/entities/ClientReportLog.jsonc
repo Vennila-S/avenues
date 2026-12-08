@@ -1,0 +1,95 @@
+{
+  "name": "ClientReportLog",
+  "type": "object",
+  "properties": {
+    "report_key": {
+      "type": "string"
+    },
+    "report_name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "period_label": {
+      "type": "string"
+    },
+    "filters_summary": {
+      "type": "string"
+    },
+    "formats": {
+      "type": "string",
+      "description": "Comma separated formats generated, e.g. PDF, Excel"
+    },
+    "record_count": {
+      "type": "number"
+    },
+    "annexure_count": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "downloaded",
+        "restricted"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "gray"
+      ]
+    },
+    "generated_by_email": {
+      "type": "string"
+    },
+    "generated_by_name": {
+      "type": "string"
+    },
+    "organisation": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "report_key",
+    "report_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

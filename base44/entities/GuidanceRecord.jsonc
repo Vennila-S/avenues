@@ -1,0 +1,446 @@
+{
+  "name": "GuidanceRecord",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "stream_exploration",
+        "pathway_plan"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "description": "stream_exploration for Classes IX-X, pathway_plan for Classes XI-XII and College"
+    },
+    "student_ref": {
+      "type": "string"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "block": {
+      "type": "string"
+    },
+    "cohort": {
+      "type": "string",
+      "enum": [
+        "ix_x",
+        "xi_xii",
+        "college"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ]
+    },
+    "class_year": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "in_review",
+        "reviewed",
+        "shared",
+        "acknowledged",
+        "action_started",
+        "in_progress",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "blue",
+        "purple",
+        "purple",
+        "purple",
+        "green"
+      ]
+    },
+    "version": {
+      "type": "number"
+    },
+    "stated_interests": {
+      "type": "string"
+    },
+    "career_aspirations": {
+      "type": "string"
+    },
+    "personal_preferences": {
+      "type": "string"
+    },
+    "academic_context": {
+      "type": "string"
+    },
+    "student_questions": {
+      "type": "string"
+    },
+    "assessment_summary": {
+      "type": "string"
+    },
+    "primary_profile": {
+      "type": "string"
+    },
+    "secondary_profiles": {
+      "type": "string"
+    },
+    "aptitude_strengths": {
+      "type": "string"
+    },
+    "personality_preferences": {
+      "type": "string"
+    },
+    "assessment_limitations": {
+      "type": "string"
+    },
+    "further_exploration": {
+      "type": "string"
+    },
+    "exploration_themes": {
+      "type": "string"
+    },
+    "subjects_current": {
+      "type": "string"
+    },
+    "combinations_to_explore": {
+      "type": "string"
+    },
+    "stream_discussion": {
+      "type": "string"
+    },
+    "stream_recommendations": {
+      "type": "string"
+    },
+    "immediate_next_steps": {
+      "type": "string"
+    },
+    "option_1_name": {
+      "type": "string"
+    },
+    "option_1_description": {
+      "type": "string"
+    },
+    "option_1_relevance": {
+      "type": "string"
+    },
+    "option_2_name": {
+      "type": "string"
+    },
+    "option_2_description": {
+      "type": "string"
+    },
+    "option_2_relevance": {
+      "type": "string"
+    },
+    "option_3_name": {
+      "type": "string"
+    },
+    "option_3_description": {
+      "type": "string"
+    },
+    "option_3_relevance": {
+      "type": "string"
+    },
+    "entry_subjects": {
+      "type": "string"
+    },
+    "entry_qualifications": {
+      "type": "string"
+    },
+    "entry_exams": {
+      "type": "string"
+    },
+    "entry_eligibility": {
+      "type": "string"
+    },
+    "duration_estimate": {
+      "type": "string"
+    },
+    "cost_estimate": {
+      "type": "string"
+    },
+    "cost_source": {
+      "type": "string"
+    },
+    "cost_accessed": {
+      "type": "string",
+      "format": "date"
+    },
+    "cost_notes": {
+      "type": "string"
+    },
+    "scholarship_1_name": {
+      "type": "string"
+    },
+    "scholarship_1_type": {
+      "type": "string"
+    },
+    "scholarship_1_eligibility": {
+      "type": "string"
+    },
+    "scholarship_1_source": {
+      "type": "string"
+    },
+    "scholarship_2_name": {
+      "type": "string"
+    },
+    "scholarship_2_type": {
+      "type": "string"
+    },
+    "scholarship_2_eligibility": {
+      "type": "string"
+    },
+    "scholarship_2_source": {
+      "type": "string"
+    },
+    "step_1_action": {
+      "type": "string"
+    },
+    "step_1_owner": {
+      "type": "string"
+    },
+    "step_1_target": {
+      "type": "string",
+      "format": "date"
+    },
+    "step_1_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "done"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ]
+    },
+    "step_2_action": {
+      "type": "string"
+    },
+    "step_2_owner": {
+      "type": "string"
+    },
+    "step_2_target": {
+      "type": "string",
+      "format": "date"
+    },
+    "step_2_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "done"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ]
+    },
+    "step_3_action": {
+      "type": "string"
+    },
+    "step_3_owner": {
+      "type": "string"
+    },
+    "step_3_target": {
+      "type": "string",
+      "format": "date"
+    },
+    "step_3_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "done"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ]
+    },
+    "barrier_accessibility": {
+      "type": "string"
+    },
+    "barrier_financial": {
+      "type": "string"
+    },
+    "barrier_educational": {
+      "type": "string"
+    },
+    "barrier_guidance": {
+      "type": "string"
+    },
+    "barrier_family": {
+      "type": "string"
+    },
+    "barrier_referral": {
+      "type": "string"
+    },
+    "barrier_follow_up": {
+      "type": "string"
+    },
+    "plan_discussed": {
+      "type": "boolean"
+    },
+    "plan_shared": {
+      "type": "boolean"
+    },
+    "student_confirmation": {
+      "type": "string"
+    },
+    "acknowledged_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "accessible_copy": {
+      "type": "boolean"
+    },
+    "student_acknowledged": {
+      "type": "boolean"
+    },
+    "follow_up_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "counsellor_name": {
+      "type": "string"
+    },
+    "counsellor_ref": {
+      "type": "string"
+    },
+    "counsellor_institution": {
+      "type": "string"
+    },
+    "session_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "prepared_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "supervisor_status": {
+      "type": "string",
+      "enum": [
+        "not_submitted",
+        "awaiting_review",
+        "reviewed",
+        "changes_requested"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ]
+    },
+    "supervisor_note": {
+      "type": "string"
+    },
+    "action_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "action_started",
+        "in_progress",
+        "completed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    "updated_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "kind",
+    "student_ref"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

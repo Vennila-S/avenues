@@ -1,0 +1,182 @@
+{
+  "name": "Assessment",
+  "type": "object",
+  "properties": {
+    "student_id": {
+      "type": "string"
+    },
+    "student_name": {
+      "type": "string"
+    },
+    "student_email": {
+      "type": "string",
+      "description": "Lets the student see their own results"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "aptitude",
+        "interest",
+        "personality",
+        "learning"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "assigned",
+        "completed",
+        "exception"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ]
+    },
+    "assigned_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "completed_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "report_available": {
+      "type": "boolean"
+    },
+    "score": {
+      "type": "number",
+      "description": "0-100 readiness score"
+    },
+    "band": {
+      "type": "string",
+      "enum": [
+        "emerging",
+        "proficient",
+        "advanced"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "interest_primary": {
+      "type": "string",
+      "description": "Primary RIASEC category recorded for this assessment"
+    },
+    "aptitude_top": {
+      "type": "string",
+      "description": "Strongest aptitude ability recorded"
+    },
+    "aptitude_scores": {
+      "type": "string",
+      "description": "Ability scores, e.g. verbal=72;numerical=64;spatial=58"
+    },
+    "personality_type": {
+      "type": "string",
+      "description": "Personality preference classification"
+    },
+    "learning_style": {
+      "type": "string",
+      "description": "Learning style recorded on the assessment report"
+    },
+    "motivation_factors": {
+      "type": "string",
+      "description": "Motivation factors recorded on the assessment report, comma separated"
+    },
+    "taken_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "student_name",
+    "type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.student_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

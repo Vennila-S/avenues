@@ -1,0 +1,159 @@
+{
+  "name": "SupportTicket",
+  "type": "object",
+  "properties": {
+    "ticket_ref": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "student",
+        "institution",
+        "career_cell",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray",
+        "gray"
+      ]
+    },
+    "student_ref": {
+      "type": "string"
+    },
+    "institution": {
+      "type": "string"
+    },
+    "received_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "received",
+        "acknowledged",
+        "in_progress",
+        "resolved",
+        "escalated",
+        "overdue"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "blue",
+        "green",
+        "red",
+        "red"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "routine",
+        "elevated",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow"
+      ]
+    },
+    "assigned_to": {
+      "type": "string"
+    },
+    "responsible_person": {
+      "type": "string"
+    },
+    "resolution": {
+      "type": "string"
+    },
+    "counselling_referral": {
+      "type": "boolean"
+    },
+    "career_cell_referral": {
+      "type": "boolean"
+    },
+    "closed_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "ticket_ref",
+    "subject"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "counsellor"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

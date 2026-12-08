@@ -1,0 +1,85 @@
+{
+  "name": "AdminReportLog",
+  "type": "object",
+  "properties": {
+    "report_key": {
+      "type": "string"
+    },
+    "report_name": {
+      "type": "string"
+    },
+    "report_type": {
+      "type": "string"
+    },
+    "period_label": {
+      "type": "string"
+    },
+    "filters_summary": {
+      "type": "string"
+    },
+    "formats": {
+      "type": "string",
+      "description": "Comma separated formats generated, e.g. PDF, Excel, CSV"
+    },
+    "record_count": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "downloaded",
+        "failed"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "red"
+      ]
+    },
+    "generated_by_email": {
+      "type": "string"
+    },
+    "generated_by_name": {
+      "type": "string"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "report_key",
+    "report_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

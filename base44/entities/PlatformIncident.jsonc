@@ -1,0 +1,95 @@
+{
+  "name": "PlatformIncident",
+  "type": "object",
+  "properties": {
+    "incident_ref": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "availability",
+        "data_synchronisation",
+        "export",
+        "access",
+        "performance",
+        "other"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "blue",
+        "purple",
+        "amber",
+        "gray"
+      ]
+    },
+    "reported_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "resolved_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "monitoring",
+        "resolved"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green"
+      ]
+    },
+    "affected_service": {
+      "type": "string"
+    },
+    "demo_record": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "incident_ref",
+    "reported_on"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "client"
+          }
+        },
+        {
+          "user_condition": {
+            "data.workspace": "me"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

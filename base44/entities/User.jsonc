@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "name": "User",
+  "properties": {
+    "workspace": {
+      "type": "string",
+      "description": "Which Avenues workspace this account opens",
+      "enum": [
+        "student",
+        "me",
+        "counsellor",
+        "admin",
+        "super_admin",
+        "client"
+      ]
+    }
+  }
+}
