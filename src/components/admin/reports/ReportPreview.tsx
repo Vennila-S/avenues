@@ -3,7 +3,7 @@ import { ReportTable } from "@/components/admin/reports/ReportTable";
 
 export function ReportPreview({ report, rows, meta, onDownload }) {
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="avenues-surface overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
         <div className="min-w-0">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">Report preview</p>

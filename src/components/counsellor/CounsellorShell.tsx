@@ -35,6 +35,19 @@ import { fmtDateTime, initialsOf, isBeforeToday, scopedStudents } from "@/lib/co
 import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
 import { StudentSearch } from "@/components/counsellor/StudentSearch";
 import { cn } from "@/lib/utils";
+import {
+  shellAside,
+  shellAsidePad,
+  shellHeader,
+  shellMain,
+  shellMobileDrawer,
+  shellNavGroupLabel,
+  shellNavLink,
+  shellSidebarAction,
+  shellSidebarCard,
+  shellSidebarMuted,
+  shellWorkspaceLabel,
+} from "@/lib/shellStyles";
 
 const NAV = [
   {
@@ -94,7 +107,7 @@ function SyncIndicator() {
 
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[290px] rounded-xl border border-border bg-card p-3 shadow-lg">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
             Connection & sync
           </p>
           <p className="mt-1.5 text-[12px] font-medium">
@@ -148,14 +161,8 @@ function SyncIndicator() {
 function NavItem({ item, active }) {
   const Icon = item.icon;
   return (
-    <Link
-      to={item.to}
-      className={cn(
-        "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors",
-        active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-      )}
-    >
-      {active && <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-primary" />}
+    <Link to={item.to} className={shellNavLink(active)}>
+      {active && <span className="shell-nav-active-bar" />}
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="truncate">{item.label}</span>
     </Link>
@@ -167,27 +174,27 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-1">
-        <Link to="/counsellor" onClick={onNavigate} className="inline-flex text-foreground">
+        <Link to="/counsellor" onClick={onNavigate} className="inline-flex text-sidebar-foreground">
           <Logo size={28} />
         </Link>
-        <p className="mt-2 pl-[38px] text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-          Counsellor portal
+        <p className={shellWorkspaceLabel}>Counsellor portal</p>
+      </div>
+
+      <div className={cn("mt-4", shellSidebarCard)}>
+        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
+        <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
+          Integrated Youth Empowerment Programme
+        </p>
+        <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
+          Overall counsellor · multi-district
         </p>
       </div>
 
-      <div className="mt-4 rounded-lg border border-border bg-secondary/40 px-3 py-2.5">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">EKH-IYEP</p>
-        <p className="mt-0.5 text-[11px] font-medium leading-snug">Integrated Youth Empowerment Programme</p>
-        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">Overall counsellor · multi-district</p>
-      </div>
-
-      <nav className="mt-5 flex-1 space-y-5 overflow-y-auto">
+      <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
         {NAV.map((group) => (
           <div key={group.label}>
-            <p className="px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
-              {group.label}
-            </p>
-            <div className="mt-1.5 space-y-0.5">
+            <p className={shellNavGroupLabel}>{group.label}</p>
+            <div className="mt-2 space-y-1">
               {group.items.map((item) => {
                 const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
                 return <NavItem key={item.label} item={item} active={active} />;
@@ -197,26 +204,24 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
         ))}
       </nav>
 
-      <div className="mt-4 border-t border-border pt-3">
+      <div className="mt-4 border-t border-white/25 pt-3">
         <div className="flex items-center gap-2.5 px-1">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-[10.5px] font-semibold text-primary">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/20 text-[10.5px] font-medium text-sidebar-foreground">
             {initialsOf(user?.full_name || user?.email)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[11.5px] font-medium">{user?.full_name || "Career counsellor"}</p>
-            <p className="truncate text-[10px] text-muted-foreground">
+            <p className="truncate text-[12px] font-medium text-sidebar-foreground">
+              {user?.full_name || "Career counsellor"}
+            </p>
+            <p className={cn("truncate text-[11px] font-normal", shellSidebarMuted)}>
               {user?.data?.institution || "District Career Cell"}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => logout()}
-          className="mt-2 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-        >
+        <button type="button" onClick={() => logout()} className={cn("mt-2", shellSidebarAction)}>
           <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
         </button>
-        <p className="mt-2 px-1 text-[9.5px] leading-snug text-muted-foreground">
+        <p className={cn("mt-2 px-1 text-[11px] font-normal leading-snug", shellSidebarMuted)}>
           {drafts.length
             ? `${drafts.length} draft${drafts.length > 1 ? "s" : ""} held on this device`
             : "Illustrative demonstration records"}
@@ -240,7 +245,7 @@ function TopBar({ user, logout, onMenu }) {
   const [panel, setPanel] = useState(null);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur print:hidden">
+    <header className={cn(shellHeader, "backdrop-blur print:hidden")}>
       {panel && (
         <button
           type="button"
@@ -260,11 +265,11 @@ function TopBar({ user, logout, onMenu }) {
         </button>
 
         <div className="hidden min-w-0 items-center gap-2 md:flex">
-          <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-primary">
+          <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-primary">
             Avenue
           </span>
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[11px] font-semibold">EKH-IYEP · Counsellor</p>
+            <p className="truncate text-[11px] font-medium">EKH-IYEP · Counsellor</p>
             <p className="truncate text-[9.5px] text-muted-foreground">
               East Khasi Hills District · Career guidance & counselling
             </p>
@@ -307,7 +312,7 @@ function TopBar({ user, logout, onMenu }) {
             </button>
             {panel === "alerts" && (
               <div className="absolute right-0 z-50 mt-2 w-[300px] rounded-xl border border-border bg-card p-3 shadow-lg">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                   Notifications
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -335,7 +340,7 @@ function TopBar({ user, logout, onMenu }) {
               onClick={() => setPanel(panel === "profile" ? null : "profile")}
               className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
                 {initialsOf(user?.full_name || user?.email)}
               </span>
               <span className="hidden text-left leading-tight sm:block">
@@ -394,8 +399,8 @@ function Frame({ children }) {
   const [mobileNav, setMobileNav] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[262px] flex-col overflow-y-auto border-r border-border bg-card px-4 py-5 print:hidden lg:flex">
+    <div className={shellMain}>
+      <aside className={cn("fixed inset-y-0 left-0 z-20 hidden w-[262px] flex-col overflow-y-auto print:hidden lg:flex", shellAside, shellAsidePad)}>
         <SidebarBody pathname={pathname} user={user} logout={logout} />
       </aside>
 
@@ -407,12 +412,12 @@ function Frame({ children }) {
             onClick={() => setMobileNav(false)}
             className="absolute inset-0 bg-foreground/30"
           />
-          <div className="absolute inset-y-0 left-0 w-[280px] overflow-y-auto border-r border-border bg-card px-4 py-5">
+          <div className={cn(shellMobileDrawer, "w-[280px]", shellAsidePad)}>
             <button
               type="button"
               onClick={() => setMobileNav(false)}
               aria-label="Close navigation"
-              className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground"
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-white/30 text-sidebar-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -428,7 +433,7 @@ function Frame({ children }) {
 
       <div className="print:pl-0 lg:pl-[262px]">
         <TopBar user={user} logout={logout} onMenu={() => setMobileNav(true)} />
-        <main className="mx-auto w-full max-w-[1180px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-8">
+        <main className="avenues-page mx-auto w-full max-w-[1180px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

@@ -98,15 +98,15 @@ export function LoginPage() {
         </div>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border/80 bg-card px-3.5 py-1.5 text-[11px] font-medium text-muted-foreground shadow-[var(--surface-shadow-sm)]">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             Career guidance · one shared student record
           </div>
 
-          <h1 className="mt-6 font-heading text-[2rem] font-semibold leading-tight tracking-tight text-foreground">
+          <h1 className="mt-7 font-heading text-[2rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[2.15rem]">
             Welcome back
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">Sign in to continue your career journey.</p>
+          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">Sign in to continue your career journey.</p>
 
           {error && (
             <div className="mt-6">
