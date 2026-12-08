@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Link } from "@/lib/router";
-import { CalendarPlus, Users } from "lucide-react";
+import { Link, useNavigate } from "@/lib/router";
+import { CalendarPlus, ChevronRight, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
@@ -20,6 +20,7 @@ const FILTERS = [
 
 function CounsellorGroupsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState("all");
   const [cohort, setCohort] = useState("");
   const [query, setQuery] = useState("");
@@ -69,7 +70,7 @@ function CounsellorGroupsPage() {
       <PageHeader
         eyebrow="Profile-based group counselling"
         title="Group counselling"
-        description="Groups are built from psychometric profile similarity and location together — never from a profile category alone."
+        description="Form groups from assessment profiles plus district, block and institution. Click any group to open the full session record."
         actions={
           <Link
             to="/counsellor/groups/new"
@@ -173,19 +174,32 @@ function CounsellorGroupsPage() {
                   <th className="px-3 py-2 font-semibold">Scheduled</th>
                   <th className="px-3 py-2 font-semibold">Attendance</th>
                   <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-semibold" aria-label="Open" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70">
-                {visible.map((group) => (
-                  <tr key={group.id} className="transition-colors hover:bg-secondary/30">
+                {visible.map((group) => {
+                  const open = () =>
+                    navigate({
+                      to: "/counsellor/groups/$groupId",
+                      params: { groupId: group.group_ref || group.id },
+                    });
+                  return (
+                  <tr
+                    key={group.id}
+                    role="link"
+                    tabIndex={0}
+                    onClick={open}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        open();
+                      }
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-secondary/30 focus-visible:bg-secondary/40 focus-visible:outline-none"
+                  >
                     <td className="px-4 py-2.5">
-                      <Link
-                        to="/counsellor/groups/$groupId"
-                        params={{ groupId: group.group_ref || group.id }}
-                        className="text-[12px] font-medium hover:text-primary"
-                      >
-                        {group.name}
-                      </Link>
+                      <p className="text-[12px] font-medium text-primary">{group.name}</p>
                       <p className="text-[9.5px] tabular-nums text-muted-foreground">{group.group_ref}</p>
                     </td>
                     <td className="px-3 py-2.5 text-[11px]">
@@ -219,8 +233,14 @@ function CounsellorGroupsPage() {
                         <p className="mt-0.5 text-[9.5px] text-amber-700">Documentation pending</p>
                       )}
                     </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border text-muted-foreground">
+                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

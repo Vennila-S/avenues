@@ -7,6 +7,9 @@ import { COHORTS, cohortShort } from "@/lib/counsellor";
 export function CriteriaPanel({
   cohort,
   onCohort,
+  district,
+  onDistrict,
+  districts,
   block,
   onBlock,
   blocks,
@@ -18,15 +21,15 @@ export function CriteriaPanel({
   return (
     <Panel
       eyebrow="Eligible students"
-      title="Cohort and institution"
-      description="Students are selected from one institution only, so district and block follow automatically."
+      title="Cohort and location"
+      description="Shortlist by district, block and institution before applying assessment-profile filters — groups should stay geographically coherent."
       action={
-        institution ? (
+        district || institution ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip tone="info" dot>
-              <MapPin className="h-2.5 w-2.5" aria-hidden="true" /> {context.district || "District not recorded"}
+              <MapPin className="h-2.5 w-2.5" aria-hidden="true" /> {context.district || district || "District not recorded"}
             </Chip>
-            <Chip tone="neutral">{context.block || "Block not recorded"}</Chip>
+            <Chip tone="neutral">{context.block || block || "Block not recorded"}</Chip>
             <Chip tone="ember">
               <Users className="h-2.5 w-2.5" aria-hidden="true" /> {context.students} students
             </Chip>
@@ -34,12 +37,22 @@ export function CriteriaPanel({
         ) : null
       }
     >
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Cohort">
           <select value={cohort} onChange={(event) => onCohort(event.target.value)} className={selectCls}>
             {COHORTS.map((item) => (
               <option key={item.key} value={item.key}>
                 {item.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="District" hint="Required for geography-aware grouping">
+          <select value={district} onChange={(event) => onDistrict(event.target.value)} className={selectCls}>
+            <option value="">All districts</option>
+            {districts.map((item) => (
+              <option key={item} value={item}>
+                {item}
               </option>
             ))}
           </select>

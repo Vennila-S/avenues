@@ -1,5 +1,5 @@
 import { Link } from "@/lib/router";
-import { ArrowUpRight, Layers } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Chip } from "@/components/counsellor/ui";
 import { cohortShort, fmtDate, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
 
@@ -69,12 +69,8 @@ export function StudentTable({ students }) {
               </td>
               <td className="px-3 py-2.5">
                 <p className="text-[11.5px]">{student.interest_cluster || "Not classified"}</p>
-                {student.profile_mixed ? (
-                  <Chip tone="violet" className="mt-0.5">
-                    <Layers className="h-2.5 w-2.5" aria-hidden="true" /> Mixed
-                  </Chip>
-                ) : (
-                  <p className="text-[10px] text-muted-foreground">{student.secondary_clusters || "Single cluster"}</p>
+                {student.secondary_clusters && (
+                  <p className="text-[10px] text-muted-foreground">{student.secondary_clusters}</p>
                 )}
               </td>
               <td className="px-3 py-2.5">

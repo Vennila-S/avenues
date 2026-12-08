@@ -1,25 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CalendarClock, ClipboardCheck, Compass, Target } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { useWorkspaceSearch } from "@/lib/workspaceSearch";
+import {
+  buildDemoCareerReport,
+  clusterOptionsForFilters,
+  emptyCareerFilters,
+  type CareerFilterState,
+} from "@/lib/careerReport";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/common/SectionCard";
 import { StatCard } from "@/components/common/StatCard";
 import { Loading } from "@/components/common/Loading";
 import { EmptyState } from "@/components/common/EmptyState";
+import { CareerReportFilters } from "@/components/common/CareerReportFilters";
 import { StudentProfileForm } from "@/components/student/StudentProfileForm";
 import { SessionTimeline } from "@/components/student/SessionTimeline";
 import { AssessmentProfile, ASSESSMENT_TYPE_LABELS } from "@/components/student/AssessmentProfile";
 import { PathwayCard } from "@/components/student/PathwayCard";
+import { StreamRecommendationList } from "@/components/student/StreamRecommendationList";
+import { ClusterScoreList } from "@/components/student/ClusterScoreList";
+import { SubjectAffinityPanel } from "@/components/student/SubjectAffinityPanel";
 import { formatDate } from "@/lib/format";
 
 const BANDS = { emerging: "Emerging", proficient: "Proficient", advanced: "Advanced" };
 
-function scrollToSection(id) {
+function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -27,7 +37,8 @@ function StudentHomePage() {
   const { user } = useAuth();
   const { query } = useWorkspaceSearch();
   const [showAllPathways, setShowAllPathways] = useState(false);
-  const email = user?.email || "";
+  const [filters, setFilters] = useState<CareerFilterState>({ ...emptyCareerFilters });
+  const email = (user?.email as string) || "";
 
   const students = useCollection(
     () => (email ? base44.entities.Student.filter({ email }) : []),
@@ -47,32 +58,46 @@ function StudentHomePage() {
         : [],
     [email],
   );
-  const pathways = useCollection(() => base44.entities.Pathway.list({ sort: "-created_date", limit: 60 }), []);
 
-  const student = students.items[0];
-  const latest = assessments.items[0];
+  const student = students.items[0] as Record<string, any> | undefined;
+  const report = student?.career_report || buildDemoCareerReport(0);
+  const latest = assessments.items[0] as Record<string, any> | undefined;
+
+  const filteredClusters = useMemo(() => {
+    let rows = report.clusterScores || [];
+    if (filters.cluster) rows = rows.filter((row) => row.key === filters.cluster);
+    if (filters.stream || (filters.gradeBand === "class_9_10" && filters.focus910 !== "all")) {
+      const allowed = new Set(clusterOptionsForFilters(filters).map((c) => c.key));
+      rows = rows.filter((row) => allowed.has(row.key));
+    }
+    return rows;
+  }, [filters, report.clusterScores]);
+
+  const pathways = useMemo(() => {
+    const list = report.pathways || [];
+    if (!filters.cluster) return list;
+    return list.filter((pathway) => pathway.clusterKey === filters.cluster);
+  }, [filters.cluster, report.pathways]);
 
   const term = query.trim().toLowerCase();
   const searching = term.length > 0;
-  const hit = (...fields) => fields.filter(Boolean).join(" ").toLowerCase().includes(term);
+  const hit = (...fields: Array<string | undefined>) =>
+    fields.filter(Boolean).join(" ").toLowerCase().includes(term);
 
-  const upcoming = sessions.items.filter((session) => session.status === "scheduled");
-  const ordered = [...upcoming, ...sessions.items.filter((session) => session.status !== "scheduled")];
+  const upcoming = sessions.items.filter((session: any) => session.status === "scheduled");
+  const ordered = [...upcoming, ...sessions.items.filter((session: any) => session.status !== "scheduled")];
   const visibleSessions = searching
-    ? ordered.filter((session) => hit(session.counsellor_name, session.focus, session.mode, session.status))
+    ? ordered.filter((session: any) => hit(session.counsellor_name, session.focus, session.mode, session.status))
     : ordered;
 
-  const matched = pathways.items.filter(
-    (pathway) =>
-      !student?.stream || student.stream === "Undecided" || pathway.stream === student.stream,
-  );
-  const catalogue = matched.length ? matched : pathways.items;
   const listedPathways = searching
-    ? catalogue.filter((pathway) => hit(pathway.title, pathway.summary, pathway.stream, pathway.subjects, pathway.entrance_exams))
-    : catalogue;
+    ? pathways.filter((pathway) =>
+        hit(pathway.title, pathway.summary, pathway.stream, pathway.subjects, pathway.entrance_exams),
+      )
+    : pathways;
   const visiblePathways = showAllPathways || searching ? listedPathways : listedPathways.slice(0, 3);
 
-  const firstName = (student?.full_name || user?.full_name || "there").split(" ")[0];
+  const firstName = String(student?.full_name || user?.full_name || "there").split(" ")[0];
   const subtitle = [student?.grade, student?.school, student?.district].filter(Boolean).join(" · ");
 
   if (students.loading) return <Loading label="Loading your record…" />;
@@ -105,15 +130,13 @@ function StudentHomePage() {
         <StudentProfileForm user={user} onCreated={students.refresh} />
       ) : (
         <>
+          <CareerReportFilters value={filters} onChange={setFilters} />
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              label="Readiness score"
-              value={latest?.score ?? "—"}
-              hint={
-                latest
-                  ? `${BANDS[latest.band] || "Latest result"} · ${ASSESSMENT_TYPE_LABELS[latest.type] || latest.type}`
-                  : "No results recorded yet"
-              }
+              label="Top cluster fit"
+              value={filteredClusters[0]?.score ?? "—"}
+              hint={filteredClusters[0]?.label || "From your career report"}
               icon={Target}
             />
             <StatCard
@@ -121,7 +144,7 @@ function StudentHomePage() {
               value={upcoming.length}
               hint={
                 upcoming[0]
-                  ? `Next: ${formatDate(upcoming[0].scheduled_for, "d MMM, HH:mm")}`
+                  ? `Next: ${formatDate((upcoming[0] as any).scheduled_for, "d MMM, HH:mm")}`
                   : "Nothing booked yet"
               }
               icon={CalendarClock}
@@ -129,16 +152,42 @@ function StudentHomePage() {
             <StatCard
               label="Assessments"
               value={assessments.items.length}
-              hint="Results on your record"
+              hint={
+                latest
+                  ? `${BANDS[latest.band as keyof typeof BANDS] || "Latest result"} · ${ASSESSMENT_TYPE_LABELS[latest.type] || latest.type}`
+                  : "Results on your record"
+              }
               icon={ClipboardCheck}
             />
             <StatCard
               label="Pathways matched"
-              value={catalogue.length}
+              value={listedPathways.length}
               hint={`Aligned to ${student.stream || "your stream"}`}
               icon={Compass}
             />
           </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SectionCard
+              title="Stream recommendation"
+              description="Primary and backup streams from your career report (Class 11–12)."
+            >
+              <StreamRecommendationList items={report.streamRecommendations} />
+            </SectionCard>
+            <SectionCard
+              title="Profile clusters"
+              description="All 21 clusters from your report. Top five are highlighted. Stream filters may show fewer."
+            >
+              <ClusterScoreList items={filteredClusters} />
+            </SectionCard>
+          </div>
+
+          <SectionCard
+            title="Subject affinities"
+            description="Science, Commerce, Humanities and Applied & Electives from your report."
+          >
+            <SubjectAffinityPanel items={report.subjectScores} />
+          </SectionCard>
 
           <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
             <div id="sessions" className="scroll-mt-24">
@@ -166,18 +215,18 @@ function StudentHomePage() {
 
           <div id="pathways" className="scroll-mt-24">
             <SectionCard
-              title="Recommended pathways"
-              description={`Chosen for a ${student.stream || "undecided"} student in ${student.district || "Meghalaya"}`}
+              title="Plan & pathway"
+              description="These pathways come from your assessment results (top profile clusters). The same list is shared with your counsellor."
               bodyClassName="grid gap-3 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3"
             >
               {visiblePathways.length === 0 ? (
                 <div className="sm:col-span-2 lg:col-span-3">
                   <EmptyState
-                    title={searching ? "No pathways match your search" : "No pathways yet"}
+                    title={searching || filters.cluster ? "No pathways match your filters" : "No pathways yet"}
                     description={
-                      searching
-                        ? "Try a stream, a subject or an entrance exam."
-                        : "The careers catalogue is being set up."
+                      searching || filters.cluster
+                        ? "Try another cluster or clear filters."
+                        : "Your counsellor will open pathway planning after assessment review."
                     }
                   />
                 </div>

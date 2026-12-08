@@ -14,6 +14,7 @@ function AdminStudentsPage() {
   const { students, filters, update, dataset } = useAdmin();
   const search = useSearch();
   const [openId, setOpenId] = useState(search.student || null);
+  const [drawerTab, setDrawerTab] = useState(search.tab || null);
 
   useEffect(() => {
     const patch = {};
@@ -25,7 +26,8 @@ function AdminStudentsPage() {
 
   useEffect(() => {
     if (search.student) setOpenId(search.student);
-  }, [search.student]);
+    setDrawerTab(search.tab || null);
+  }, [search.student, search.tab]);
 
   const selected = openId ? dataset.students.find((student) => student.id === openId) : null;
   const chips = activeFilterChips(filters);
@@ -35,7 +37,7 @@ function AdminStudentsPage() {
       <PageTitle
         eyebrow="Student records & data quality"
         title="Student records"
-        description="Search, review and correct permitted student information within your assigned scope. Every change is recorded with its previous value and reason."
+        description="Review student records, correct inaccurate entries and spelling errors, and maintain data quality within your assigned scope. Verification and Programme Base decisions stay with M&E."
         actions={<ExportStudents />}
       />
 
@@ -50,9 +52,24 @@ function AdminStudentsPage() {
         <p className="text-[10.5px] text-muted-foreground">Scope: {dataset.scope.label}</p>
       </div>
 
-      <StudentTable students={students} onOpen={(student) => setOpenId(student.id)} />
+      <StudentTable
+        students={students}
+        onOpen={(student) => {
+          setOpenId(student.id);
+          setDrawerTab(null);
+        }}
+      />
 
-      {selected && <StudentDrawer student={selected} onClose={() => setOpenId(null)} />}
+      {selected && (
+        <StudentDrawer
+          student={selected}
+          initialTab={drawerTab}
+          onClose={() => {
+            setOpenId(null);
+            setDrawerTab(null);
+          }}
+        />
+      )}
     </div>
   );
 }

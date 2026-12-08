@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import { Link } from "@/lib/router";
-import { CalendarPlus, ClipboardList, Compass, FileText, Flag, Users } from "lucide-react";
+import { CalendarPlus, ClipboardCheck, ClipboardList, Compass, Download, FileText, Flag, Loader2, Users } from "lucide-react";
+import { toast } from "sonner";
 import { Panel } from "@/components/counsellor/ui";
 import { guidanceLabelFor } from "@/lib/counsellor";
+import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
 
 const ITEM =
   "flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:bg-secondary/40 hover:text-primary";
@@ -9,13 +14,39 @@ const ITEM =
 export function QuickActions({ student }) {
   const ref = student.student_ref || student.id;
   const guidanceLabel = guidanceLabelFor(student.cohort);
+  const [downloading, setDownloading] = useState(false);
+
+  const onDownloadReport = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const filename = await downloadStudentCareerReport(student);
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not download the career report. Try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <Panel eyebrow="Actions" title="What you can do now">
       <div className="grid gap-1.5">
+        <button type="button" onClick={onDownloadReport} disabled={downloading} className={`${ITEM} text-left`}>
+          {downloading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {downloading ? "Preparing assessment report…" : "Download assessment report"}
+        </button>
         <a href="#assessment" className={ITEM}>
           <FileText className="h-3.5 w-3.5" aria-hidden="true" /> View assessment summary
         </a>
+        <Link to="/counsellor/students/$studentRef/report" params={{ studentRef: ref }} className={ITEM}>
+          <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" /> Open assessment report
+        </Link>
         <Link to="/counsellor/groups" className={ITEM}>
           <Users className="h-3.5 w-3.5" aria-hidden="true" /> Log group attendance
         </Link>
@@ -33,7 +64,8 @@ export function QuickActions({ student }) {
         </a>
       </div>
       <p className="mt-2.5 text-[10px] leading-snug text-muted-foreground">
-        Individual counselling appears only where a request, referral or identified need exists.
+        Downloads the assessment report (Sameera-style): five dimensions, streams, subjects, 21 clusters and pathways from this student&apos;s
+        results — the same record every role sees.
       </p>
     </Panel>
   );

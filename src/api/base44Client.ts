@@ -7,6 +7,25 @@ import { hasDemoSession } from "@/lib/demoAuth";
 
 const { appId, token, functionsVersion, appBaseUrl } = getAppParams();
 
+/**
+ * Platform analytics posts to `/api/apps/<id>/analytics/track/batch`.
+ * That route exists on Base44 hosting / the Vite platform proxy — not on plain
+ * Next.js localhost — so leave tracking off unless explicitly enabled or we
+ * clearly look hosted.
+ */
+function shouldEnableAnalytics() {
+  const flag =
+    (typeof process !== "undefined" &&
+      (process.env.NEXT_PUBLIC_BASE44_ANALYTICS || process.env.VITE_BASE44_ANALYTICS)) ||
+    "";
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".local")) return false;
+  return Boolean(appBaseUrl) || host.includes("base44");
+}
+
 /** Real SDK client — never spread this object; `asServiceRole` is a throwing getter. */
 let sdk = null;
 try {
@@ -16,6 +35,7 @@ try {
     functionsVersion,
     serverUrl: "",
     appBaseUrl,
+    analytics: { enabled: shouldEnableAnalytics() },
   });
 } catch {
   sdk = null;

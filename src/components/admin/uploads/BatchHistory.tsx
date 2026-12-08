@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { useAdmin } from "@/components/admin/AdminProvider";
 import { BATCH_LABEL, BATCH_TONE } from "@/components/admin/bits";
 import { Card, CardHead, Chip, Empty, btn } from "@/components/client/ui";
 import { downloadCsv } from "@/lib/client-export";
@@ -65,8 +64,7 @@ function downloadSummary(batch) {
   );
 }
 
-export function BatchHistory() {
-  const { dataset } = useAdmin();
+export function BatchHistory({ batches = [] }) {
   const [openId, setOpenId] = useState(null);
 
   return (
@@ -76,7 +74,7 @@ export function BatchHistory() {
         title="Import batches"
         description="Every upload keeps its file, counts and validation outcome. A failed batch can be corrected and uploaded again."
       />
-      {dataset.batches.length === 0 ? (
+      {batches.length === 0 ? (
         <div className="px-4 py-4">
           <Empty
             title="No bulk upload batches are available."
@@ -85,7 +83,7 @@ export function BatchHistory() {
         </div>
       ) : (
         <ul className="divide-y divide-border/60">
-          {dataset.batches.map((batch) => {
+          {batches.map((batch) => {
             const errors = parseErrors(batch.error_summary);
             return (
               <li key={batch.id} className="px-4 py-3">
@@ -95,8 +93,8 @@ export function BatchHistory() {
                       {batch.batch_id} · {batch.file_name}
                     </p>
                     <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">
-                      {batch.uploaded_by} · {batch.uploaded_at ? formatDate(batch.uploaded_at, "d MMM yyyy") : "—"} · {batch.total} records ·{" "}
-                      {batch.imported} imported · {batch.failed} failed · {batch.duplicates} duplicate warnings
+                      {batch.uploaded_by} · {batch.uploaded_at ? formatDate(batch.uploaded_at, "d MMM yyyy") : "—"} · {batch.total}{" "}
+                      records · {batch.imported} imported · {batch.failed} failed · {batch.duplicates} duplicate warnings
                     </p>
                   </div>
                   <Chip tone={BATCH_TONE[batch.status]}>{BATCH_LABEL[batch.status]}</Chip>

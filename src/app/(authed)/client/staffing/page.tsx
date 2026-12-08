@@ -1,11 +1,11 @@
-import ClientStaffingPage from "@/views/client/ClientStaffingPage";
+import ClientOutOfScopePage from "@/views/client/ClientOutOfScopePage";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Staffing",
+  title: "Outside Client scope",
 };
 
 export default function Page() {
-  return <ClientStaffingPage />;
+  return <ClientOutOfScopePage />;
 }

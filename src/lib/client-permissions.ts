@@ -2,6 +2,7 @@
 // individual client representative may see and download; the defaults below are
 // what an authorised client gets when no record exists yet. Nothing here grants
 // write access: the Client role is read-only by design.
+// Defaults match AVENUES PDF Client role (§6). Governance / finance stay off.
 export const DEFAULT_PERMISSIONS = {
   views: {
     overview: true,
@@ -9,7 +10,7 @@ export const DEFAULT_PERMISSIONS = {
     assessment: true,
     counselling: true,
     impact: true,
-    governance: true,
+    governance: false,
   },
   downloads: {
     pdf: true,
@@ -66,7 +67,8 @@ export function normalisePermissions(record, isAdmin = false) {
       counsellor: flag(record.download_counsellor, d.downloads.counsellor),
       individual: flag(record.download_individual, d.downloads.individual),
     },
-    finance: flag(record.view_finance, isAdmin || d.finance),
+    // Finance and governance are outside PDF Client §6 even for app admins browsing as Client.
+    finance: flag(record.view_finance, d.finance),
     scope: {
       districts: listOf(record.districts),
       blocks: listOf(record.blocks),

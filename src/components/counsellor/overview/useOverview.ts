@@ -186,31 +186,17 @@ export function useOverview(user) {
         }),
       );
     guidance
-      .filter((record) => record.status === "in_review")
+      .filter((record) => record.status === "draft")
       .forEach((record) =>
         priority.push({
           key: `plan-${record.id}`,
-          title: `Plan awaiting supervisor review · ${record.student_name}`,
+          title: `Guidance draft to finish · ${record.student_name}`,
           detail: record.kind === "stream_exploration" ? "Stream & subject exploration record" : "Career pathway plan",
-          tag: "Review",
+          tag: "Guidance",
           tone: "info",
           href: `/counsellor/guidance/${record.student_ref}`,
         }),
       );
-    caseload
-      .filter((student) => student.profile_mixed && !["shared", "acknowledged"].includes(student.pathway_status))
-      .slice(0, 4)
-      .forEach((student) =>
-        priority.push({
-          key: `mixed-${student.id}`,
-          title: `Mixed profile needs exploration · ${student.full_name}`,
-          detail: `${student.student_ref} · ${student.interest_cluster || "Multiple clusters"} — consider a supplementary group`,
-          tag: "Explore",
-          tone: "violet",
-          href: `/counsellor/students/${student.student_ref || student.id}`,
-        }),
-      );
-
     const upcomingSessions =
       groups.filter((group) => ["planned", "scheduled"].includes(group.status)).length +
       requests.filter((request) => request.status === "scheduled").length;
@@ -247,7 +233,7 @@ export function useOverview(user) {
         groupsCompleted: completedGroups.length,
         openReferrals,
         upcomingAppointments: requests.filter((request) => request.status === "scheduled").length,
-        pendingPlans: guidance.filter((record) => ["draft", "in_review"].includes(record.status)).length,
+        pendingPlans: guidance.filter((record) => record.status === "draft").length,
         openFollowUps,
       },
       schedule,

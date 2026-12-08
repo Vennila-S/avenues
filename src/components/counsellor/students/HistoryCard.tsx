@@ -4,7 +4,17 @@ import { Panel, Chip } from "@/components/counsellor/ui";
 import { fmtDate, journeyIndex, labelFor, toneFor } from "@/lib/counsellor";
 
 export function HistoryCard({ student, groups, requests, guidance, followups }) {
+  const planDocs = Array.isArray(student.plan_documents) ? student.plan_documents : [];
   const items = [
+    ...planDocs.map((doc) => ({
+      key: `d-${doc.id}`,
+      date: doc.created_date,
+      icon: FileText,
+      title: doc.title || doc.filename || "Saved plan PDF",
+      detail: `${doc.filename || "PDF"} · ${doc.counsellor_name || "Counsellor"}`,
+      status: doc.status || "shared",
+      href: `/counsellor/guidance/${student.student_ref || student.id}`,
+    })),
     ...groups.map((group) => ({
       key: `g-${group.id}`,
       date: group.scheduled_date,

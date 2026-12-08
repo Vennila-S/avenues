@@ -84,7 +84,7 @@ function CounsellorCounsellingPage() {
       <PageHeader
         eyebrow="Individual counselling & referrals"
         title="Targeted counselling"
-        description="Request-based and referral-based support. Individual counselling is never a compulsory step for every student."
+        description="Schedule and record one-on-one sessions. Click any request to open the full session details, notes and recommendations."
         actions={<Chip tone={counts.escalated ? "critical" : "neutral"}>{counts.escalated} escalated</Chip>}
       />
 

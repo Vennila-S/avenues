@@ -68,13 +68,19 @@ export const EMPTY_FILTERS = {
   to: "",
 };
 
-const NEEDS_CORRECTION = new Set(["missing", "incorrect", "duplicate", "correction_pending"]);
+const NEEDS_CORRECTION = new Set(["missing", "incorrect", "duplicate", "correction_pending", "needs_review"]);
+
+export function needsCorrection(student) {
+  if (!student) return false;
+  if (student.verification === "returned" || student.registration_status === "returned") return true;
+  return NEEDS_CORRECTION.has(student.quality?.status);
+}
 
 export function matchesQuality(student, value) {
   if (!value) return true;
-  if (value === "needs_correction") return NEEDS_CORRECTION.has(student.quality.status);
-  if (value === "reverification") return student.quality.reverification;
-  if (value === "corrected") return student.quality.corrections > 0;
+  if (value === "needs_correction") return needsCorrection(student);
+  if (value === "reverification") return Boolean(student.quality?.reverification) || student.quality?.status === "reverification";
+  if (value === "corrected") return (student.quality?.corrections || 0) > 0;
   return student.quality.status === value;
 }
 
@@ -82,7 +88,7 @@ export function filterStudents(students, filters) {
   const search = String(filters.search || "").trim().toLowerCase();
   return students.filter((student) => {
     if (search) {
-      const haystack = `${student.name} ${student.ref} ${student.institution} ${student.block} ${student.email}`.toLowerCase();
+      const haystack = `${student.name} ${student.ref} ${student.institution} ${student.district} ${student.block} ${student.email}`.toLowerCase();
       if (!haystack.includes(search)) return false;
     }
     if (filters.ref && !student.ref.toLowerCase().includes(filters.ref.trim().toLowerCase())) return false;
@@ -96,7 +102,11 @@ export function filterStudents(students, filters) {
     if (filters.gender && student.gender !== filters.gender) return false;
     if (filters.ageGroup && student.age_group !== filters.ageGroup) return false;
     if (filters.registration && student.registration_status !== filters.registration) return false;
-    if (filters.verification && student.verification !== filters.verification) return false;
+    if (filters.verification === "awaiting") {
+      if (!["pending", "under_review"].includes(student.verification)) return false;
+    } else if (filters.verification && student.verification !== filters.verification) {
+      return false;
+    }
     if (filters.assessment && student.assessment_status !== filters.assessment) return false;
     if (!matchesQuality(student, filters.quality)) return false;
     if (filters.from && student.registration_date && student.registration_date < filters.from) return false;
@@ -108,7 +118,7 @@ export function filterStudents(students, filters) {
 const FILTER_LABELS = {
   ref: (value) => `Reference: ${value}`,
   name: (value) => `Name: ${value}`,
-  district: (value) => value,
+  district: (value) => `District: ${value}`,
   block: (value) => `Block: ${value}`,
   institution: (value) => value,
   category: (value) => CATEGORY_LABEL[value] || value,
@@ -117,7 +127,8 @@ const FILTER_LABELS = {
   gender: (value) => GENDER_LABEL[value] || value,
   ageGroup: (value) => `Age ${value}`,
   registration: (value) => `Registration: ${value.replace(/_/g, " ")}`,
-  verification: (value) => `Verification: ${value.replace(/_/g, " ")}`,
+  verification: (value) =>
+    value === "awaiting" ? "Awaiting verification" : `Verification: ${value.replace(/_/g, " ")}`,
   assessment: (value) => `Assessment: ${value.replace(/_/g, " ")}`,
   quality: (value) => `Data quality: ${value.replace(/_/g, " ")}`,
   from: (value) => `Registered from ${value}`,
@@ -174,7 +185,7 @@ export function summaryOf(students, dataset) {
     verifiedData: quality.verified || 0,
     correctedData: quality.correction_completed || 0,
     reviewed: reviewedRefs.size,
-    pendingCorrections: students.filter((student) => NEEDS_CORRECTION.has(student.quality.status)).length,
+    pendingCorrections: students.filter((student) => needsCorrection(student)).length,
     correctionsCompleted: new Set(corrections.map((row) => row.group || row.id)).size,
     uploads: dataset.batches.length,
     uploadsWithErrors: dataset.batches.filter((batch) =>
@@ -200,7 +211,7 @@ export function buildQueue(dataset, students) {
       tone: "caution",
       count: summary.pendingCorrections,
       title: `${summary.pendingCorrections} student record${summary.pendingCorrections === 1 ? "" : "s"} require data correction`,
-      detail: "Missing fields, incorrect entries or suspected duplicates in your assigned scope.",
+      detail: "Missing fields, incorrect entries, needs-review records or returned registrations in your assigned scope.",
       to: "/admin/students",
       search: { quality: "needs_correction" },
     },
@@ -209,7 +220,7 @@ export function buildQueue(dataset, students) {
       tone: "critical",
       count: summary.reverification,
       title: `${summary.reverification} corrected record${summary.reverification === 1 ? "" : "s"} awaiting M&E re-review`,
-      detail: "These corrections touched previously verified information and are with M&E.",
+      detail: "These corrections touched previously verified eligibility information and are with M&E.",
       to: "/admin/students",
       search: { quality: "reverification" },
     },
@@ -218,7 +229,7 @@ export function buildQueue(dataset, students) {
       tone: "info",
       count: summary.returned,
       title: `${summary.returned} registration${summary.returned === 1 ? "" : "s"} returned for correction`,
-      detail: "M&E returned these records. Fix the flagged information and the record is re-checked.",
+      detail: "M&E returned these records. Correct the flagged information; Admin cannot verify them back into the Programme Base.",
       to: "/admin/students",
       search: { registration: "returned" },
     },
@@ -291,7 +302,7 @@ export function institutionProgress(students) {
     if (["pending", "under_review"].includes(student.verification)) row.pending += 1;
     if (student.verification === "returned") row.returned += 1;
     if (student.verification === "exception") row.exceptions += 1;
-    if (NEEDS_CORRECTION.has(student.quality.status)) row.review += 1;
+    if (needsCorrection(student)) row.review += 1;
   });
   return Object.values(map)
     .map((row) => ({ ...row, progress: row.registered ? Math.round((row.verified / row.registered) * 100) : 0 }))

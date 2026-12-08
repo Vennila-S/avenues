@@ -10,16 +10,26 @@ import {
 } from "react";
 
 type SearchRecord = Record<string, string | number | boolean | null | undefined>;
+type ParamsRecord = Record<string, string | number | null | undefined>;
 
-function buildHref(to: string | undefined, search?: SearchRecord | null) {
-  const path = to || "/";
+function interpolatePath(path: string, params?: ParamsRecord | null) {
+  if (!params) return path;
+  return path.replace(/\$([A-Za-z0-9_]+)/g, (_, key: string) => {
+    const value = params[key];
+    if (value === undefined || value === null || value === "") return `$${key}`;
+    return encodeURIComponent(String(value));
+  });
+}
+
+function buildHref(to: string | undefined, search?: SearchRecord | null, params?: ParamsRecord | null) {
+  const path = interpolatePath(to || "/", params);
   if (!search) return path;
-  const params = new URLSearchParams();
+  const query = new URLSearchParams();
   for (const [key, value] of Object.entries(search)) {
     if (value === undefined || value === null || value === "") continue;
-    params.set(key, String(value));
+    query.set(key, String(value));
   }
-  const qs = params.toString();
+  const qs = query.toString();
   return qs ? `${path}?${qs}` : path;
 }
 
@@ -27,16 +37,18 @@ export type AppLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">
   to?: string;
   href?: string;
   search?: SearchRecord | null;
+  /** TanStack-style path params: `/counsellor/students/$studentRef` + `{ studentRef: "EKH-…" }` */
+  params?: ParamsRecord | null;
   children?: ReactNode;
   replace?: boolean;
   prefetch?: NextLinkProps["prefetch"];
 };
 
 export const Link = forwardRef<HTMLAnchorElement, AppLinkProps>(function Link(
-  { to, href, search, children, replace, prefetch, ...rest },
+  { to, href, search, params, children, replace, prefetch, ...rest },
   ref,
 ) {
-  const resolved = buildHref(href || to || "/", search);
+  const resolved = buildHref(href || to || "/", search, params);
   return (
     <NextLink ref={ref} href={resolved} replace={replace} prefetch={prefetch} {...rest}>
       {children}
@@ -48,6 +60,7 @@ type NavigateOptions = {
   to?: string;
   href?: string;
   search?: SearchRecord | null;
+  params?: ParamsRecord | null;
   replace?: boolean;
 };
 
@@ -61,7 +74,7 @@ export function useNavigate() {
       return;
     }
     const target = opts.to || opts.href || pathname || "/";
-    const href = buildHref(target, opts.search);
+    const href = buildHref(target, opts.search, opts.params);
     if (opts.replace) router.replace(href);
     else router.push(href);
   };
@@ -92,8 +105,13 @@ export function useSearch<T extends Record<string, string | undefined> = Record<
   return Object.fromEntries(searchParams.entries()) as T;
 }
 
-export function redirect(opts: { to: string; search?: SearchRecord; reloadDocument?: boolean }) {
-  const href = buildHref(opts.to, opts.search);
+export function redirect(opts: {
+  to: string;
+  search?: SearchRecord;
+  params?: ParamsRecord;
+  reloadDocument?: boolean;
+}) {
+  const href = buildHref(opts.to, opts.search, opts.params);
   if (typeof window !== "undefined") {
     if (opts.reloadDocument) window.location.assign(href);
     else window.location.href = href;

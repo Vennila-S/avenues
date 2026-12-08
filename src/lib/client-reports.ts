@@ -835,43 +835,8 @@ export const REPORTS = [
   },
 ];
 
-REPORTS.push(
-  {
-    key: "mentorship",
-    name: "Mentorship & Career Exposure Report",
-    category: "counselling",
-    description: "Events delivered against the twelve-event target, with participation and recorded follow-through.",
-    annexures: ["mentorship_events"],
-  },
-  {
-    key: "helpdesk",
-    name: "Career Cell & Helpdesk Report",
-    category: "counselling",
-    description: "Tickets received, resolved and pending, with referral tracking by institution.",
-    annexures: ["helpdesk_summary"],
-  },
-  {
-    key: "staffing",
-    name: "Counsellor Staffing Report",
-    category: "counselling",
-    description: "Counsellor coverage, workload and availability by reference.",
-    annexures: ["staffing_summary"],
-  },
-  {
-    key: "equity_access",
-    name: "Equity, Language & Access Report",
-    category: "participation",
-    description: "Language coverage and accessibility arrangements across the programme base.",
-    annexures: ["equity_language", "gender_participation", "age_participation"],
-  },
-  {
-    key: "governance",
-    name: "Deliverables & Governance Report",
-    category: "consolidated",
-    description: "Contractual deliverables, acceptance status and milestone position.",
-    annexures: ["governance_deliverables", "indicator_register"],
-  },
-);
+// Mentorship, helpdesk, staffing, equity and governance reports are outside
+// AVENUES PDF Client role (§6) and are not offered in the Client library.
 
 export function reportByKey(key) {
   return REPORTS.find((report) => report.key === key) || REPORTS[0];

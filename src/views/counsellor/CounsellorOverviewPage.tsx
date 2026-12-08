@@ -24,7 +24,7 @@ function CounsellorOverviewPage() {
       <PageHeader
         eyebrow="My workspace"
         title={`Good day, ${firstName}`}
-        description="Your caseload, today's counselling commitments and the students who need attention first."
+        description="Assigned students, group and individual sessions, and who needs attention first. Click a session in the schedule to open full details."
         actions={
           <>
             <Link

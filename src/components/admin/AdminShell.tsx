@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/lib/router";
 import {
   Bell,
+  BookMarked,
   ChevronDown,
   ClipboardCheck,
   FileText,
@@ -33,6 +34,7 @@ const NAV = [
       { label: "Student records", to: "/admin/students", icon: Users },
       { label: "Bulk uploads", to: "/admin/uploads", icon: UploadCloud },
       { label: "Registration & verification", to: "/admin/registration", icon: ClipboardCheck },
+      { label: "Content library uploads", to: "/admin/content-library", icon: BookMarked },
     ],
   },
   {
@@ -86,14 +88,22 @@ function SidebarBody({ pathname, dataset, logout, onNavigate }) {
       <div className="mt-4 rounded-lg border border-border bg-secondary/40 px-3 py-2.5">
         <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">EKH-IYEP</p>
         <p className="mt-0.5 text-[11px] font-medium leading-snug">Integrated Youth Empowerment Programme</p>
-        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">East Khasi Hills District</p>
+        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+          {(dataset?.scope.districts || []).length > 1
+            ? "Overall admin · multi-district"
+            : dataset?.scope.label || "East Khasi Hills District"}
+        </p>
       </div>
 
       <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
         <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-primary">Assigned scope</p>
         <p className="mt-0.5 text-[10.5px] font-medium leading-snug">{dataset?.scope.label}</p>
         <p className="mt-0.5 text-[9.5px] leading-snug text-muted-foreground">
-          {dataset?.scope.restricted ? "Restricted to assigned locations" : "Full district scope"}
+          {dataset?.scope.restricted
+            ? "Restricted to assigned locations"
+            : (dataset?.scope.districts || []).length > 1
+              ? "Overall programme scope — filter by district to export"
+              : "Full district scope"}
         </p>
       </div>
 

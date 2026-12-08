@@ -1,4 +1,4 @@
-import { COHORT_LABEL, GENDER_LABEL, CATEGORY_LABEL, QUALITY } from "@/lib/admin-model";
+import { COHORT_LABEL, GENDER_LABEL, CATEGORY_LABEL, QUALITY, REGISTRATION_LABEL } from "@/lib/admin-model";
 import { formatDate, formatDateTime } from "@/lib/format";
 
 function Row({ label, value }) {
@@ -34,17 +34,24 @@ export function StudentDetail({ student, corrections }) {
         <Row label="Class / year" value={student.grade} />
         <Row label="Cohort" value={COHORT_LABEL[student.cohort]} />
         <Row label="Gender" value={GENDER_LABEL[student.gender]} />
+        <Row label="Date of birth" value={student.dob ? formatDate(student.dob, "d MMM yyyy") : ""} />
+        <Row label="Phone" value={student.phone} />
         <Row label="Age group" value={student.age_group} />
       </Section>
 
-      <Section title="Registration information">
+      <Section title="Registration & verification">
         <Row label="Registration date" value={student.registration_date ? formatDate(student.registration_date, "d MMM yyyy") : ""} />
         <Row label="Registration source" value="Student submission · district registration drive" />
-        <Row label="Registration status" value={String(student.registration_status).replace(/_/g, " ")} />
+        <Row label="Registration status" value={REGISTRATION_LABEL[student.registration_status] || String(student.registration_status).replace(/_/g, " ")} />
         <Row label="Verification status" value={student.verification_label} />
+        <Row label="Registration Base" value="Included (all submitted registrations)" />
         <Row
-          label="Programme Base eligibility"
-          value={student.programme_base ? `Verified${student.verified_on ? ` on ${formatDate(student.verified_on, "d MMM yyyy")}` : ""}` : "Not in the Programme Base — awaiting M&E verification"}
+          label="Programme Base"
+          value={
+            student.programme_base
+              ? `Included · verified${student.verified_on ? ` on ${formatDate(student.verified_on, "d MMM yyyy")}` : ""}`
+              : "Not included — only M&E verification adds a student here"
+          }
         />
         <Row label="Last updated" value={student.last_updated ? formatDateTime(student.last_updated) : ""} />
       </Section>
@@ -71,11 +78,20 @@ export function StudentDetail({ student, corrections }) {
 
       <Section title="Data quality information">
         <Row label="Current data quality status" value={quality.label} />
-        <Row label="Missing fields" value={student.quality.missing.join(", ")} />
-        <Row label="Incorrect entries" value={student.quality.issues.map((issue) => issue.label).join("; ")} />
-        <Row label="Duplicate warnings" value={student.quality.issues.filter((issue) => issue.code.startsWith("duplicate")).map((issue) => issue.label).join("; ")} />
+        <Row label="Missing fields" value={(student.quality.missing || []).join(", ")} />
+        <Row label="Incorrect entries" value={(student.quality.issues || []).map((issue) => issue.label).join("; ")} />
+        <Row
+          label="Duplicate warnings"
+          value={(student.quality.issues || [])
+            .filter((issue) => String(issue.code || "").startsWith("duplicate"))
+            .map((issue) => issue.label)
+            .join("; ")}
+        />
         <Row label="Previous corrections" value={corrections.length ? `${corrections.length} recorded change${corrections.length === 1 ? "" : "s"}` : "None"} />
         <Row label="Pending review requirement" value={student.quality.reverification ? "Flagged for M&E re-review" : "None"} />
+        <p className="border-t border-border/60 py-1.5 text-[10px] leading-snug text-muted-foreground">
+          Admin corrects inaccurate entries and spelling errors. M&E verifies records and decides Programme Base inclusion.
+        </p>
       </Section>
     </div>
   );

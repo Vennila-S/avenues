@@ -12,10 +12,21 @@ import { GroupSession } from "@/components/counsellor/groups/GroupSession";
 import { cohortLabel, cohortShort, fmtDate, fmtTime, labelFor, toneFor } from "@/lib/counsellor";
 
 function CounsellorGroupDetailPage() {
-  const {  groupId  } = useParams();
+  const routeParams = useParams();
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
+
+  const groupId = useMemo(() => {
+    const raw = routeParams?.groupId;
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (!value || value === "$groupId") return "";
+    try {
+      return decodeURIComponent(String(value));
+    } catch {
+      return String(value);
+    }
+  }, [routeParams]);
 
   const group = useMemo(
     () => groupsQ.items.find((row) => row.group_ref === groupId || row.id === groupId),

@@ -64,12 +64,11 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
       averageWait,
       waitingCount: waiting.length,
       plansGenerated: guidance.length,
+      plansDraft: guidance.filter((record) => record.status === "draft").length,
       plansShared: guidance.filter((record) => ["shared", "acknowledged", "action_started", "in_progress", "completed"].includes(record.status)).length,
-      plansAwaitingReview: guidance.filter((record) => record.status === "in_review").length,
       plansAcknowledged: guidance.filter((record) => ["acknowledged", "action_started", "in_progress", "completed"].includes(record.status)).length,
       plansActioned: guidance.filter((record) => ["action_started", "in_progress"].includes(record.status)).length,
       plansCompleted: guidance.filter((record) => record.status === "completed").length,
-      changesRequested: guidance.filter((record) => record.supervisor_status === "changes_requested").length,
       ticketsReceived: tickets.length,
       ticketsResolved: tickets.filter((ticket) => ticket.status === "resolved").length,
       ticketsOverdue: tickets.filter((ticket) => ticket.status === "overdue").length,
@@ -123,8 +122,8 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
       <Block title="Pathway plans">
         <Row label="Eligible students" value={students.filter((s) => s.cohort !== "ix_x").length} />
         <Row label="Plans generated" value={model.plansGenerated} />
+        <Row label="Drafts in progress" value={model.plansDraft} />
         <Row label="Plans shared" value={model.plansShared} />
-        <Row label="Awaiting review" value={model.plansAwaitingReview} />
         <Row label="Student acknowledgements" value={model.plansAcknowledged} />
         <Row label="Action started / in progress" value={model.plansActioned} />
         <Row label="Completed" value={model.plansCompleted} />
@@ -164,10 +163,10 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
       </Block>
 
       <Block title="Quality">
-        <Row label="Pathway plan sample audit" value={`${guidance.filter((g) => g.supervisor_status === "reviewed").length} reviewed`} />
+        <Row label="Plans shared with students" value={model.plansShared} />
+        <Row label="Student acknowledgements" value={model.plansAcknowledged} />
         <Row label="Student feedback" value={`${model.feedbackCollected} responses`} hint="Reported in aggregate only" />
         <Row label="Aggregated complaints" value="Not shown at case level" hint="Individual complaints stay with authorised personnel" />
-        <Row label="Corrective actions pending" value={model.changesRequested} />
       </Block>
 
       <Block title="Equity and access">

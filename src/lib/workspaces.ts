@@ -23,7 +23,7 @@ export type WorkspaceDef = {
 
 export const WORKSPACES: WorkspaceDef[] = [
   { key: "student", label: "Student", path: "/student", icon: GraduationCap, blurb: "Your pathway" },
-  { key: "me", label: "M&E", path: "/me", icon: ClipboardCheck, blurb: "Programme insight" },
+  { key: "me", label: "M&E", path: "/me", icon: ClipboardCheck, blurb: "Verification & uploads" },
   { key: "counsellor", label: "Counsellor", path: "/counsellor", icon: HeartHandshake, blurb: "Caseload & sessions" },
   { key: "admin", label: "Admin", path: "/admin", icon: ShieldCheck, blurb: "Students & programmes" },
   { key: "super_admin", label: "Super Admin", path: "/super-admin", icon: Crown, blurb: "Access & catalogue" },
@@ -95,7 +95,15 @@ export const WORKSPACE_NAV = {
   },
   me: {
     subtitle: "Monitoring & evaluation",
-    groups: [{ label: "Insight", items: [{ label: "Dashboard", icon: ClipboardCheck, to: "/me" }] }],
+    groups: [
+      {
+        label: "Registration & verification",
+        items: [
+          { label: "Overview", icon: LayoutDashboard, to: "/me" },
+          { label: "Verification queue", icon: ClipboardCheck, to: "/me/verification" },
+        ],
+      },
+    ],
   },
   counsellor: {
     subtitle: "Counsellor workspace",

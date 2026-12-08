@@ -1,9 +1,6 @@
-import { useAdmin } from "@/components/admin/AdminProvider";
 import { num } from "@/lib/admin-model";
 
-export function UploadKpis() {
-  const { dataset } = useAdmin();
-  const batches = dataset.batches;
+export function UploadKpis({ batches = [] }) {
   const processed = batches.filter((batch) => batch.status === "processed").length;
   const withErrors = batches.filter((batch) => batch.status === "processed_with_errors").length;
   const pending = batches.filter((batch) => batch.status === "pending_review").length;

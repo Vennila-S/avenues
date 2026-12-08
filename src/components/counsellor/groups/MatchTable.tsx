@@ -90,7 +90,6 @@ export function MatchTable({ students, profiles, memberRefs, onToggle, onSelectA
                     <td className="px-2 py-1.5 text-[10.5px]">{profile.interest || "—"}</td>
                     <td className="px-2 py-1.5">
                       <p className="text-[10.5px]">{profile.streamCombination || profile.recommendation || "—"}</p>
-                      {student.profile_mixed && <Chip tone="violet">Mixed</Chip>}
                     </td>
                     <td className="px-2 py-1.5">
                       <Chip tone={profile.assessed ? "positive" : "caution"}>

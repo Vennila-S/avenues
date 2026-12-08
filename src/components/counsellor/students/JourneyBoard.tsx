@@ -1,5 +1,4 @@
 import { Link } from "@/lib/router";
-import { Chip } from "@/components/counsellor/ui";
 import { JOURNEY_STAGES, cohortShort, journeyIndex } from "@/lib/counsellor";
 
 // Every student's journey stage, so nobody is silently left behind.
@@ -28,11 +27,6 @@ export function JourneyBoard({ students }) {
                   >
                     <p className="truncate text-[11px] font-medium">{student.full_name}</p>
                     <p className="truncate text-[9.5px] text-muted-foreground">{cohortShort(student.cohort)}</p>
-                    {student.profile_mixed && (
-                      <Chip tone="violet" className="mt-1">
-                        Mixed profile
-                      </Chip>
-                    )}
                   </Link>
                 ))}
               </div>

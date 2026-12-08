@@ -9,7 +9,6 @@ import { ProgressOverview } from "@/components/client/overview/ProgressOverview"
 import { ParticipationSummary } from "@/components/client/overview/ParticipationSummary";
 import { ActivityFeed } from "@/components/client/overview/ActivityFeed";
 import { MonthlySummary } from "@/components/client/overview/MonthlySummary";
-import { TimelineCard } from "@/components/client/governance/TimelineCard";
 import { Note, PageTitle, btn } from "@/components/client/ui";
 import { filtersSummary, prettyDateTime } from "@/lib/client-model";
 
@@ -52,8 +51,6 @@ function ClientOverviewPage() {
       </div>
 
       <KpiGrid />
-
-      {model.permissions?.views?.governance && <TimelineCard />}
 
       {model.registration.pending > 0 && (
         <Note tone="caution" title="Incomplete data">

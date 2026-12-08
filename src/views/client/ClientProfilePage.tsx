@@ -23,6 +23,7 @@ const CANNOT = [
   "Assign counsellors or schedule appointments",
   "Change assessment results or group attendance",
   "Create or delete users, or manage permissions",
+  "Access equity, helpdesk, staffing, mentorship or governance modules",
 ];
 
 const RESTRICTED = [

@@ -1,11 +1,11 @@
-import ClientHelpdeskPage from "@/views/client/ClientHelpdeskPage";
+import ClientOutOfScopePage from "@/views/client/ClientOutOfScopePage";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Helpdesk",
+  title: "Outside Client scope",
 };
 
 export default function Page() {
-  return <ClientHelpdeskPage />;
+  return <ClientOutOfScopePage />;
 }
