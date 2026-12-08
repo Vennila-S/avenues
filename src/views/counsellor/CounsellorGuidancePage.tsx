@@ -41,7 +41,6 @@ export function CounsellorGuidancePage() {
       eligible: cohortStudents.length,
       generated: kindRecords.length,
       shared: kindRecords.filter((record) => ["shared", "acknowledged", "action_started", "in_progress", "completed"].includes(record.status)).length,
-      awaitingReview: kindRecords.filter((record) => record.status === "in_review").length,
       acknowledged: kindRecords.filter((record) => ["acknowledged", "action_started", "in_progress", "completed"].includes(record.status)).length,
       actioned: kindRecords.filter((record) => ["action_started", "in_progress"].includes(record.status)).length,
       completed: kindRecords.filter((record) => record.status === "completed").length,
@@ -54,7 +53,7 @@ export function CounsellorGuidancePage() {
       <PageHeader
         eyebrow="Pathway plans & stream guidance"
         title="Guidance records"
-        description="Classes IX–X receive a stream and subject exploration record. Classes XI–XII and College receive a full individual career pathway plan."
+        description="Career action plans from assessment pathways (XI–XII / College). Class IX–X use stream exploration. Open a student to build, download and save the plan on their profile."
       />
 
       <OfflineNotice />
@@ -64,7 +63,7 @@ export function CounsellorGuidancePage() {
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Eligible students" value={stats.eligible} hint={tab === "stream" ? "Classes IX–X" : "Classes XI–XII and College"} tone="ember" />
         <Metric label="Records generated" value={stats.generated} hint={`${stats.shared} shared with students`} icon={FileText} tone="info" />
-        <Metric label="Awaiting review" value={stats.awaitingReview} hint="Submitted to the programme lead" tone="caution" />
+        <Metric label="Acknowledged" value={stats.acknowledged} hint="Student received or discussed the plan" tone="info" />
         <Metric label="Action underway" value={stats.actioned} hint={`${stats.completed} completed`} icon={Compass} tone="positive" />
       </div>
 
@@ -89,7 +88,6 @@ export function CounsellorGuidancePage() {
                   <th className="px-3 py-2 font-semibold">Institution</th>
                   <th className="px-3 py-2 font-semibold">Cohort</th>
                   <th className="px-3 py-2 font-semibold">Status</th>
-                  <th className="px-3 py-2 font-semibold">Supervisor</th>
                   <th className="px-3 py-2 font-semibold">Updated</th>
                   <th className="px-3 py-2 font-semibold" aria-label="Open" />
                 </tr>
@@ -113,15 +111,6 @@ export function CounsellorGuidancePage() {
                       <Chip tone={toneFor(record.status)} dot>
                         {labelFor(record.status)}
                       </Chip>
-                    </td>
-                    <td className="px-3 py-2.5 text-[10.5px]">
-                      {record.supervisor_status === "reviewed" ? (
-                        <Chip tone="positive">Reviewed</Chip>
-                      ) : record.supervisor_status === "changes_requested" ? (
-                        <Chip tone="critical">Changes requested</Chip>
-                      ) : (
-                        <span className="text-muted-foreground">Not submitted</span>
-                      )}
                     </td>
                     <td className="px-3 py-2.5 text-[10.5px] tabular-nums text-muted-foreground">
                       {fmtDate(record.updated_on || record.updated_date)}

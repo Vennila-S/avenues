@@ -34,6 +34,7 @@ export function ExportStudents() {
     block: student.block,
     category: CATEGORY_LABEL[student.category] || student.category,
     gender: GENDER_LABEL[student.gender] || student.gender,
+    grade: student.grade || "",
     cohort: COHORT_LABEL[student.cohort] || student.cohort,
     registration: String(student.registration_status).replace(/_/g, " "),
     verification: student.verification_label,

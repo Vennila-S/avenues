@@ -1,6 +1,19 @@
 /**
- * Local demonstration data for East Khasi Hills (EKH-IYEP).
+ * Local demonstration data for EKH-IYEP (multi-district sample for overall admin/counsellor demos).
  * Used when there is no Base44 backend session — role-based login / Next.js local demos.
+ *
+ * Student career_report fields are shared across every role — never fork per-role copies.
+ */
+
+import {
+  CAREER_CLUSTERS,
+  CLASS_11_12_STREAMS,
+  buildDemoCareerReport,
+  gradeBandFromGrade,
+  streamExplorationOptions,
+  subjectExplorationOptions,
+  topClusterPathwayPlans,
+} from "@/lib/careerReport";
  * Persists mutations to localStorage so all 6 roles share the live student journey.
  */
 
@@ -22,6 +35,66 @@ const DEMO_COUNSELLOR = "counsellor@demo.avenues.local";
 const DEMO_COUNSELLOR_NAME = "Dr. Ibadahun Lyngdoh";
 
 const SCHOOLS = [
+  {
+    name: "Government Girls Higher Secondary School, Shillong",
+    district: "East Khasi Hills",
+    block: "Shillong Urban",
+    category: "government",
+  },
+  {
+    name: "St. Edmund's Higher Secondary School",
+    district: "East Khasi Hills",
+    block: "Shillong Urban",
+    category: "private",
+  },
+  {
+    name: "Mylliem Higher Secondary School",
+    district: "East Khasi Hills",
+    block: "Mylliem",
+    category: "government",
+  },
+  {
+    name: "Mawphlang Secondary School",
+    district: "East Khasi Hills",
+    block: "Mawphlang",
+    category: "government_aided",
+  },
+  {
+    name: "Pynursla Government Higher Secondary School",
+    district: "East Khasi Hills",
+    block: "Pynursla",
+    category: "government",
+  },
+  {
+    name: "Lady Keane College",
+    district: "East Khasi Hills",
+    block: "Shillong Urban",
+    category: "government",
+  },
+  {
+    name: "Nongpoh Government Higher Secondary School",
+    district: "Ri Bhoi",
+    block: "Umling",
+    category: "government",
+  },
+  {
+    name: "Jowai Government Girls Higher Secondary School",
+    district: "West Jaintia Hills",
+    block: "Jowai",
+    category: "government",
+  },
+  {
+    name: "Tura Government Higher Secondary School",
+    district: "West Garo Hills",
+    block: "Tura",
+    category: "government",
+  },
+  {
+    name: "Williamnagar Government Higher Secondary School",
+    district: "East Garo Hills",
+    block: "Samanda",
+    category: "government",
+  },
   { name: "Government Girls Higher Secondary School, Shillong", block: "Shillong Urban", district: "East Khasi Hills", category: "government" },
   { name: "St. Edmund's Higher Secondary School", block: "Shillong Urban", district: "East Khasi Hills", category: "private" },
   { name: "Mylliem Higher Secondary School", block: "Mylliem", district: "East Khasi Hills", category: "government" },
@@ -57,6 +130,33 @@ const NAMES = [
   ["Darilin", "Marbaniang"],
 ];
 
+/** DBDA-style eight aptitudes (matches client ABILITY_ORDER / career report). */
+const APTITUDES = [
+  "numerical",
+  "verbal",
+  "spatial",
+  "clerical",
+  "closure",
+  "psychomotor",
+  "reasoning",
+  "mechanical",
+];
+
+function aptitudeScoresFor(index) {
+  const scores = {
+    numerical: 50 + (index % 45),
+    verbal: 55 + (index % 40),
+    spatial: 48 + (index % 42),
+    clerical: 46 + (index % 41),
+    closure: 49 + (index % 39),
+    psychomotor: 44 + (index % 43),
+    reasoning: 52 + (index % 38),
+    mechanical: 47 + (index % 40),
+  };
+  const top = [...APTITUDES].sort((a, b) => scores[b] - scores[a])[0];
+  const aptitude_scores = APTITUDES.map((key) => `${key}=${scores[key]}`).join(";");
+  return { ...scores, aptitude_top: top, aptitude_scores };
+}
 const INTERESTS = ["Investigative", "Social", "Artistic", "Enterprising", "Realistic", "Conventional"];
 const MBTI_TYPES = ["INFJ", "ENFJ", "INTJ", "ISTP", "ISFP", "ENTP", "ISFJ", "ESTJ"];
 const LEARNING_STYLES = ["Visual", "Auditory", "Read & Write", "Kinesthetic"];
@@ -115,6 +215,19 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
     const ref = `EKH-2026-${String(index + 1).padStart(3, "0")}`;
     const email = index === 0 ? "student@demo.avenues.local" : `${first.toLowerCase()}.${last.toLowerCase()}@student.demo`;
     const registration_status = registrationFor(index);
+    const assessment_status = assessmentStatusFor(index);
+    const gradeBand = cohort === "ix_x" ? "class_9_10" : cohort === "xi_xii" ? "class_11_12" : "college";
+    // Shared career report for every role — same student profile everywhere.
+    const career_report = buildDemoCareerReport(index, gradeBand);
+    const topCluster = career_report.clusterScores[0];
+    const streamDef =
+      cohort === "xi_xii"
+        ? CLASS_11_12_STREAMS[index % CLASS_11_12_STREAMS.length]
+        : null;
+    const stream_key =
+      career_report.recommendedStreamKey === "arts_humanities"
+        ? "arts"
+        : streamDef?.key || (cohort === "xi_xii" ? "arts" : "");
     const isVerified = registration_status === "verified";
     const assessment_status = isVerified ? assessmentStatusFor(index) : "not_assigned";
     const interest = INTERESTS[index % INTERESTS.length];
@@ -133,6 +246,9 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
       institution_category: school.category,
       grade,
       cohort,
+      grade_band: gradeBandFromGrade(grade),
+      stream: streamDef?.label || (cohort === "xi_xii" ? "Class 11/12 Arts" : ""),
+      stream_key,
       stream: cohort === "xi_xii" ? (index % 2 ? "Science" : "Arts") : cohort === "college" ? "Science & Humanities" : "General",
       gender,
       date_of_birth: `${year}-0${(index % 9) + 1}-${String((index % 27) + 1).padStart(2, "0")}`,
@@ -205,6 +321,11 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
         : "none",
       engagement_status: index % 4 === 0 && index > 0 ? "low" : "active",
       counsellor_email: counsellorEmail,
+      interest_cluster: topCluster?.label || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].label,
+      career_cluster_key: topCluster?.key || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].key,
+      career_report,
+      journey_stage:
+        assessment_status === "reviewed"
       counsellor_name: DEMO_COUNSELLOR_NAME,
       interest_cluster: interest,
       mbti_type: isVerified ? mbti : "",
@@ -283,12 +404,82 @@ export function studentToAdminRow(student: any, index = 0) {
 
 /** Admin portal transformed student rows. */
 export function buildAdminStudents(rawStudents = buildMockStudents()) {
+  return rawStudents.map((student, index) => {
+    const verification = verificationMeta(student.registration_status);
+    const quality = qualityFor(index);
+    const age = new Date().getFullYear() - Number(String(student.date_of_birth).slice(0, 4));
+    let age_group = "not_recorded";
+    if (age <= 14) age_group = "13-14";
+    else if (age <= 16) age_group = "15-16";
+    else if (age <= 18) age_group = "17-18";
+    else if (age <= 21) age_group = "19-21";
+    else age_group = "22+";
+
+    return {
+      id: student.id,
+      ref: student.student_ref,
+      name: student.full_name,
+      email: student.email,
+      phone: student.phone,
+      institution: student.school,
+      district: student.district,
+      block: student.block,
+      category: student.institution_category,
+      gender: student.gender,
+      dob: student.date_of_birth,
+      age_group,
+      grade: student.grade,
+      cohort: student.cohort,
+      grade_band: student.grade_band,
+      stream: student.stream,
+      stream_key: student.stream_key,
+      career_cluster_key: student.career_cluster_key,
+      career_report: student.career_report,
+      registration_status: student.registration_status,
+      registration_date: student.registered_on,
+      verification: verification.key,
+      verification_label: verification.label,
+      verification_tone: verification.tone,
+      programme_base: verification.key === "verified",
+      verified_on: student.verified_on,
+      assessment_status: student.assessment_status,
+      assessment_completed_on: ["completed", "reviewed"].includes(student.assessment_status) ? daysFromNow(-(index % 14)) : "",
+      assessment_type: "psychometric",
+      report_available: ["completed", "reviewed"].includes(student.assessment_status),
+      profile: student.interest_cluster,
+      aptitude_top: aptitudeScoresFor(index).aptitude_top,
+      counselling_status: student.referral_status === "none" ? "none" : student.referral_status,
+      group_status: student.group_status,
+      guidance_status: student.pathway_status === "not_started" ? "none" : "in_progress",
+      pathway_status: student.pathway_status,
+      follow_up_status: student.follow_up_status,
+      counsellor_ref: student.counsellor_email,
+      last_updated: student.updated_date,
+      id_documents: [],
+      quality,
+    };
+  });
   return rawStudents.map((student, index) => studentToAdminRow(student, index));
 }
 
 export function buildMockAssessments(students = buildMockStudents()) {
   return students
     .filter((s) => ["completed", "reviewed"].includes(s.assessment_status))
+    .map((student, index) => ({
+      id: `asm-${index + 1}`,
+      student_id: student.id,
+      student_email: student.email,
+      student_ref: student.student_ref,
+      type: "psychometric",
+      status: student.assessment_status === "reviewed" ? "completed" : "completed",
+      taken_date: daysFromNow(-(index % 20 + 2)),
+      completed_on: daysFromNow(-(index % 20 + 1)),
+      report_available: true,
+      interest_primary: student.interest_cluster,
+      interest_secondary: CAREER_CLUSTERS[(index + 2) % CAREER_CLUSTERS.length].label,
+      ...aptitudeScoresFor(index),
+      created_date: iso(-(index % 20 + 2)),
+    }));
     .map((student, index) => {
       const score = student.readiness_score || 74 + (index % 20);
       const band = score >= 82 ? "advanced" : score >= 65 ? "proficient" : "emerging";
@@ -350,6 +541,8 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       status: "scheduled",
       scheduled_date: daysFromNow(2),
       start_time: "10:00",
+      end_time: "12:00",
+      venue: "School hall",
       venue: "School hall, Govt. Girls HSS Shillong",
       mode: "in_person",
       institution: SCHOOLS[0].name,
@@ -357,8 +550,14 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       block: SCHOOLS[0].block,
       cohort: "ix_x",
       profile_theme: "Investigative",
-      objective: "Profile-based career exploration",
+      objective: "Profile-based career exploration from shared assessment clusters",
+      purpose: "Help students understand top assessment clusters and shortlist pathway options together.",
       counsellor_email: counsellorEmail,
+      counsellor_name: "Counsellor Demo",
+      documentation_status: "pending",
+      attendance_rate: 0,
+      member_refs: students.slice(0, 6).map((s) => s.student_ref),
+      topics: "Assessment clusters · stream choices · next steps",
       counsellor_name: DEMO_COUNSELLOR_NAME,
       documentation_status: "pending",
       attendance_rate: 0,
@@ -373,6 +572,8 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       scheduled_date: daysFromNow(-5),
       completed_on: daysFromNow(-5),
       start_time: "11:30",
+      end_time: "13:00",
+      venue: "Classroom 4",
       venue: "Classroom 4, St. Edmund's / Mylliem Cluster",
       mode: "in_person",
       institution: SCHOOLS[2].name,
@@ -388,7 +589,21 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       next_steps:
         "1. Review your individual RIASEC & Aptitude report with parents.\n2. Shortlist 2 target courses and check CUET subject requirements.\n3. Bring shortlisted questions to your 1-on-1 check-in.",
       objective: "Career awareness and subject exploration",
+      purpose: "Explore Class 9–10 interest areas without locking a permanent stream.",
       counsellor_email: counsellorEmail,
+      counsellor_name: "Counsellor Demo",
+      documentation_status: "submitted",
+      attendance_rate: 88,
+      member_refs: students.slice(6, 14).map((s) => s.student_ref),
+      present_refs: students.slice(6, 13).map((s) => s.student_ref),
+      absent_refs: students.slice(13, 14).map((s) => s.student_ref),
+      topics: "Subjects to explore · arts / commerce / science interest",
+      themes: "Curiosity, communication, service",
+      common_discussion: "Students compared subject affinities from their assessment reports.",
+      group_notes: "Strong interest in media, language and people-facing roles.",
+      recommendations: "Keep English, Social Science and one creative elective open; revisit after Class X boards.",
+      next_steps: "Share stream exploration note with guardians; schedule optional follow-up for two students.",
+      feedback: "Students found the assessment cluster language easy to understand.",
       counsellor_name: DEMO_COUNSELLOR_NAME,
       documentation_status: "submitted",
       attendance_rate: 88,
@@ -404,6 +619,9 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       status: "planned",
       scheduled_date: daysFromNow(7),
       start_time: "14:00",
+      end_time: "15:30",
+      venue: "Online",
+      mode: "online",
       venue: "Lady Keane Seminar Hall",
       mode: "in_person",
       institution: SCHOOLS[5].name,
@@ -411,8 +629,9 @@ export function buildMockGroups(students = buildMockStudents(), counsellorEmail 
       block: SCHOOLS[5].block,
       cohort: "college",
       profile_theme: "Enterprising",
-      objective: "Higher education and employment pathways",
+      objective: "Higher education and employment pathways from assessment results",
       counsellor_email: counsellorEmail,
+      counsellor_name: "Counsellor Demo",
       counsellor_name: DEMO_COUNSELLOR_NAME,
       documentation_status: "not_submitted",
       attendance_rate: 0,
@@ -432,6 +651,7 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
   return eligible.slice(0, 7).map((student, index) => {
     const statuses = ["scheduled", "completed", "requested", "acknowledged", "requested", "scheduled", "under_review"];
     const status = statuses[index];
+    const top = student.career_report?.clusterScores?.[0];
     return {
       id: `req-${index + 1}`,
       request_ref: `REQ-EKH-${String(index + 1).padStart(3, "0")}`,
@@ -446,6 +666,11 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
       status,
       priority: index % 4 === 0 ? "urgent" : index % 3 === 0 ? "high" : "routine",
       source: index % 2 ? "student_request" : "assessment_observation",
+      referral_source: index % 2 ? "student_request" : "assessment_observation",
+      presenting_concern: index % 2
+        ? `Career confusion after assessment — top cluster ${top?.label || "profile"} (${top?.score || "—"}%)`
+        : "Subject / stream choice support from assessment affinities",
+      objective: "Clarify options and next steps using the shared assessment report",
       presenting_concern: index === 0 ? "Reviewing Social & Investigative profile & allied health options" : index % 2 ? "Career confusion after assessment" : "Subject / stream choice support",
       objective: "Clarify options and next steps",
       request_date: daysFromNow(-(12 - index)),
@@ -453,6 +678,18 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
       start_time: "10:30",
       mode: index % 2 === 0 ? "online" : "in_person",
       counsellor_email: counsellorEmail,
+      counsellor_name: "Counsellor Demo",
+      session_notes:
+        status === "completed"
+          ? `Discussed assessment pathways for ${top?.label || "primary cluster"}; agreed two shortlist options and one follow-up.`
+          : "",
+      recommendations:
+        status === "completed"
+          ? (student.career_report?.pathways || []).slice(0, 2).map((p) => p.title).join("; ")
+          : "",
+      escalation_flag: status === "escalated",
+      escalation_status: status === "escalated" ? "open" : "resolved",
+      waiting_days: Math.max(0, 12 - index),
       counsellor_name: DEMO_COUNSELLOR_NAME,
       escalation_flag: false,
       escalation_status: "resolved",
@@ -463,6 +700,36 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
 }
 
 export function buildMockGuidance(students = buildMockStudents(), counsellorEmail = DEMO_COUNSELLOR) {
+  return students.slice(0, 8).map((student, index) => {
+    const report = student.career_report || buildDemoCareerReport(index);
+    const selected_pathways = topClusterPathwayPlans(report.clusterScores || [], "undecided");
+    const selected_streams = streamExplorationOptions(report.streamRecommendations);
+    const selected_subjects = subjectExplorationOptions(report.subjectScores);
+    const pathways = selected_pathways.filter((row) => row.selected);
+    return {
+      id: `gdn-${index + 1}`,
+      student_ref: student.student_ref,
+      student_name: student.full_name,
+      institution: student.school,
+      cohort: student.cohort,
+      kind: student.cohort === "ix_x" ? "stream_exploration" : "pathway_plan",
+      status: ["draft", "shared", "acknowledged", "shared", "action_started", "in_progress", "completed", "shared"][index],
+      counsellor_email: counsellorEmail,
+      // Same pathways the student sees on Plan & pathway — shared across roles.
+      summary: `${student.interest_cluster} pathway options discussed with student and guardian.`,
+      recommended_stream: report.streamRecommendations?.find((s) => s.status === "primary")?.title || student.stream,
+      backup_stream: report.streamRecommendations?.find((s) => s.status === "backup")?.title || "",
+      top_clusters: (report.clusterScores || []).slice(0, 5).map((c) => c.label),
+      selected_pathways,
+      selected_streams,
+      selected_subjects,
+      pathways,
+      career_report: report,
+      updated_date: iso(-(index + 1)),
+      updated_on: daysFromNow(-(index + 1)),
+      created_date: iso(-(index + 8)),
+    };
+  });
   const eligible = students.filter(
     (s) =>
       s.registration_status === "verified" &&
@@ -703,6 +970,13 @@ export function buildMockSessions(students = buildMockStudents()) {
 }
 
 export function buildMockPathways() {
+  // Shared catalogue = report pathways (same source used on student Plan & pathway).
+  const report = buildDemoCareerReport(0);
+  return report.pathways.map((pathway, index) => ({
+    ...pathway,
+    cluster: pathway.clusterLabel,
+    created_date: iso(-(30 - index)),
+  }));
   return [
     {
       id: "pw-1",
@@ -1123,6 +1397,7 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
     _batches: buildMockBatches(),
     _tasks: buildMockTasks(),
     _adminReports: buildMockAdminReports(),
+    _verificationEvents: [],
     _clientExtras: extras,
     _superAdmin: superAdmin,
     _notifications: [

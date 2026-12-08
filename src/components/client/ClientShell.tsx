@@ -9,17 +9,13 @@ import {
   ClipboardCheck,
   Compass,
   FileDown,
-  Gauge,
   Globe2,
-  Handshake,
   HeartHandshake,
   LayoutDashboard,
-  LifeBuoy,
   LogOut,
   MapPinned,
   Menu,
   RefreshCw,
-  Scale,
   Search,
   ShieldCheck,
   Sparkles,
@@ -35,6 +31,8 @@ import { Chip, LoadingBlock, RestrictedBlock } from "@/components/client/ui";
 import { prettyDateTime } from "@/lib/client-model";
 import { cn } from "@/lib/utils";
 
+// Nav limited to AVENUES PDF Client role (§6): live dashboards, Reg/Prog Base,
+// participation, assessments, counselling aggregates, impact, filters, reports.
 const NAV = [
   {
     label: "1 · Executive overview",
@@ -46,7 +44,6 @@ const NAV = [
       { to: "/client/registration", label: "Registration & programme base", icon: ClipboardCheck, view: "participation" },
       { to: "/client/coverage", label: "Coverage & participation", icon: MapPinned, view: "participation" },
       { to: "/client/demographics", label: "Geography & demographics", icon: Globe2, view: "participation" },
-      { to: "/client/equity", label: "Equity, language & access", icon: Scale, view: "participation" },
     ],
   },
   {
@@ -58,17 +55,8 @@ const NAV = [
     ],
   },
   {
-    label: "4 · Counselling & mentorship",
-    items: [
-      { to: "/client/counselling", label: "Counselling & engagement", icon: HeartHandshake, view: "counselling" },
-      { to: "/client/helpdesk", label: "Career cell & helpdesk", icon: LifeBuoy, view: "counselling" },
-      { to: "/client/staffing", label: "Counsellor staffing", icon: Gauge, view: "counselling" },
-      { to: "/client/mentorship", label: "Mentorship & exposure", icon: Handshake, view: "counselling" },
-    ],
-  },
-  {
-    label: "5 · Deliverables & governance",
-    items: [{ to: "/client/governance", label: "Quality & governance", icon: ShieldCheck, view: "governance" }],
+    label: "4 · Counselling & engagement",
+    items: [{ to: "/client/counselling", label: "Counselling & engagement", icon: HeartHandshake, view: "counselling" }],
   },
   {
     label: "Evidence",
@@ -81,15 +69,10 @@ const PAGES = {
   "/client/registration": { title: "Registration & Programme Base", crumb: "Participation & cohorts" },
   "/client/coverage": { title: "Student Coverage & Participation", crumb: "Participation & cohorts" },
   "/client/demographics": { title: "Geography & Demographics", crumb: "Participation & cohorts" },
-  "/client/equity": { title: "Equity, Language & Access", crumb: "Participation & cohorts" },
   "/client/assessments": { title: "Assessment Progress", crumb: "Assessments & outcomes" },
   "/client/profiles": { title: "Profile & Career Insights", crumb: "Assessments & outcomes" },
   "/client/impact": { title: "Programme Impact", crumb: "Assessments & outcomes" },
-  "/client/counselling": { title: "Counselling & Student Engagement", crumb: "Counselling & mentorship" },
-  "/client/helpdesk": { title: "Career Cell & Helpdesk", crumb: "Counselling & mentorship" },
-  "/client/staffing": { title: "Counsellor Staffing & Utilisation", crumb: "Counselling & mentorship" },
-  "/client/mentorship": { title: "Mentorship & Career Exposure", crumb: "Counselling & mentorship" },
-  "/client/governance": { title: "Deliverables, Quality & Governance", crumb: "Deliverables & governance" },
+  "/client/counselling": { title: "Counselling & Student Engagement", crumb: "Counselling & engagement" },
   "/client/reports": { title: "Reports & Downloads", crumb: "Reports & downloads" },
   "/client/report-preview": { title: "Report Preview", crumb: "Report preview" },
   "/client/profile": { title: "Client Profile & Access", crumb: "Profile & access" },

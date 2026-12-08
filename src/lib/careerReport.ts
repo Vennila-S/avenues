@@ -1,0 +1,787 @@
+/**
+ * Canonical career-report taxonomy (Sameera / CMC-style report).
+ *
+ * IMPORTANT: Student career details (streams, subjects, clusters, pathways)
+ * are shared across ALL roles — Student, Counsellor, Admin, Client, M&E,
+ * Super Admin. Never invent role-specific alternate student profiles.
+ */
+
+import { clusterPathwayDetail, entranceExamsAsText } from "@/lib/clusterPathways";
+
+export type GradeBand = "class_9_10" | "class_11_12" | "college";
+
+export type StreamKey =
+  | "arts"
+  | "pcm"
+  | "pcb"
+  | "pcmb"
+  | "commerce"
+  | "ibdp_business"
+  | "ibdp_maths_biology"
+  | "ibdp_biology";
+
+export type StreamRecommendationStatus = "primary" | "backup" | "not_recommended";
+
+export type CareerClusterKey =
+  | "marketing_sales"
+  | "government_services"
+  | "legal_services"
+  | "management_entrepreneurship"
+  | "media_communication"
+  | "hospitality_events_tourism"
+  | "digital_technology_ai"
+  | "health_science"
+  | "life_science_research"
+  | "science_math_engineering"
+  | "financial_services"
+  | "arts_language_design"
+  | "human_services"
+  | "education"
+  | "public_service_safety"
+  | "supply_chain_management"
+  | "advanced_manufacturing"
+  | "agriculture"
+  | "energy_natural_resources"
+  | "construction"
+  | "sports_physical_activities";
+
+/** The 21 profile / career clusters from the report. */
+export const CAREER_CLUSTERS: { key: CareerClusterKey; label: string }[] = [
+  { key: "marketing_sales", label: "Marketing and Sales" },
+  { key: "government_services", label: "Government Services" },
+  { key: "legal_services", label: "Legal Services" },
+  { key: "management_entrepreneurship", label: "Management & Entrepreneurship" },
+  { key: "media_communication", label: "Media and Communication" },
+  { key: "hospitality_events_tourism", label: "Hospitality, Events and Tourism" },
+  { key: "digital_technology_ai", label: "Digital Technology & AI" },
+  { key: "health_science", label: "Health Science" },
+  { key: "life_science_research", label: "Life Science and Research" },
+  { key: "science_math_engineering", label: "Science Math & Engineering" },
+  { key: "financial_services", label: "Financial Services" },
+  { key: "arts_language_design", label: "Arts, Language & Design" },
+  { key: "human_services", label: "Human Services" },
+  { key: "education", label: "Education" },
+  { key: "public_service_safety", label: "Public Service and Safety" },
+  { key: "supply_chain_management", label: "Supply Chain Management" },
+  { key: "advanced_manufacturing", label: "Advanced Manufacturing" },
+  { key: "agriculture", label: "Agriculture" },
+  { key: "energy_natural_resources", label: "Energy and Natural Resources" },
+  { key: "construction", label: "Construction" },
+  { key: "sports_physical_activities", label: "Sports and Physical Activities" },
+];
+
+export const CAREER_CLUSTER_BY_KEY = Object.fromEntries(CAREER_CLUSTERS.map((c) => [c.key, c])) as Record<
+  CareerClusterKey,
+  (typeof CAREER_CLUSTERS)[number]
+>;
+
+/**
+ * Class 11–12 stream filter options (dropdown).
+ * Cluster lists vary by stream — see clustersForStream().
+ */
+export const CLASS_11_12_STREAMS: {
+  key: StreamKey;
+  label: string;
+  subjects: string[];
+  theme: "science" | "commerce" | "humanities" | "applied";
+}[] = [
+  { key: "arts", label: "Class 11/12 Arts", subjects: ["History", "Literature", "Social Sciences"], theme: "humanities" },
+  { key: "pcm", label: "Class 11/12 PCM", subjects: ["Physics", "Chemistry", "Maths"], theme: "science" },
+  { key: "pcb", label: "Class 11/12 PCB", subjects: ["Physics", "Chemistry", "Biology"], theme: "science" },
+  { key: "pcmb", label: "Class 11/12 PCMB", subjects: ["Physics", "Chem", "Maths", "Bio"], theme: "science" },
+  { key: "commerce", label: "Class 11/12 Commerce", subjects: ["Accounting", "Finance", "Business"], theme: "commerce" },
+  {
+    key: "ibdp_business",
+    label: "IBDP/A Level (Business & Management Studies, Economics)",
+    subjects: ["Business", "Management", "Economics"],
+    theme: "commerce",
+  },
+  {
+    key: "ibdp_maths_biology",
+    label: "IBDP/A Level (Maths & Biology)",
+    subjects: ["Mathematics", "Biology"],
+    theme: "science",
+  },
+  {
+    key: "ibdp_biology",
+    label: "IBDP/A Level (Biology)",
+    subjects: ["Biology"],
+    theme: "science",
+  },
+];
+
+/** Class 9–10: exploration bands (not fixed PCM/PCB streams yet). */
+export const CLASS_9_10_FOCUS: { key: string; label: string }[] = [
+  { key: "all", label: "All interest areas" },
+  { key: "science_maths", label: "Science & Maths exploration" },
+  { key: "commerce_business", label: "Commerce & business exploration" },
+  { key: "arts_humanities", label: "Arts & humanities exploration" },
+  { key: "applied_electives", label: "Applied & electives exploration" },
+];
+
+export const GRADE_BANDS: { key: GradeBand; label: string }[] = [
+  { key: "class_9_10", label: "Class 9–10" },
+  { key: "class_11_12", label: "Class 11–12" },
+  { key: "college", label: "College / UG" },
+];
+
+/** Subject affinity groups from the report. */
+export const SUBJECT_GROUPS: {
+  key: string;
+  label: string;
+  theme: "science" | "commerce" | "humanities" | "applied";
+  subjects: string[];
+}[] = [
+  {
+    key: "science",
+    label: "Science",
+    theme: "science",
+    subjects: [
+      "Environmental Studies / Sci.",
+      "Biology",
+      "Information Technology / ICT",
+      "Biotechnology",
+      "Chemistry",
+      "Computer Science & Coding",
+      "Physics",
+      "Mathematics (Core & Applied)",
+    ],
+  },
+  {
+    key: "commerce",
+    label: "Commerce",
+    theme: "commerce",
+    subjects: [
+      "Entrepreneurship",
+      "Business Studies / Management",
+      "Economics",
+      "Accounts / Accountancy",
+      "Commerce",
+    ],
+  },
+  {
+    key: "humanities",
+    label: "Humanities",
+    theme: "humanities",
+    subjects: [
+      "Legal Studies / Law",
+      "Geography & Earth Science",
+      "Sociology",
+      "Political Science / Politics",
+      "History",
+      "Mass Media & Communication",
+      "Home Science & Nutrition",
+    ],
+  },
+  {
+    key: "applied",
+    label: "Applied & Electives",
+    theme: "applied",
+    subjects: [
+      "Research & Critical Thinking",
+      "Psychology",
+      "English / First Language",
+      "Hindi / Second Languages",
+      "Fine Arts / Visual Arts",
+      "Fashion Designing & Apparel",
+      "Music (Vocal & Instrumental)",
+      "Arts - Performing (Drama/Dance)",
+      "Physical Education & Sports",
+    ],
+  },
+];
+
+/**
+ * Which of the 21 clusters are most relevant for a Class 11–12 stream.
+ * Count varies by stream — UI must not assume a fixed 21 when a stream is selected.
+ */
+const STREAM_CLUSTER_MAP: Record<StreamKey, CareerClusterKey[]> = {
+  arts: [
+    "media_communication",
+    "arts_language_design",
+    "human_services",
+    "education",
+    "legal_services",
+    "government_services",
+    "hospitality_events_tourism",
+    "marketing_sales",
+    "management_entrepreneurship",
+    "public_service_safety",
+  ],
+  pcm: [
+    "science_math_engineering",
+    "digital_technology_ai",
+    "energy_natural_resources",
+    "advanced_manufacturing",
+    "construction",
+    "supply_chain_management",
+    "management_entrepreneurship",
+    "life_science_research",
+  ],
+  pcb: [
+    "health_science",
+    "life_science_research",
+    "agriculture",
+    "human_services",
+    "education",
+    "science_math_engineering",
+    "public_service_safety",
+  ],
+  pcmb: [
+    "science_math_engineering",
+    "health_science",
+    "life_science_research",
+    "digital_technology_ai",
+    "agriculture",
+    "energy_natural_resources",
+    "advanced_manufacturing",
+    "education",
+    "human_services",
+  ],
+  commerce: [
+    "financial_services",
+    "management_entrepreneurship",
+    "marketing_sales",
+    "supply_chain_management",
+    "hospitality_events_tourism",
+    "government_services",
+    "legal_services",
+    "digital_technology_ai",
+  ],
+  ibdp_business: [
+    "financial_services",
+    "management_entrepreneurship",
+    "marketing_sales",
+    "supply_chain_management",
+    "government_services",
+    "hospitality_events_tourism",
+  ],
+  ibdp_maths_biology: [
+    "science_math_engineering",
+    "life_science_research",
+    "health_science",
+    "digital_technology_ai",
+    "agriculture",
+    "education",
+  ],
+  ibdp_biology: ["health_science", "life_science_research", "agriculture", "human_services", "education"],
+};
+
+const CLASS_9_10_FOCUS_CLUSTERS: Record<string, CareerClusterKey[]> = {
+  all: CAREER_CLUSTERS.map((c) => c.key),
+  science_maths: [
+    "science_math_engineering",
+    "digital_technology_ai",
+    "life_science_research",
+    "health_science",
+    "energy_natural_resources",
+    "advanced_manufacturing",
+    "agriculture",
+    "construction",
+  ],
+  commerce_business: [
+    "financial_services",
+    "management_entrepreneurship",
+    "marketing_sales",
+    "supply_chain_management",
+    "hospitality_events_tourism",
+    "government_services",
+  ],
+  arts_humanities: [
+    "arts_language_design",
+    "media_communication",
+    "human_services",
+    "education",
+    "legal_services",
+    "government_services",
+    "public_service_safety",
+  ],
+  applied_electives: [
+    "sports_physical_activities",
+    "arts_language_design",
+    "media_communication",
+    "hospitality_events_tourism",
+    "human_services",
+    "health_science",
+  ],
+};
+
+export function clustersForStream(streamKey: StreamKey | "" | null | undefined) {
+  if (!streamKey) return CAREER_CLUSTERS;
+  const keys = STREAM_CLUSTER_MAP[streamKey] || CAREER_CLUSTERS.map((c) => c.key);
+  return keys.map((key) => CAREER_CLUSTER_BY_KEY[key]).filter(Boolean);
+}
+
+export function clustersForClass910Focus(focusKey: string | "" | null | undefined) {
+  if (!focusKey || focusKey === "all") return CAREER_CLUSTERS;
+  const keys = CLASS_9_10_FOCUS_CLUSTERS[focusKey] || CAREER_CLUSTERS.map((c) => c.key);
+  return keys.map((key) => CAREER_CLUSTER_BY_KEY[key]).filter(Boolean);
+}
+
+export function gradeBandFromGrade(grade?: string | null): GradeBand {
+  const value = String(grade || "");
+  if (/Class (IX|X)\b/i.test(value) || /Class 9|Class 10/i.test(value)) return "class_9_10";
+  if (/Class (XI|XII)\b/i.test(value) || /Class 11|Class 12/i.test(value)) return "class_11_12";
+  return "college";
+}
+
+/** Stream recommendation cards (report “stream recommendation” section). */
+export type StreamRecommendation = {
+  key: StreamKey | "arts_humanities";
+  title: string;
+  subjects: string[];
+  status: StreamRecommendationStatus;
+  statusLabel: string;
+  careers?: string;
+};
+
+/** Counsellor-editable stream option from the assessment report. */
+export type SelectedStreamOption = StreamRecommendation & {
+  selected: boolean;
+  preference: number;
+  preferenceNote: string;
+  counsellor_notes: string;
+};
+
+/** Counsellor-editable subject affinity from the assessment report. */
+export type SelectedSubjectOption = {
+  id: string;
+  group: string;
+  subject: string;
+  score: number;
+  selected: boolean;
+  note: string;
+};
+
+export const DEFAULT_STREAM_RECOMMENDATIONS: StreamRecommendation[] = [
+  {
+    key: "pcm",
+    title: "PCM",
+    subjects: ["Physics", "Chemistry", "Maths"],
+    status: "not_recommended",
+    statusLabel: "Not recommended",
+  },
+  {
+    key: "pcmb",
+    title: "PCMB",
+    subjects: ["Physics", "Chem", "Maths", "Bio"],
+    status: "not_recommended",
+    statusLabel: "Not recommended",
+  },
+  {
+    key: "pcb",
+    title: "PCB",
+    subjects: ["Physics", "Chemistry", "Biology"],
+    status: "not_recommended",
+    statusLabel: "Not recommended",
+  },
+  {
+    key: "commerce",
+    title: "Commerce",
+    subjects: ["Accounting", "Finance", "Business"],
+    status: "backup",
+    statusLabel: "Recommended backup stream",
+    careers: "Business Studies, Accountancy & Economics – Business, finance and management.",
+  },
+  {
+    key: "arts_humanities",
+    title: "Arts & Humanities",
+    subjects: ["History", "Literature", "Social Sciences"],
+    status: "primary",
+    statusLabel: "Recommended primary stream",
+    careers: "Arts and Humanities, Social Sciences & Liberal Arts – Creative, communication and service careers.",
+  },
+];
+
+/** Build selectable Class 9–10 streams from the Sameera stream recommendation section. */
+export function streamExplorationOptions(
+  recommendations: StreamRecommendation[] | null | undefined,
+  existing?: SelectedStreamOption[] | null,
+): SelectedStreamOption[] {
+  const source = recommendations?.length ? recommendations : DEFAULT_STREAM_RECOMMENDATIONS;
+  return source.map((stream, index) => {
+    const prior = existing?.find((row) => row.key === stream.key);
+    const autoSelect = stream.status === "primary" || stream.status === "backup";
+    return {
+      ...stream,
+      ...(prior || {}),
+      key: stream.key,
+      title: prior?.title || stream.title,
+      subjects: prior?.subjects?.length ? prior.subjects : stream.subjects,
+      status: stream.status,
+      statusLabel: stream.statusLabel,
+      careers: prior?.careers || stream.careers || "",
+      selected: prior ? Boolean(prior.selected) : autoSelect,
+      preference: prior?.preference || (stream.status === "primary" ? 1 : stream.status === "backup" ? 2 : index + 3),
+      preferenceNote: prior?.preferenceNote || "",
+      counsellor_notes: prior?.counsellor_notes || "",
+    };
+  });
+}
+
+/** Build selectable subject affinities from the report (top scores pre-selected). */
+export function subjectExplorationOptions(
+  subjectScores: { group: string; subject: string; score: number }[] | null | undefined,
+  existing?: SelectedSubjectOption[] | null,
+  topN = 8,
+): SelectedSubjectOption[] {
+  const ranked = [...(subjectScores || [])].sort((a, b) => b.score - a.score);
+  const topKeys = new Set(ranked.slice(0, topN).map((row) => `${row.group}::${row.subject}`));
+  return ranked.map((row) => {
+    const id = `${row.group}::${row.subject}`;
+    const prior = existing?.find((item) => item.id === id || (item.group === row.group && item.subject === row.subject));
+    return {
+      id,
+      group: row.group,
+      subject: row.subject,
+      score: row.score,
+      selected: prior ? Boolean(prior.selected) : topKeys.has(id),
+      note: prior?.note || "",
+    };
+  });
+}
+
+/**
+ * Pathways derived from assessment cluster scores (Sameera-style report).
+ * Plan & pathway UI must use these — never invent separate pathway lists per role.
+ */
+export type ReportPathway = {
+  id: string;
+  title: string;
+  clusterKey: CareerClusterKey;
+  clusterLabel: string;
+  stream: StreamKey | "undecided";
+  summary: string;
+  subjects: string;
+  courses: string;
+  institutions: string;
+  vocational: string;
+  entrance_exams: string;
+  demand: "high" | "growing" | "steady";
+  score?: number;
+  source: "assessment_report";
+  focus?: string[];
+  subClusters?: string[];
+  entranceExamRows?: { level: string; exams: string }[];
+  roadmap?: {
+    subCluster: string;
+    highSchool: string;
+    undergraduate: string;
+    postgraduate: string;
+  }[];
+};
+
+/** Counsellor-editable copy of a report pathway with preference ranking. */
+export type SelectedPathwayPlan = ReportPathway & {
+  selected: boolean;
+  preference: number;
+  preferenceNote: string;
+  entry_qualifications: string;
+  entry_eligibility: string;
+  counsellor_notes: string;
+};
+
+export function pathwaysFromClusters(
+  clusterScores: { key: CareerClusterKey; score: number }[],
+  stream: StreamKey | "undecided" = "undecided",
+  limit = 8,
+): ReportPathway[] {
+  return [...clusterScores]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((row, index) => {
+      const cluster = CAREER_CLUSTER_BY_KEY[row.key];
+      const detail = clusterPathwayDetail(row.key);
+      return {
+        id: `pathway-${row.key}`,
+        title: cluster.label,
+        clusterKey: row.key,
+        clusterLabel: cluster.label,
+        stream: stream === "arts" ? "arts" : stream,
+        summary: detail.summary,
+        subjects: detail.subjects,
+        courses: detail.courses,
+        institutions: detail.institutions,
+        vocational: detail.vocational,
+        entrance_exams: entranceExamsAsText(detail.entranceExams),
+        demand: index < 3 ? "high" : index < 6 ? "growing" : "steady",
+        score: row.score,
+        source: "assessment_report" as const,
+        focus: detail.focus,
+        subClusters: detail.subClusters,
+        entranceExamRows: detail.entranceExams,
+        roadmap: detail.roadmap,
+      };
+    });
+}
+
+/** Top 5 Sameera clusters as selectable counsellor pathway plans. */
+export function topClusterPathwayPlans(
+  clusterScores: { key: CareerClusterKey; score: number; label?: string }[],
+  stream: StreamKey | "undecided" = "undecided",
+  existing?: SelectedPathwayPlan[] | null,
+): SelectedPathwayPlan[] {
+  const top = pathwaysFromClusters(clusterScores, stream, 5);
+  return top.map((pathway, index) => {
+    const prior = existing?.find((row) => row.clusterKey === pathway.clusterKey || row.id === pathway.id);
+    return {
+      ...pathway,
+      ...(prior || {}),
+      id: pathway.id,
+      title: prior?.title || pathway.title,
+      clusterKey: pathway.clusterKey,
+      clusterLabel: pathway.clusterLabel,
+      score: pathway.score,
+      selected: prior ? Boolean(prior.selected) : index < 3,
+      preference: prior?.preference || index + 1,
+      preferenceNote: prior?.preferenceNote || "",
+      entry_qualifications: prior?.entry_qualifications || "Class 12 / equivalent as required by the programme",
+      entry_eligibility: prior?.entry_eligibility || "",
+      counsellor_notes: prior?.counsellor_notes || "",
+      focus: prior?.focus || pathway.focus || [],
+      subClusters: prior?.subClusters || pathway.subClusters || [],
+      entranceExamRows: prior?.entranceExamRows || pathway.entranceExamRows || [],
+      roadmap: prior?.roadmap || pathway.roadmap || [],
+      subjects: prior?.subjects || pathway.subjects,
+      summary: prior?.summary || pathway.summary,
+      courses: prior?.courses || pathway.courses,
+      institutions: prior?.institutions || pathway.institutions,
+      vocational: prior?.vocational || pathway.vocational,
+      entrance_exams: prior?.entrance_exams || pathway.entrance_exams,
+      source: "assessment_report",
+      stream: pathway.stream,
+      demand: pathway.demand,
+    };
+  });
+}
+
+/** Scored item used across the five assessment dimensions. */
+export type DimensionScore = {
+  key: string;
+  label: string;
+  score: number;
+  band?: string;
+  description?: string;
+};
+
+/** Sameera / InPath five dimensions: Personality, Interest, Aptitude, Motivation, Learning. */
+export type ReportDimensions = {
+  personality: {
+    type: string;
+    typeLabel: string;
+    traits: { left: string; right: string; leftScore: number; rightScore: number }[];
+  };
+  interest: DimensionScore[];
+  aptitude: DimensionScore[];
+  motivation: DimensionScore[];
+  learning: DimensionScore[];
+};
+
+/** Demo report profile (Sameera-style) attached to shared student records. */
+export type StudentCareerReport = {
+  gradeBand: GradeBand;
+  recommendedStreamKey: StreamKey | "arts_humanities";
+  streamRecommendations: StreamRecommendation[];
+  subjectScores: { group: string; subject: string; score: number }[];
+  clusterScores: { key: CareerClusterKey; label: string; score: number }[];
+  pathways: ReportPathway[];
+  dimensions: ReportDimensions;
+};
+
+/** Sameera PDF result scores — shared so every role sees the same five dimensions. */
+export function buildDemoReportDimensions(seed = 0): ReportDimensions {
+  const wobble = (n: number) => ((seed + n) % 5) - 2;
+  const clamp = (n: number) => Math.max(0, Math.min(100, n));
+
+  return {
+    personality: {
+      type: "ISFP",
+      typeLabel: "Introversion, Sensing, Feeling, Perceiving",
+      traits: [
+        { left: "Extraversion", right: "Introversion", leftScore: 40, rightScore: 60 },
+        { left: "Sensing", right: "Intuition", leftScore: 58, rightScore: 42 },
+        { left: "Thinking", right: "Feeling", leftScore: 33, rightScore: 67 },
+        { left: "Judging", right: "Perceiving", leftScore: 29, rightScore: 71 },
+      ],
+    },
+    interest: [
+      { key: "enterprising", label: "Enterprising", score: clamp(80 + wobble(1)), description: "Leadership, persuasion and starting projects." },
+      { key: "investigative", label: "Investigative", score: clamp(77 + wobble(2)), description: "Research, analysis and solving puzzles." },
+      { key: "artistic", label: "Artistic", score: clamp(73 + wobble(3)), description: "Creative expression and unstructured work." },
+      { key: "conventional", label: "Conventional", score: clamp(63 + wobble(4)), description: "Organisation, accuracy and structured tasks." },
+      { key: "social", label: "Social", score: clamp(60 + wobble(5)), description: "Helping, teaching and supporting others." },
+      { key: "realistic", label: "Realistic", score: clamp(53 + wobble(6)), description: "Hands-on, tools and practical systems." },
+    ].sort((a, b) => b.score - a.score),
+    aptitude: [
+      { key: "numerical", label: "Numerical", score: clamp(0 + Math.abs(wobble(1))), band: "Developing", description: "Numbers, patterns and mathematical logic." },
+      { key: "verbal", label: "Verbal", score: clamp(40 + wobble(2)), band: "Average", description: "Expressing ideas and understanding text." },
+      { key: "spatial", label: "Spatial", score: clamp(40 + wobble(3)), band: "Average", description: "Visualising and manipulating shapes." },
+      { key: "clerical", label: "Clerical", score: clamp(40 + wobble(4)), band: "Average", description: "Managing detailed information accurately." },
+      { key: "closure", label: "Closure", score: clamp(60 + wobble(5)), band: "Average", description: "Finding meaning when information is incomplete." },
+      { key: "psychomotor", label: "Psychomotor", score: clamp(0 + Math.abs(wobble(6))), band: "Developing", description: "Hand-eye coordination and steadiness." },
+      { key: "reasoning", label: "Reasoning", score: clamp(80 + wobble(7)), band: "High", description: "Patterns and evidence-based decisions." },
+      { key: "mechanical", label: "Mechanical", score: clamp(60 + wobble(8)), band: "Average", description: "Tools, machines and physical systems." },
+    ],
+    motivation: [
+      { key: "autonomy", label: "Autonomy & Freedom", score: clamp(73 + wobble(1)) },
+      { key: "power", label: "Power & Influence", score: clamp(62 + wobble(2)) },
+      { key: "creative", label: "Creative Expression", score: clamp(54 + wobble(3)) },
+      { key: "impact", label: "Social Impact", score: clamp(52 + wobble(4)) },
+      { key: "security", label: "Security & Stability", score: clamp(47 + wobble(5)) },
+      { key: "status", label: "Social Status & Prestige", score: clamp(47 + wobble(6)) },
+      { key: "intellectual", label: "Intellectual Challenge", score: clamp(45 + wobble(7)) },
+      { key: "financial", label: "Financial Reward", score: clamp(18 + wobble(8)) },
+    ].sort((a, b) => b.score - a.score),
+    learning: [
+      { key: "kinesthetic", label: "Kinesthetic", score: clamp(62 + wobble(1)), description: "Learn by doing and practising." },
+      { key: "visual", label: "Visual", score: clamp(61 + wobble(2)), description: "Learn through pictures, charts and diagrams." },
+      { key: "auditory", label: "Auditory", score: clamp(48 + wobble(3)), description: "Learn by listening and discussing." },
+      { key: "read_write", label: "Read & Write", score: clamp(31 + wobble(4)), description: "Learn by reading and taking notes." },
+    ].sort((a, b) => b.score - a.score),
+  };
+}
+
+/** Merge a student's stored career_report with Sameera demo defaults (shared across roles). */
+export function resolveStudentCareerReport(student?: {
+  student_ref?: string;
+  ref?: string;
+  grade?: string;
+  cohort?: string;
+  career_report?: StudentCareerReport | null;
+} | null): StudentCareerReport {
+  const seed = Number(String(student?.student_ref || student?.ref || "").replace(/\D/g, "").slice(-2) || 0);
+  const band =
+    student?.career_report?.gradeBand ||
+    gradeBandFromGrade(student?.grade) ||
+    (student?.cohort === "ix_x" ? "class_9_10" : student?.cohort === "xi_xii" ? "class_11_12" : "class_9_10");
+  const fallback = buildDemoCareerReport(seed, band);
+  return {
+    ...fallback,
+    ...(student?.career_report || {}),
+    gradeBand: band,
+    dimensions: student?.career_report?.dimensions || fallback.dimensions,
+    clusterScores: student?.career_report?.clusterScores || fallback.clusterScores,
+    subjectScores: student?.career_report?.subjectScores || fallback.subjectScores,
+    streamRecommendations: student?.career_report?.streamRecommendations || fallback.streamRecommendations,
+    pathways: student?.career_report?.pathways || fallback.pathways,
+  };
+}
+
+export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_10"): StudentCareerReport {
+  const clusterScores = CAREER_CLUSTERS.map((cluster, index) => {
+    // Sameera-like descending spread from the shared report screenshots.
+    const base = [78, 75, 75, 75, 75, 74, 73, 72, 70, 70, 68, 67, 66, 64, 61, 60, 60, 60, 60, 59, 55][index] || 55;
+    const wobble = ((seed + index * 3) % 5) - 2;
+    return {
+      key: cluster.key,
+      label: cluster.label,
+      score: Math.max(40, Math.min(95, base + wobble)),
+    };
+  }).sort((a, b) => b.score - a.score);
+
+  const subjectScores = [
+    { group: "Science", subject: "Environmental Studies / Sci.", score: 68 },
+    { group: "Science", subject: "Biology", score: 62 },
+    { group: "Science", subject: "Information Technology / ICT", score: 62 },
+    { group: "Science", subject: "Biotechnology", score: 62 },
+    { group: "Science", subject: "Chemistry", score: 57 },
+    { group: "Science", subject: "Computer Science & Coding", score: 55 },
+    { group: "Science", subject: "Physics", score: 45 },
+    { group: "Science", subject: "Mathematics (Core & Applied)", score: 44 },
+    { group: "Commerce", subject: "Entrepreneurship", score: 60 },
+    { group: "Commerce", subject: "Business Studies / Management", score: 59 },
+    { group: "Commerce", subject: "Economics", score: 46 },
+    { group: "Commerce", subject: "Accounts / Accountancy", score: 40 },
+    { group: "Commerce", subject: "Commerce", score: 40 },
+    { group: "Humanities", subject: "Legal Studies / Law", score: 59 },
+    { group: "Humanities", subject: "Geography & Earth Science", score: 59 },
+    { group: "Humanities", subject: "Sociology", score: 59 },
+    { group: "Humanities", subject: "Political Science / Politics", score: 59 },
+    { group: "Humanities", subject: "History", score: 55 },
+    { group: "Humanities", subject: "Mass Media & Communication", score: 55 },
+    { group: "Humanities", subject: "Home Science & Nutrition", score: 44 },
+    { group: "Applied & Electives", subject: "Research & Critical Thinking", score: 68 },
+    { group: "Applied & Electives", subject: "Psychology", score: 66 },
+    { group: "Applied & Electives", subject: "English / First Language", score: 59 },
+    { group: "Applied & Electives", subject: "Hindi / Second Languages", score: 52 },
+    { group: "Applied & Electives", subject: "Fine Arts / Visual Arts", score: 47 },
+    { group: "Applied & Electives", subject: "Fashion Designing & Apparel", score: 45 },
+    { group: "Applied & Electives", subject: "Music (Vocal & Instrumental)", score: 39 },
+    { group: "Applied & Electives", subject: "Arts - Performing (Drama/Dance)", score: 35 },
+    { group: "Applied & Electives", subject: "Physical Education & Sports", score: 33 },
+  ].map((row, index) => ({
+    ...row,
+    score: Math.max(20, Math.min(95, row.score + (((seed + index) % 5) - 2))),
+  }));
+
+  return {
+    // Class 9–10 is the default demo band (Sameera report); stream mapping guides Class 11 choice.
+    gradeBand,
+    recommendedStreamKey: "arts_humanities",
+    streamRecommendations: DEFAULT_STREAM_RECOMMENDATIONS,
+    subjectScores,
+    clusterScores,
+    pathways: pathwaysFromClusters(clusterScores, "arts"),
+    dimensions: buildDemoReportDimensions(seed),
+  };
+}
+
+export type CareerFilterState = {
+  gradeBand: GradeBand | "";
+  /** Class 11–12 stream dropdown */
+  stream: StreamKey | "";
+  /** Class 9–10 focus dropdown */
+  focus910: string;
+  /** Profile cluster dropdown (from 21, or stream-scoped subset) */
+  cluster: CareerClusterKey | "";
+};
+
+export const emptyCareerFilters: CareerFilterState = {
+  gradeBand: "",
+  stream: "",
+  focus910: "all",
+  cluster: "",
+};
+
+export function clusterOptionsForFilters(filters: CareerFilterState) {
+  if (filters.gradeBand === "class_11_12" && filters.stream) {
+    return clustersForStream(filters.stream);
+  }
+  if (filters.gradeBand === "class_9_10") {
+    return clustersForClass910Focus(filters.focus910);
+  }
+  return CAREER_CLUSTERS;
+}
+
+export function studentMatchesCareerFilters(
+  student: {
+    grade?: string;
+    cohort?: string;
+    stream_key?: string;
+    interest_cluster?: string;
+    career_cluster_key?: string;
+    career_report?: StudentCareerReport | null;
+  },
+  filters: CareerFilterState,
+) {
+  if (filters.gradeBand) {
+    const band = gradeBandFromGrade(student.grade) || (student.cohort === "ix_x" ? "class_9_10" : student.cohort === "xi_xii" ? "class_11_12" : "college");
+    if (band !== filters.gradeBand) return false;
+  }
+  if (filters.stream) {
+    const stream = student.stream_key || student.career_report?.recommendedStreamKey;
+    if (stream === "arts_humanities") {
+      if (filters.stream !== "arts") return false;
+    } else if (stream !== filters.stream) {
+      return false;
+    }
+  }
+  if (filters.cluster) {
+    const key = student.career_cluster_key || student.career_report?.clusterScores?.[0]?.key;
+    const label = student.interest_cluster;
+    const matchKey = key === filters.cluster;
+    const matchLabel = label === CAREER_CLUSTER_BY_KEY[filters.cluster]?.label;
+    if (!matchKey && !matchLabel) return false;
+  }
+  return true;
+}

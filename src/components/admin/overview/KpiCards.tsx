@@ -13,7 +13,7 @@ export function KpiCards() {
   const cards = [
     { label: "Total student records", value: summary.total, sub: `Assigned scope · ${dataset.scope.label}`, to: "/admin/students", search: {} },
     { label: "Records reviewed", value: summary.reviewed, sub: "Students with a recorded review or correction", to: "/admin/students", search: { quality: "corrected" } },
-    { label: "Pending data corrections", value: summary.pendingCorrections, sub: "Missing, incorrect or duplicate entries", to: "/admin/students", search: { quality: "needs_correction" }, tone: "caution" },
+    { label: "Pending data corrections", value: summary.pendingCorrections, sub: "Missing, incorrect, returned or review-flagged records", to: "/admin/students", search: { quality: "needs_correction" }, tone: "caution" },
     { label: "Corrections completed", value: summary.correctionsCompleted, sub: "Correction groups recorded in the history", to: "/admin/students", search: { quality: "corrected" } },
     { label: "Bulk uploads processed", value: summary.uploads, sub: `${summary.uploadsWithErrors} batch(es) with validation errors`, to: "/admin/uploads", search: {} },
     { label: "Registration Base", value: summary.registrationBase, sub: "All submitted registrations", to: "/admin/registration", search: {} },

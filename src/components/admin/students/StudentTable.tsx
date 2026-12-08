@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Chip } from "@/components/client/ui";
 import { QualityChip, VerificationChip } from "@/components/admin/bits";
-import { COHORT_LABEL, num } from "@/lib/admin-model";
+import { COHORT_LABEL, needsCorrection, num, REGISTRATION_LABEL } from "@/lib/admin-model";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -159,7 +159,7 @@ export function StudentTable({ students, onOpen }) {
                 </td>
                 <td className={cell}>
                   <Chip tone={REGISTRATION_TONE[student.registration_status] || "neutral"}>
-                    {String(student.registration_status).replace(/_/g, " ")}
+                    {REGISTRATION_LABEL[student.registration_status] || String(student.registration_status).replace(/_/g, " ")}
                   </Chip>
                 </td>
                 <td className={cell}>
@@ -178,9 +178,14 @@ export function StudentTable({ students, onOpen }) {
                   <button
                     type="button"
                     onClick={() => onOpen(student)}
-                    className="rounded-md border border-border px-2 py-1 text-[10.5px] font-semibold hover:border-primary/50 hover:text-primary"
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-[10.5px] font-semibold",
+                      needsCorrection(student)
+                        ? "border-amber-300 bg-amber-50 text-amber-950 hover:border-amber-400"
+                        : "border-border hover:border-primary/50 hover:text-primary",
+                    )}
                   >
-                    Review
+                    {needsCorrection(student) ? "Correct" : "Review"}
                   </button>
                 </td>
               </tr>

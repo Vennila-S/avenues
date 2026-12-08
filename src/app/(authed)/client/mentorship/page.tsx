@@ -1,11 +1,11 @@
-import ClientMentorshipPage from "@/views/client/ClientMentorshipPage";
+import ClientOutOfScopePage from "@/views/client/ClientOutOfScopePage";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Mentorship",
+  title: "Outside Client scope",
 };
 
 export default function Page() {
-  return <ClientMentorshipPage />;
+  return <ClientOutOfScopePage />;
 }

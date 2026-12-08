@@ -19,6 +19,7 @@ import { addDaysISO, cohortObjective, journeyIndex, nextRef, scopedStudents } fr
 export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const { online, saveDraft } = useSync();
   const [cohort, setCohort] = useState("ix_x");
+  const [district, setDistrict] = useState("");
   const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
   const [filters, setFilters] = useState({});
@@ -40,32 +41,44 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const index = useMemo(() => buildAssessmentIndex(assessments), [assessments]);
 
   const cohortStudents = useMemo(() => caseload.filter((student) => student.cohort === cohort), [caseload, cohort]);
-  // Only M&E-verified students who have completed an assessment are eligible
-  // for profile-based group counselling.
-  const eligibleCohortStudents = useMemo(
-    () =>
-      cohortStudents.filter(
-        (student) => student.registration_status === "verified" && profileFor(student, index).assessed,
-      ),
-    [cohortStudents, index],
+  const districts = useMemo(
+    () => [...new Set(cohortStudents.map((student) => student.district).filter(Boolean))].sort(),
+    [cohortStudents],
   );
-  const excludedCount = cohortStudents.length - eligibleCohortStudents.length;
-
   const blocks = useMemo(
-    () => [...new Set(eligibleCohortStudents.map((student) => student.block).filter(Boolean))].sort(),
-    [eligibleCohortStudents],
+    () =>
+      [
+        ...new Set(
+          cohortStudents
+            .filter((student) => !district || student.district === district)
+            .map((student) => student.block)
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [cohortStudents, district],
   );
   const institutions = useMemo(
     () =>
-      [...new Set(eligibleCohortStudents.filter((student) => !block || student.block === block).map((student) => student.school).filter(Boolean))].sort(),
-    [eligibleCohortStudents, block],
+      [
+        ...new Set(
+          cohortStudents
+            .filter((student) => (!district || student.district === district) && (!block || student.block === block))
+            .map((student) => student.school)
+            .filter(Boolean),
+        ),
+      ].sort(),
+    [cohortStudents, district, block],
   );
 
-  // Filter options describe the cohort/block in scope; matching is limited to the
+  // Filter options describe the cohort/district/block in scope; matching is limited to the
   // single institution the group is being formed at.
   const scope = useMemo(
-    () => eligibleCohortStudents.filter((student) => !block || student.block === block),
-    [eligibleCohortStudents, block],
+    () =>
+      cohortStudents.filter(
+        (student) =>
+          (!district || student.district === district) && (!block || student.block === block),
+      ),
+    [cohortStudents, district, block],
   );
   // The list covers the whole cohort and block in scope, so a filter always shows
   // the students it matches. The institution narrows it once the group is under way.
@@ -104,11 +117,11 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     const sample = selectedStudents[0] || candidates[0];
     return {
       institution: sample?.school || institution || "",
-      district: sample?.district || "",
+      district: sample?.district || district || "",
       block: sample?.block || block || "",
       students: matched.length,
     };
-  }, [selectedStudents, candidates, matched, institution, block]);
+  }, [selectedStudents, candidates, matched, institution, district, block]);
 
   const activeCount = activeFilterCount(filters);
   const autoTheme = [filters.cluster, filters.personality].filter(Boolean).join(" · ");
@@ -140,14 +153,6 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
         key: "excluded",
         tone: "info",
         text: `${excludedCount} student(s) in this cohort are excluded until M&E verification and psychometric assessment are completed.`,
-      });
-    }
-    const mixed = selectedStudents.filter((student) => student.profile_mixed);
-    if (mixed.length) {
-      list.push({
-        key: "mixed",
-        tone: "violet",
-        text: `${mixed.length} student(s) have mixed or overlapping profiles — plan supplementary exploration, not a single classification.`,
       });
     }
     const overlapping = groups.filter(
@@ -188,10 +193,18 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   function changeCohort(next) {
     setCohort(next);
     setInstitution("");
+    setDistrict("");
     setBlock("");
     setMemberRefs([]);
     setFilters({});
     setField("objective", cohortObjective(next));
+  }
+
+  function changeDistrict(next) {
+    setDistrict(next);
+    setBlock("");
+    setInstitution("");
+    setMemberRefs([]);
   }
 
   function changeBlock(next) {
@@ -275,6 +288,9 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
       <CriteriaPanel
         cohort={cohort}
         onCohort={changeCohort}
+        district={district}
+        onDistrict={changeDistrict}
+        districts={districts}
         block={block}
         onBlock={changeBlock}
         blocks={blocks}

@@ -37,6 +37,9 @@ export function ChangeHistory({ corrections }) {
             <span className={row.reverification === "required" ? "font-medium text-amber-700" : ""}>
               {REVERIFICATION_LABEL[row.reverification] || "Not required"}
             </span>
+            {row.record_status === "under_review" ? (
+              <span className="font-medium text-sky-700">Returned to M&E for verification</span>
+            ) : null}
           </div>
         </li>
       ))}

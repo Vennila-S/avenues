@@ -1,5 +1,7 @@
-import { Link } from "@/lib/router";
-import { AlertTriangle } from "lucide-react";
+"use client";
+
+import { useNavigate } from "@/lib/router";
+import { AlertTriangle, ChevronRight } from "lucide-react";
 import { Chip, EmptyRow } from "@/components/counsellor/ui";
 import {
   cohortShort,
@@ -12,6 +14,8 @@ import {
 } from "@/lib/counsellor";
 
 export function RequestQueue({ requests }) {
+  const navigate = useNavigate();
+
   if (requests.length === 0) {
     return (
       <div className="p-4">
@@ -37,6 +41,7 @@ export function RequestQueue({ requests }) {
             <th className="px-3 py-2 font-semibold">Waiting</th>
             <th className="px-3 py-2 font-semibold">Appointment</th>
             <th className="px-3 py-2 font-semibold">Status</th>
+            <th className="px-3 py-2 font-semibold" aria-label="Open" />
           </tr>
         </thead>
         <tbody className="divide-y divide-border/70">
@@ -44,16 +49,28 @@ export function RequestQueue({ requests }) {
             const waiting = daysBetween(request.request_date);
             const overdueAppointment =
               request.appointment_date && request.status === "scheduled" && isBeforeToday(request.appointment_date);
+            const open = () =>
+              navigate({
+                to: "/counsellor/counselling/$requestId",
+                params: { requestId: request.request_ref || request.id },
+              });
+
             return (
-              <tr key={request.id} className="transition-colors hover:bg-secondary/30">
+              <tr
+                key={request.id}
+                role="link"
+                tabIndex={0}
+                onClick={open}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    open();
+                  }
+                }}
+                className="cursor-pointer transition-colors hover:bg-secondary/30 focus-visible:bg-secondary/40 focus-visible:outline-none"
+              >
                 <td className="px-4 py-2.5">
-                  <Link
-                    to="/counsellor/counselling/$requestId"
-                    params={{ requestId: request.request_ref || request.id }}
-                    className="text-[11.5px] font-medium hover:text-primary"
-                  >
-                    {request.request_ref}
-                  </Link>
+                  <p className="text-[11.5px] font-medium text-primary">{request.request_ref}</p>
                   <p className="text-[9.5px] text-muted-foreground">{fmtDate(request.request_date)}</p>
                 </td>
                 <td className="px-3 py-2.5">
@@ -99,6 +116,11 @@ export function RequestQueue({ requests }) {
                   <Chip tone={toneFor(request.status)} dot>
                     {labelFor(request.status)}
                   </Chip>
+                </td>
+                <td className="px-3 py-2.5 text-right">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border text-muted-foreground">
+                    <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                  </span>
                 </td>
               </tr>
             );

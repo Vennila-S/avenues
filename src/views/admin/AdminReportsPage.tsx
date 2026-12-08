@@ -5,12 +5,13 @@ import { useState } from "react";
 import { useServerFn } from "@/lib/useServerFn";
 import { logAdminReport } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
+import { AdminFilterBar } from "@/components/admin/AdminFilterBar";
 import { ReportLibrary } from "@/components/admin/reports/ReportLibrary";
 import { ReportPreview } from "@/components/admin/reports/ReportPreview";
 import { ReportHistory } from "@/components/admin/reports/ReportHistory";
 import { PageTitle } from "@/components/client/ui";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
-import { filtersSummary } from "@/lib/admin-model";
+import { filtersSummary, num } from "@/lib/admin-model";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
 
 function AdminReportsPage() {
@@ -63,8 +64,15 @@ function AdminReportsPage() {
       <PageTitle
         eyebrow="Reports & downloads"
         title="Permitted reports"
-        description="Reports are built from the same records that feed the dashboards and tables. Confidential counselling notes, safeguarding records and raw assessment responses are never included."
+        description="Reports are built from the same records that feed the dashboards and tables. Apply district and other filters first — Excel/CSV/PDF downloads use the filtered set. Confidential counselling notes, safeguarding records and raw assessment responses are never included."
       />
+
+      <AdminFilterBar />
+      <p className="text-[11px] text-muted-foreground">
+        <span className="font-semibold text-foreground">{num(students.length)}</span> record
+        {students.length === 1 ? "" : "s"} in the current filter scope
+        {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
+      </p>
 
       {notice ? (
         <p className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">{notice}</p>

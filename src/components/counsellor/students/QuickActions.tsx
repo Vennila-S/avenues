@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import { Link } from "@/lib/router";
-import { CalendarPlus, ClipboardList, Compass, FileText, Flag, Lock, Users } from "lucide-react";
+import { CalendarPlus, ClipboardCheck, ClipboardList, Compass, Download, FileText, Flag, Loader2, Users } from "lucide-react";
+import { toast } from "sonner";
 import { Panel } from "@/components/counsellor/ui";
 import { guidanceLabelFor } from "@/lib/counsellor";
+import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
 
 const ITEM =
   "flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:bg-secondary/40 hover:text-primary";
@@ -12,9 +17,21 @@ const DISABLED_ITEM =
 export function QuickActions({ student }) {
   const ref = student.student_ref || student.id;
   const guidanceLabel = guidanceLabelFor(student.cohort);
-  const verified = student.registration_status === "verified";
-  const assessed = ["completed", "reviewed"].includes(student.assessment_status);
-  const eligibleForCounselling = verified && assessed;
+  const [downloading, setDownloading] = useState(false);
+
+  const onDownloadReport = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const filename = await downloadStudentCareerReport(student);
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not download the career report. Try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <Panel eyebrow="Actions" title="What you can do now">
@@ -30,37 +47,39 @@ export function QuickActions({ student }) {
       )}
 
       <div className="grid gap-1.5">
+        <button type="button" onClick={onDownloadReport} disabled={downloading} className={`${ITEM} text-left`}>
+          {downloading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {downloading ? "Preparing assessment report…" : "Download assessment report"}
+        </button>
         <a href="#assessment" className={ITEM}>
           <FileText className="h-3.5 w-3.5" aria-hidden="true" /> View assessment summary
         </a>
-        {eligibleForCounselling ? (
-          <>
-            <Link to="/counsellor/groups" className={ITEM}>
-              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Log group attendance
-            </Link>
-            <Link to={`/counsellor/guidance/${ref}`} className={ITEM}>
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {guidanceLabel}
-            </Link>
-            <Link to="/counsellor/counselling" className={ITEM}>
-              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Refer for individual counselling
-            </Link>
-            <Link to="/counsellor/followups" className={ITEM}>
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log a follow-up
-            </Link>
-          </>
-        ) : (
-          <>
-            <span className={DISABLED_ITEM}><Lock className="h-3.5 w-3.5" /> Group counselling (requires verification &amp; test)</span>
-            <span className={DISABLED_ITEM}><Lock className="h-3.5 w-3.5" /> {guidanceLabel} (requires verification &amp; test)</span>
-            <span className={DISABLED_ITEM}><Lock className="h-3.5 w-3.5" /> 1-on-1 counselling (requires verification &amp; test)</span>
-          </>
-        )}
+        <Link to="/counsellor/students/$studentRef/report" params={{ studentRef: ref }} className={ITEM}>
+          <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" /> Open assessment report
+        </Link>
+        <Link to="/counsellor/groups" className={ITEM}>
+          <Users className="h-3.5 w-3.5" aria-hidden="true" /> Log group attendance
+        </Link>
+        <Link to="/counsellor/guidance/$studentRef" params={{ studentRef: ref }} className={ITEM}>
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {guidanceLabel}
+        </Link>
+        <Link to="/counsellor/counselling" className={ITEM}>
+          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Refer for individual counselling
+        </Link>
+        <Link to="/counsellor/followups" className={ITEM}>
+          <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log a follow-up
+        </Link>
         <a href="#history" className={ITEM}>
           <Flag className="h-3.5 w-3.5" aria-hidden="true" /> View journey history
         </a>
       </div>
       <p className="mt-2.5 text-[10px] leading-snug text-muted-foreground">
-        Individual and profile-based group counselling require M&amp;E verification and a completed psychometric assessment.
+        Downloads the assessment report (Sameera-style): five dimensions, streams, subjects, 21 clusters and pathways from this student&apos;s
+        results — the same record every role sees.
       </p>
     </Panel>
   );

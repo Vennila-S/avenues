@@ -6,6 +6,14 @@ import { UserNotRegistered } from "@/components/auth/UserNotRegistered";
 import { Loading } from "@/components/common/Loading";
 import { useAuth } from "@/lib/AuthContext";
 
+function AuthLoading({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <Loading label={label} />
+    </div>
+  );
+}
+
 /**
  * Client-side gate for signed-in workspaces.
  * Defers rendering children until after mount so SSR and initial client HTML
@@ -48,11 +56,7 @@ export function AuthGateClient({ children }: { children: ReactNode }) {
   }
 
   if (!user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loading label="Redirecting to sign in…" />
-      </div>
-    );
+    return <AuthLoading label="Redirecting to sign in…" />;
   }
 
   return <>{children}</>;

@@ -13,16 +13,27 @@ import { GuidanceBuilder } from "@/components/counsellor/guidance/GuidanceBuilde
 import { cohortLabel, guidanceLabelFor, labelFor, toneFor } from "@/lib/counsellor";
 
 function CounsellorGuidanceDetailPage() {
-  const {  studentRef  } = useParams();
+  const routeParams = useParams();
   const { user } = useAuth();
+
+  const studentRef = useMemo(() => {
+    const raw = routeParams?.studentRef;
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (!value || value === "$studentRef") return "";
+    try {
+      return decodeURIComponent(String(value));
+    } catch {
+      return String(value);
+    }
+  }, [routeParams]);
 
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const guidanceQ = useCollection(() => base44.entities.GuidanceRecord.list({ sort: "-updated_date", limit: 300 }), []);
 
-  const student = useMemo(
-    () => studentsQ.items.find((row) => row.student_ref === studentRef || row.id === studentRef),
-    [studentsQ.items, studentRef],
-  );
+  const student = useMemo(() => {
+    if (!studentRef) return undefined;
+    return studentsQ.items.find((row) => row.student_ref === studentRef || row.id === studentRef);
+  }, [studentsQ.items, studentRef]);
 
   const record = useMemo(() => {
     if (!student) return null;
@@ -72,11 +83,6 @@ function CounsellorGuidanceDetailPage() {
             <Chip tone={toneFor(record?.status || "draft")} dot>
               {record ? labelFor(record.status) : "Not started"}
             </Chip>
-            {record?.supervisor_status && (
-              <Chip tone={record.supervisor_status === "reviewed" ? "positive" : "caution"}>
-                Supervisor: {labelFor(record.supervisor_status)}
-              </Chip>
-            )}
             <Link
               to="/counsellor/students/$studentRef"
               params={{ studentRef: student.student_ref || student.id }}

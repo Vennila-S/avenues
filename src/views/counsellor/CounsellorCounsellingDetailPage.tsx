@@ -276,12 +276,18 @@ function CounsellorCounsellingDetailPage() {
                 </div>
                 <dl className="mt-2.5 space-y-1.5 border-t border-border pt-2.5 text-[11px]">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">Interest cluster</dt>
+                    <dt className="text-muted-foreground">Top assessment cluster</dt>
                     <dd className="text-right font-medium">{student.interest_cluster || "—"}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">Assessment</dt>
                     <dd className="text-right font-medium">{labelFor(student.assessment_status)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Pathways from report</dt>
+                    <dd className="text-right font-medium">
+                      {(student.career_report?.pathways || []).slice(0, 2).map((p) => p.title).join(", ") || "—"}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">Preferred language</dt>

@@ -92,8 +92,6 @@ export const REQUEST_STATUS = [
 
 export const PLAN_STATUSES = [
   { key: "draft", label: "Draft", tone: "neutral" },
-  { key: "in_review", label: "In review", tone: "caution" },
-  { key: "reviewed", label: "Reviewed", tone: "info" },
   { key: "shared", label: "Shared with student", tone: "info" },
   { key: "acknowledged", label: "Acknowledged", tone: "violet" },
   { key: "action_started", label: "Action started", tone: "violet" },
@@ -175,8 +173,28 @@ export function labelFor(value) {
 
 export const LANGUAGES = ["English", "Khasi", "Garo", "Bengali", "Hindi", "Assamese"];
 
-export const DISTRICTS = ["East Khasi Hills"];
-export const BLOCKS = ["Shillong Urban", "Mylliem", "Mawphlang", "Mawkynrew", "Pynursla", "Sohiong"];
+export const DISTRICTS = [
+  "East Khasi Hills",
+  "West Khasi Hills",
+  "Ri Bhoi",
+  "East Jaintia Hills",
+  "West Jaintia Hills",
+  "East Garo Hills",
+  "West Garo Hills",
+  "South Garo Hills",
+];
+export const BLOCKS = [
+  "Shillong Urban",
+  "Mylliem",
+  "Mawphlang",
+  "Mawkynrew",
+  "Pynursla",
+  "Sohiong",
+  "Umling",
+  "Jowai",
+  "Tura",
+  "Samanda",
+];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -250,8 +268,15 @@ export function initialsOf(value) {
 
 // A counsellor works their own caseload; app admins and programme leads see the district.
 export function scopedStudents(students, user) {
-  if (!user || user.role === "admin") return students;
-  return students.filter((student) => !student.counsellor_email || student.counsellor_email === user.email);
+  if (!user || user.role === "admin" || user.role === "super_admin") return students;
+  const mine = students.filter(
+    (student) => !student.counsellor_email || student.counsellor_email === user.email,
+  );
+  // Demo sessions: if email assignment drifted, still surface the shared mock caseload.
+  if (mine.length === 0 && (user?.data?.demo || String(user?.email || "").includes("demo.avenues.local"))) {
+    return students;
+  }
+  return mine;
 }
 
 export function nextRef(prefix, items, field) {

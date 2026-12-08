@@ -1,5 +1,6 @@
 import { getMockStore } from "@/lib/mockData";
 import { readDemoSession } from "@/lib/demoAuth";
+import { DEFAULT_PERMISSIONS } from "@/lib/client-permissions";
 
 function ageGroupOf(dob) {
   const year = Number(String(dob || "").slice(0, 4));
@@ -18,47 +19,71 @@ export async function getClientDataset() {
   const rawStudents = store.Student || [];
   const extras = store._clientExtras || {};
 
-  const students = rawStudents.map((student) => ({
-    id: student.id,
-    ref: student.student_ref,
-    name: student.full_name,
-    institution: student.school,
-    district: student.district || "East Khasi Hills",
-    block: student.block,
-    category: student.institution_category || "government",
-    gender: student.gender || "not_recorded",
-    age_group: ageGroupOf(student.date_of_birth),
-    grade: student.grade,
-    cohort: student.cohort,
-    registration_status: student.registration_status,
-    registration_date: student.registered_on,
-    verified: student.registration_status === "verified",
-    assessment_status: student.assessment_status,
-    assessment_completed_on: ["completed", "reviewed"].includes(student.assessment_status)
-      ? String(student.last_activity || "").slice(0, 10)
-      : "",
-    profile: student.interest_cluster || "",
-    counselling_status: student.referral_status || "none",
-    group_status: student.group_status || "not_assigned",
-    guidance_status: student.pathway_status || "not_started",
-    follow_up_status: student.follow_up_status || "none",
-    mentorship_status: "none",
-  }));
+  const students = rawStudents.map((student) => {
+    const classYear = String(student.class_year || student.grade || "").trim();
+    const category = student.institution_category || student.category || "government";
+    const registeredOn = student.registered_on || student.registration_date || "";
+    return {
+      id: student.id,
+      ref: student.student_ref,
+      name: student.full_name,
+      institution: student.school,
+      district: student.district || "East Khasi Hills",
+      block: student.block,
+      // Client analytics buckets use institution_category + class_year (requirements: class-wise).
+      institution_category: category,
+      category,
+      gender: student.gender || "not_recorded",
+      age_group: ageGroupOf(student.date_of_birth),
+      grade: classYear,
+      class_year: classYear,
+      cohort: student.cohort,
+      registration_status: student.registration_status,
+      registration_date: registeredOn,
+      registered_on: registeredOn,
+      verified: student.registration_status === "verified" || student.programme_base === true,
+      assessment_status: student.assessment_status,
+      assessment_completed_on: ["completed", "reviewed"].includes(student.assessment_status)
+        ? String(student.last_activity || "").slice(0, 10)
+        : "",
+      profile: student.interest_cluster || "",
+      counselling_status: student.referral_status || "none",
+      group_status: student.group_status || "not_assigned",
+      guidance_status: student.pathway_status || "not_started",
+      follow_up_status: student.follow_up_status || "none",
+      mentorship_status: "none",
+    };
+  });
 
-  const assessments = (store.Assessment || []).map((row) => ({
-    id: row.id,
-    student_ref: row.student_ref,
-    student_email: row.student_email,
-    type: row.type,
-    status: row.status,
-    completed_on: row.completed_on || row.taken_date,
-    interest_primary: row.interest_primary,
-    aptitude_top: row.aptitude_top,
-    verbal: row.verbal,
-    numerical: row.numerical,
-    spatial: row.spatial,
-    reasoning: row.reasoning,
-  }));
+  const studentByRef = new Map(students.map((student) => [student.ref, student]));
+
+  const assessments = (store.Assessment || []).map((row) => {
+    const student = studentByRef.get(row.student_ref);
+    return {
+      id: row.id,
+      student_ref: row.student_ref,
+      student_email: row.student_email,
+      type: row.type,
+      status: row.status,
+      completed_on: row.completed_on || row.taken_date,
+      interest_primary: row.interest_primary,
+      aptitude_top: row.aptitude_top,
+      aptitude_scores: row.aptitude_scores,
+      numerical: row.numerical,
+      verbal: row.verbal,
+      spatial: row.spatial,
+      clerical: row.clerical,
+      closure: row.closure,
+      psychomotor: row.psychomotor,
+      reasoning: row.reasoning,
+      mechanical: row.mechanical,
+      class_year: row.class_year || student?.class_year || "",
+      cohort: row.cohort || student?.cohort || "",
+      institution: row.institution || student?.institution || "",
+      district: row.district || student?.district || "",
+      gender: row.gender || student?.gender || "",
+    };
+  });
 
   const programmes = store.Programme || [];
 
@@ -73,10 +98,10 @@ export async function getClientDataset() {
       period_end: programmes[0]?.end_date || "2026-05-31",
     },
     permissions: {
-      views: ["overview", "participation", "outcomes", "governance", "reports"],
-      downloads: true,
-      finance: true,
-      scope: "district",
+      views: { ...DEFAULT_PERMISSIONS.views },
+      downloads: { ...DEFAULT_PERMISSIONS.downloads },
+      finance: false,
+      scope: { districts: ["East Khasi Hills"], blocks: [], institutions: [] },
       source: "demo",
       organisation: demo?.full_name ? `${demo.full_name} organisation` : "District client",
     },
@@ -103,7 +128,7 @@ export async function getClientDataset() {
     quality: {
       duplicateEmails: 1,
       duplicateNames: 1,
-      incomplete: students.filter((student) => !student.institution || !student.grade).length,
+      incomplete: students.filter((student) => !student.institution || !student.class_year).length,
     },
   };
 }

@@ -3,7 +3,6 @@ import { useServerFn } from "@/lib/useServerFn";
 import { Download, Loader2, UploadCloud } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { createUploadBatch, parseSpreadsheet } from "@/lib/admin-fns";
-import { useAdmin } from "@/components/admin/AdminProvider";
 import { Chip, Note, btn } from "@/components/client/ui";
 import { MappingTable } from "@/components/admin/uploads/MappingTable";
 import { ValidationPreview } from "@/components/admin/uploads/ValidationPreview";
@@ -31,8 +30,7 @@ function triggerDownload(text, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function UploadWizard() {
-  const { dataset, refresh } = useAdmin();
+export function UploadWizard({ dataset, refresh, uploadedBy = "Programme operator" }) {
   const createBatch = useServerFn(createUploadBatch);
   const readSpreadsheet = useServerFn(parseSpreadsheet);
   const fileInput = useRef(null);
@@ -130,6 +128,7 @@ export function UploadWizard() {
           reviewRows: summary.review,
           rows: validRows,
           errors: errorRows(validated).slice(0, 100),
+          uploadedBy,
         },
       });
       setResult(response);
@@ -177,11 +176,11 @@ export function UploadWizard() {
   if (step === 6 && result) {
     const cards = [
       ["Import batch", result.batch?.batch_id || "—"],
-      ["Successfully imported", result.imported || 0],
-      ["Skipped (existing reference)", result.skipped || 0],
-      ["Failed", result.failed || 0],
-      ["Duplicate warnings", summary?.duplicate || 0],
-      ["Requiring further review", summary?.review || 0],
+      ["Successfully imported", result.imported ?? 0],
+      ["Skipped (duplicate reference)", result.skipped ?? 0],
+      ["Failed", result.failed ?? 0],
+      ["Duplicate warnings", summary?.duplicate ?? 0],
+      ["Requiring further review", summary?.review ?? 0],
     ];
     return (
       <div className="space-y-3">
@@ -189,7 +188,7 @@ export function UploadWizard() {
           Import completed. Review the successfully processed and rejected records in the batch summary.
         </Note>
         <div className="grid gap-2 sm:grid-cols-3">
-          {itemsOf(result, summary).map(([label, value]) => (
+          {cards.map(([label, value]) => (
             <div key={label} className="rounded-lg border border-border bg-card px-3 py-2">
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</p>
               <p className="mt-1 font-heading text-[16px] font-semibold tabular-nums">{value}</p>
@@ -210,17 +209,6 @@ export function UploadWizard() {
         </div>
       </div>
     );
-  };
-
-  function itemsOf(response, counts) {
-    return [
-      ["Import batch", response?.batch?.batch_id || "—"],
-      ["Successfully imported", response?.imported ?? 0],
-      ["Skipped (duplicate reference)", response?.skipped ?? 0],
-      ["Failed", response?.failed ?? 0],
-      ["Duplicate warnings", counts?.duplicate ?? 0],
-      ["Requiring further review", counts?.review ?? 0],
-    ];
   }
 
   return (

@@ -1,38 +1,30 @@
 import { useState } from "react";
 import { ChevronDown, Filter, RotateCcw } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminProvider";
-import { Chip } from "@/components/client/ui";
-import { CATEGORY_LABEL, COHORT_LABEL, GENDER_LABEL, activeFilterChips, num } from "@/lib/admin-model";
-import { cn } from "@/lib/utils";
-
-const selectCls =
-  "h-8 w-full rounded-md border border-input bg-card px-2 text-[11.5px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30";
-
-function Select({ label, value, onChange, options, placeholder }) {
-  return (
-    <label className="block min-w-0">
-      <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</span>
-      <select className={selectCls} value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 export function AdminFilterBar({ children }) {
-  const { dataset, students, filters, update, clear } = useAdmin();
+  const { dataset, filters, update, clear } = useAdmin();
   const [expanded, setExpanded] = useState(false);
-  const options = dataset?.options;
   const active = Object.entries(filters).filter(([key, value]) => value && key !== "search").length;
 
-  const institutionOptions = (dataset?.options.institutions || [])
-    .filter((item) => !filters.block || item.block === filters.block)
-    .map((item) => ({ value: item.name, label: item.name }));
+  const scopedInstitutions = (dataset?.options.institutions || []).filter((item) => {
+    if (filters.district && item.district !== filters.district) return false;
+    if (filters.block && item.block !== filters.block) return false;
+    return true;
+  });
+
+  const districtOptions = (dataset?.options.districts || []).map((value) => ({ value, label: value }));
+  const blockOptions = [
+    ...new Set(
+      (dataset?.options.institutions || [])
+        .filter((item) => !filters.district || item.district === filters.district)
+        .map((item) => item.block)
+        .filter(Boolean),
+    ),
+  ]
+    .sort()
+    .map((value) => ({ value, label: value }));
+  const institutionOptions = scopedInstitutions.map((item) => ({ value: item.name, label: item.name }));
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -41,11 +33,27 @@ export function AdminFilterBar({ children }) {
           <input
             value={filters.search}
             onChange={(event) => update({ search: event.target.value })}
-            placeholder="Search name, reference, institution or block"
+            placeholder="Search name, reference, institution, district or block"
             aria-label="Search student records"
             className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30"
           />
         </div>
+        <label className="block min-w-[160px]">
+          <span className="sr-only">District</span>
+          <select
+            value={filters.district}
+            onChange={(event) => update({ district: event.target.value })}
+            aria-label="District"
+            className="h-8 w-full rounded-md border border-input bg-background px-2 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30"
+          >
+            <option value="">All districts</option>
+            {districtOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
@@ -62,6 +70,7 @@ export function AdminFilterBar({ children }) {
         <button type="button" onClick={clear} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium text-muted-foreground hover:text-primary">
           <RotateCcw className="h-3 w-3" aria-hidden="true" /> Clear filters
         </button>
+        {children}
       </div>
 
       {expanded && (
@@ -69,18 +78,25 @@ export function AdminFilterBar({ children }) {
           <Field label="Student reference" value={filters.ref} onChange={(value) => update({ ref: value })} placeholder="EKH-2026-…" />
           <Field label="Student name" value={filters.name} onChange={(value) => update({ name: value })} placeholder="Name contains" />
           <SelectField
-            label="Institution"
-            value={filters.institution}
-            onChange={(value) => update({ institution: value })}
-            options={institutionOptions}
-            placeholder="All institutions"
+            label="District"
+            value={filters.district}
+            onChange={(value) => update({ district: value })}
+            options={districtOptions}
+            placeholder="All districts"
           />
           <SelectField
             label="Block"
             value={filters.block}
             onChange={(value) => update({ block: value })}
-            options={(dataset?.options.blocks || []).map((value) => ({ value, label: value }))}
+            options={blockOptions}
             placeholder="All blocks"
+          />
+          <SelectField
+            label="Institution"
+            value={filters.institution}
+            onChange={(value) => update({ institution: value })}
+            options={institutionOptions}
+            placeholder="All institutions"
           />
           <SelectField
             label="Institution category"
@@ -111,6 +127,25 @@ export function AdminFilterBar({ children }) {
               { value: "college", label: "College" },
             ]}
             placeholder="All cohorts"
+          />
+          <SelectField
+            label="Gender"
+            value={filters.gender}
+            onChange={(value) => update({ gender: value })}
+            options={[
+              { value: "female", label: "Female" },
+              { value: "male", label: "Male" },
+              { value: "other", label: "Other" },
+              { value: "not_recorded", label: "Not recorded" },
+            ]}
+            placeholder="All genders"
+          />
+          <SelectField
+            label="Age group"
+            value={filters.ageGroup}
+            onChange={(value) => update({ ageGroup: value })}
+            options={(dataset?.options.ageGroups || []).map((value) => ({ value, label: value }))}
+            placeholder="All age groups"
           />
           <SelectField
             label="Registration status"

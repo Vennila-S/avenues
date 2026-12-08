@@ -1,0 +1,304 @@
+\n===== PAGE 1 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+Demo Requirements – AVENUES, MEGHALAYA 
+1. User Roles and Access Management 
+The platform should demonstrate the following six user roles, with clearly defined access 
+permissions and responsibilities. 
+1. Student Role 
+a) Independent self-registration using a simple and user-friendly registration form. 
+b) View registration and veriﬁcation status. 
+c) Access and undertake assigned psychometric assessments. 
+d) View and download individual assessment reports. 
+e) Explore recommended career pathways, career categories, colleges, courses, entrance 
+examinations, scholarships, vocational training and skill development opportunities. 
+f) View assessment history and progress. 
+One-on-One Counselling and Career Coach Interaction 
+The student panel should include a dedicated facility for one-on-one counselling and interaction 
+with assigned counsellors/career coaches. 
+g) View assigned counsellor/career coach details. 
+h) Request or schedule individual counselling sessions. 
+i) View upcoming and previous appointments. 
+j) Participate in online or in-person counselling sessions, depending on the platform's 
+supported functionality. 
+k) View recommendations, guidance and individual career action plans shared by the 
+counsellor. 
+l) View follow-up schedules and track recommended next steps. 
+m) Request further guidance or follow-up sessions where required. 
+n) Access permitted summaries and recommendations from previous counselling sessions. 
+2. M&E Role 
+a) Assist students with registration, including registering students on their behalf where 
+necessary. 
+b) Access and review submitted student registration records. 
+c) Upload student identiﬁcation documents against the respective student records for 
+veriﬁcation. Students should not be required to upload these documents themselves. 
+d) Review submitted details and supporting documents. 
+e) Verify records or return them for correction. 
+f) Track pending, veriﬁed and returned registrations. 
+g) Bulk upload student data through Excel/ CSV templates, where required. 
+h) Identify duplicate records and ﬂag discrepancies. 
+i) View registration and veriﬁcation statistics by institution, district and class. 
+Registration Base and Programme Base 
+The platform must maintain two distinct student counts: 
+j) Registration Base: All successfully submitted student registrations, irrespective of 
+veriﬁcation status. \n\n===== PAGE 2 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+k) Programme Base: Students whose details and eligibility have been veriﬁed by an 
+authorised M&E user. 
+A student should be added to the Programme Base only after the authorised M&E user 
+completes the veriﬁcation process. The respective counts should update automatically. 
+3. Counsellor/ Career Coach Role 
+a) View assigned student proﬁles and assessment results. 
+b) Schedule and manage one-on-one counselling sessions, either online or in person. 
+c) Schedule and manage proﬁle-based group counselling sessions to be conducted in 
+person/on the ground. 
+d) Identify and group students for counselling based on their psychometric assessment 
+results, proﬁle categorisation and common areas requiring career guidance. 
+e) Ensure group formation considers the students' district, block and institution so that 
+students from diﬀerent locations or institutions are not unnecessarily combined solely 
+because they share the same assessment category. 
+f) View the list of students falling under each proﬁle category and identify suitable groups 
+for counselling sessions. 
+g) Select eligible students from the relevant institution or geographical area and schedule 
+group sessions accordingly. 
+h) Maintain group session details, including the participating students, institution, location, 
+date, time, assigned counsellor and session status. 
+i) Record group counselling interactions, key discussion points, recommendations and 
+follow-up requirements. 
+j) Record individual student participation and relevant outcomes against each student's 
+proﬁle. 
+k) Record individual counselling interactions, including date, mode, notes, observations and 
+recommendations. 
+l) Maintain a chronological counselling history linked to each student's proﬁle. 
+m) Develop and update individual career action plans. 
+n) Record recommended courses, institutions, vocational options and career pathways. 
+o) Schedule follow-ups and record their outcomes. 
+p) Track students requiring further guidance. 
+q) Generate individual student counselling history reports and group counselling session 
+reports. 
+ 
+Counselling records should remain linked to the student's proﬁle even if the student is reassigned 
+to another counsellor. Access to conﬁdential counselling notes should be restricted to the 
+assigned counsellor and authorised administrators. 
+4. Admin Role 
+The Admin role should support day-to-day platform operations, particularly student data 
+management, quality checks and programme administration. Admins should have suﬀicient 
+permissions to carry out their assigned responsibilities but should not have unrestricted control 
+over the platform. 
+a) Access and review student records. 
+b) Correct inaccurate entries, spelling errors and other data discrepancies. 
+c) Update student information and maintain data quality. 
+d) Assist with bulk data uploads and compilation. 
+e) Review registration and veriﬁcation progress. \n\n===== PAGE 3 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+f) Manage assigned operational activities and records. 
+g) Access relevant student, assessment and counselling information according to assigned 
+permissions. 
+h) Generate and download permitted reports. 
+i) Manage assigned counsellor and student records, where authorised. 
+5. Super Admin Role 
+The Super Admin should have the highest level of administrative access and control over the 
+platform. 
+The Super Admin role must include all permissions and capabilities available to the 
+regular Admin role, along with additional privileges for overall platform administration, 
+conﬁguration and oversight. 
+ 
+In addition to performing all Admin-level activities, the Super Admin should be able to: 
+a) Create, activate, deactivate and manage all user accounts, including Admin accounts. 
+b) Assign, modify and revoke user roles and permissions. 
+c) Deﬁne access levels and control what each role can view, edit, upload, approve or 
+download. 
+d) Manage institution, district, class and other master data. 
+e) Conﬁgure programme settings, registration parameters and access restrictions. 
+f) Oversee and manage all student records and programme data across the platform. 
+g) Manage assessment modules, assignments and availability, subject to the platform's 
+assessment controls. 
+h) Create and manage counsellor accounts and student-counsellor assignments. 
+i) Exercise control over sensitive data changes and administrative actions. 
+j) View complete audit trails showing who made changes, what was changed and when. 
+k) Monitor overall platform activity, data quality and user access. 
+l) Manage platform-wide reporting, exports, notiﬁcations and conﬁgurations. 
+ 
+Role hierarchy: Super Admin includes all Admin permissions, with additional administrative 
+privileges. An Admin cannot access or perform functions exclusively reserved for the Super 
+Admin. 
+ 
+The demo should clearly demonstrate this hierarchy by showing that a Super Admin can perform 
+all Admin-level activities, while a regular Admin is restricted from accessing Super Admin-only 
+functions. 
+6. Client Role 
+a) Individual client login credentials created by the Super Admin or an authorised 
+administrator. 
+b) Secure access to live, interactive programme dashboards. 
+c) View overall programme status and progress. 
+d) View Registration Base and Programme Base counts separately. 
+e) Monitor assessment completion and pending assessments. 
+f) View institution-, district- and class-wise participation. 
+g) Monitor counselling activities and student engagement through aggregated information. 
+h) View programme impact indicators and outcome summaries. 
+i) Apply ﬁlters and drill down into permitted information. 
+j) Download reports according to assigned access permissions. \n\n===== PAGE 4 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+Client access should be read-only by default, with visibility controlled according to the client's 
+authorised role and area of responsibility. Conﬁdential counselling notes and restricted personal 
+information should not be accessible unless speciﬁcally authorised. 
+2. Reporting and Downloadable Outputs 
+The platform should provide more than dashboard visualisations. Every major report or 
+infographic-style impact report should be supported by the underlying data records used to 
+generate it. 
+A. Individual Student Assessment Report 
+The demo should include a complete sample student report showing how the assessment results 
+are presented to an individual student. 
+ 
+This should demonstrate: 
+a) Student proﬁle and assessment details. 
+b) Assessment results and scores. 
+c) Visual representations of assessment ﬁndings. 
+d) Interpretation of results. 
+e) Identiﬁed strengths, interests and preferences. 
+f) Recommended career categories and pathways. 
+g) Suggested courses, institutions and further learning opportunities. 
+h) Relevant vocational and skill development opportunities, where applicable. 
+i) Recommendations and next steps. 
+ 
+The report should be professionally designed, easy to understand and downloadable in PDF 
+format. 
+B. Overall Programme Impact Report 
+The demo should also include a sample overall project impact report, presented in an 
+infographic-style format. 
+ 
+This should demonstrate how programme data can be converted into a consolidated visual 
+report using charts, graphs, statistics and key indicators. 
+ 
+Possible areas to demonstrate include: 
+a) Total student registrations. 
+b) Veriﬁed Programme Base. 
+c) Student participation by district, block, institution, class, gender, age/ age-groups. 
+d) Assessment completion rates. 
+e) Assessment ﬁndings and career interest trends. 
+f) Counselling sessions and student engagement. 
+g) Career pathways and opportunities explored. 
+h) Programme progress and measurable outcomes. 
+Underlying Data and Annexures 
+Every chart, graph, percentage and visual summary in the impact report must be supported by 
+downloadable underlying data records. These data annexures should be available in Excel or 
+CSV format so that the ﬁgures presented in the report can be independently reviewed, veriﬁed \n\n===== PAGE 5 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+and substantiated. The platform should ideally allow the user to download the impact report 
+along with its corresponding data annexures. 
+C. Other Downloadable Reports 
+The platform should also demonstrate the ability to generate and download: 
+a) Student registration and veriﬁcation reports. 
+b) Institution-, district- and class-wise reports. 
+c) Assessment completion and pending reports. 
+d) Assessment analysis and career category reports. 
+e) Counsellor interaction and individual counselling history reports. 
+f) Counsellor activity and student follow-up reports. 
+g) Student progress and outcome reports. 
+h) Consolidated programme reports. 
+i) Proﬁle based categorization for demographics (District, Location, Institution, Institution 
+category, gender, class, age group) and based on psychometric-aptitude assessment for 
+grouping of students. 
+ 
+Reports should support relevant ﬁlters and be downloadable in suitable formats, including PDF, 
+Excel and CSV. 
+3. Demo Presentation Requirements 
+The demonstration should cover the complete student journey and show how the diﬀerent user 
+roles interact with the same student record. 
+ 
+The demo should include: 
+a) A student independently registering on the platform. 
+b) An M&E user uploading the student's identiﬁcation document, reviewing the record and 
+completing veriﬁcation. 
+c) A clear demonstration of the diﬀerence between Registration Base and Programme Base, 
+with counts updating after veriﬁcation. 
+d) The student undertaking an assessment and accessing the resulting report. 
+e) The student exploring career and education recommendations. 
+f) Demonstration of how students are categorised into diﬀerent proﬁles based on their 
+psychometric assessment results, with the resulting proﬁle categories reﬂected in the 
+programme dashboard and reports. 
+g) An Admin or authorised user accessing proﬁle-based categorisation data and ﬁltering 
+students by district, block, institution, gender, class and age group. 
+h) The student requesting a one-on-one counselling session. 
+i) The counsellor accessing the student's assessment results, conducting or recording the 
+interaction, adding recommendations and creating a career action plan. 
+j) The student accessing the counselling recommendations, action plan and follow-up 
+information. 
+k) Demonstration of how proﬁle-based group counselling sessions are planned and 
+scheduled: 
+l) Identify students falling under a particular psychometric proﬁle or category. 
+o Filter and shortlist students based on their district, block and institution, in addition 
+to their assessment proﬁles. \n\n===== PAGE 6 =====\nHeadquarters 
+H. No. C/B 001 
+Central Nongrim Hills 
+Shillong - 793003, Meghalaya (India) 
+ 
+ 
+ 
+Championing potential. Challenging beliefs. Nurturing minds. 
++91 88370 90798   www.groupavenues.com connect@groupavenues.com  
+o Form suitable groups, preferably comprising students from the same institution or a 
+common geographical area, wherever practical. 
+o Schedule an on-ground group counselling session, specifying the participating 
+students, institution, venue/ location, date, time and assigned counsellor. 
+o Demonstrate how the counsellor accesses the group list and records attendance, 
+session details, key discussion points, recommendations and outcomes. 
+o Ensure that group counselling records and individual student participation are 
+reﬂected in the respective student proﬁles and counselling history. 
+m) An Admin performing data quality checks and correcting an inaccurate student entry. 
+n) A Super Admin performing the same Admin-level activities and demonstrating additional 
+administrative controls that are unavailable to regular Admins. 
+o) A Client accessing the live programme dashboard and viewing permitted programme 
+information, including proﬁle-based categorisation and group counselling progress. 
+p) Generation and download of an individual student assessment report. 
+q) Generation and download of an overall programme impact report, along with the 
+underlying data annexures supporting its visualisations. 
+ 
+The demonstration should use sample records and realistic data so that the complete workﬂow 
+can be understood. 
+4. Presentation Format and Branding Guidelines 
+For the PowerPoint presentation accompanying the demonstration, please prepare the slides 
+using the following speciﬁcations: 
+a) Slide size: A4 Landscape. 
+b) Heading font: Bebas Regular. 
+c) Body font: Garamond Regular. 
+d) Branding: The presentation should be prepared in a clean, professional format. 
+AVENUES will incorporate the slides into its main presentation deck. 
+ 
+The presentation slides should be shared in an editable PowerPoint format so that AVENUES 
+can incorporate them into its main presentation deck. 
+ 

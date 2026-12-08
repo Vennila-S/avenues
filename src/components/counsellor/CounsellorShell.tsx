@@ -4,15 +4,22 @@ import { useMemo, useState } from "react";
 import { Link, useRouterState } from "@/lib/router";
 import {
   Bell,
+  BookMarked,
   BookOpen,
+  Building2,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
   CloudOff,
   Compass,
+  FileCheck,
+  Globe,
+  GraduationCap,
   LayoutDashboard,
+  Library,
   LogOut,
+  Map,
   Menu,
   RefreshCw,
   ShieldAlert,
@@ -39,6 +46,18 @@ const NAV = [
       { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList },
       { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass },
       { label: "Follow-ups & mentorship", to: "/counsellor/followups", icon: CalendarDays },
+      { label: "Edit report", to: "/counsellor/edit-report", icon: Map },
+    ],
+  },
+  {
+    label: "Libraries",
+    items: [
+      { label: "Exam Corner", to: "/counsellor/exam-corner", icon: FileCheck },
+      { label: "Scholarships", to: "/counsellor/scholarships", icon: GraduationCap },
+      { label: "Career Library", to: "/counsellor/career-library", icon: Library },
+      { label: "College Library", to: "/counsellor/college-library", icon: Building2 },
+      { label: "Overseas College Library", to: "/counsellor/overseas-library", icon: Globe },
+      { label: "Resources", to: "/counsellor/resources", icon: BookMarked },
     ],
   },
   { label: "Programme", items: [{ label: "Reports & monitoring", to: "/counsellor/reports", icon: BookOpen }] },
@@ -159,7 +178,7 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
       <div className="mt-4 rounded-lg border border-border bg-secondary/40 px-3 py-2.5">
         <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">EKH-IYEP</p>
         <p className="mt-0.5 text-[11px] font-medium leading-snug">Integrated Youth Empowerment Programme</p>
-        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">East Khasi Hills District</p>
+        <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">Overall counsellor · multi-district</p>
       </div>
 
       <nav className="mt-5 flex-1 space-y-5 overflow-y-auto">

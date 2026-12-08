@@ -70,14 +70,14 @@ export const REGISTRATION_STATUSES = [
 export const RIASEC_ORDER = ["Realistic", "Investigative", "Artistic", "Social", "Enterprising", "Conventional"];
 
 export const ABILITY_ORDER = [
-  { key: "verbal", label: "Verbal ability" },
   { key: "numerical", label: "Numerical ability" },
+  { key: "verbal", label: "Verbal ability" },
   { key: "spatial", label: "Spatial ability" },
-  { key: "closure", label: "Closure ability" },
   { key: "clerical", label: "Clerical ability" },
+  { key: "closure", label: "Closure ability" },
+  { key: "psychomotor", label: "Psychomotor ability" },
   { key: "reasoning", label: "Reasoning ability" },
   { key: "mechanical", label: "Mechanical ability" },
-  { key: "psychomotor", label: "Psychomotor / precision" },
 ];
 
 export const PERIOD_MODES = [
@@ -265,6 +265,15 @@ export function activeFilters(filters, range) {
 export function filtersSummary(filters, range) {
   const chips = activeFilters(filters, range);
   return chips.length ? chips.map((chip) => chip.label).join(" · ") : "All programme records";
+}
+
+/** Safe title-case for free-text enum keys that may be missing on older rows. */
+export function sentenceCase(value, fallback = "Not recorded") {
+  const text = String(value ?? "").trim();
+  if (!text) return fallback;
+  if (text === "career_cell") return "Career cell";
+  if (text === "not_recorded") return "Not recorded";
+  return text.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 /* ------------------------------------------------------------ aggregation */
@@ -541,18 +550,34 @@ export function buildModel(dataset, filters) {
   const aptitudeBuckets = (() => {
     const map = new Map();
     completedAssessments.forEach((assessment) => {
-      const key = assessment.aptitude_top;
+      const key = String(assessment.aptitude_top || "")
+        .trim()
+        .toLowerCase();
       if (key) map.set(key, (map.get(key) || 0) + 1);
     });
     const total = sum([...map.values()], (value) => value);
-    return [...map.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, value]) => ({ key, label: key, value, percent: pct(value, total), display: suppress(value) }));
+    return ABILITY_ORDER.map((ability) => {
+      const value = map.get(ability.key) || 0;
+      return {
+        key: ability.key,
+        label: ability.label,
+        value,
+        percent: pct(value, total),
+        display: suppress(value),
+      };
+    })
+      .filter((row) => row.value > 0)
+      .sort((a, b) => b.value - a.value);
   })();
 
   const abilityAverages = ABILITY_ORDER.map((ability) => {
     const scores = completedAssessments
-      .map((assessment) => parseAbilities(assessment.aptitude_scores)[ability.key])
+      .map((assessment) => {
+        const fromPack = parseAbilities(assessment.aptitude_scores)[ability.key];
+        if (typeof fromPack === "number") return fromPack;
+        const direct = Number(assessment[ability.key]);
+        return Number.isFinite(direct) ? direct : null;
+      })
       .filter((value) => typeof value === "number");
     return {
       key: ability.key,
@@ -1000,23 +1025,17 @@ export function buildModel(dataset, filters) {
     referralsReceived: referralTickets.length,
     referralsCompleted: referralTickets.filter((ticket) => ticket.status === "resolved").length,
     referralsPending: referralTickets.filter((ticket) => ticket.status !== "resolved").length,
-    bySource: buckets(ticketRows, (ticket) => ticket.source, ["student", "institution", "career_cell", "other"], (key) =>
-      key === "career_cell" ? "Career cell" : key.charAt(0).toUpperCase() + key.slice(1),
-    ),
-    byStatus: buckets(ticketRows, (ticket) => ticket.status, null, (key) =>
-      key.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    ),
-    byPriority: buckets(ticketRows, (ticket) => ticket.priority, ["routine", "elevated", "high"], (key) =>
-      key.charAt(0).toUpperCase() + key.slice(1),
-    ),
-    byInstitution: buckets(ticketRows, (ticket) => ticket.institution, null, (key) => key),
+    bySource: buckets(ticketRows, (ticket) => ticket.source, ["student", "institution", "career_cell", "other"], sentenceCase),
+    byStatus: buckets(ticketRows, (ticket) => ticket.status, null, sentenceCase),
+    byPriority: buckets(ticketRows, (ticket) => ticket.priority, ["routine", "elevated", "high"], sentenceCase),
+    byInstitution: buckets(ticketRows, (ticket) => ticket.institution, null, (key) => key || "Not recorded"),
     rows: ticketRows
       .slice()
       .sort((a, b) => (a.received_date < b.received_date ? 1 : -1))
       .map((ticket) => ({
         ...ticket,
-        statusLabel: ticket.status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        sourceLabel: ticket.source === "career_cell" ? "Career cell" : ticket.source.charAt(0).toUpperCase() + ticket.source.slice(1),
+        statusLabel: sentenceCase(ticket.status),
+        sourceLabel: sentenceCase(ticket.source),
         referralLabel: ticket.counselling_referral ? "Counselling" : ticket.career_cell_referral ? "Career cell" : "—",
       })),
   };
@@ -1145,7 +1164,7 @@ export function buildModel(dataset, filters) {
         ...event,
         cohortLabel: event.cohort === "mixed" ? "Mixed cohorts" : COHORT_LABEL[event.cohort] || event.cohort,
         attendanceRate: pct(event.participants_attended, event.participants_planned),
-        statusLabel: event.status.charAt(0).toUpperCase() + event.status.slice(1),
+        statusLabel: sentenceCase(event.status),
       })),
   };
 
@@ -1318,6 +1337,7 @@ export function buildModel(dataset, filters) {
       ],
     },
     kpis,
+    progress,
     registration: {
       base: students.length,
       verified: verified.length,
@@ -1353,11 +1373,17 @@ export function buildModel(dataset, filters) {
       byDistrict: buckets(assessments, (item) => item.district, null, (key) => key),
       byCohort: buckets(assessments, (item) => item.cohort, COHORT_ORDER, (key) => COHORT_LABEL[key] || key),
       byGender: buckets(assessments, (item) => item.gender, GENDER_ORDER, (key) => GENDER_LABEL[key] || key),
-      byType: buckets(assessments, (item) => item.type, ["interest", "aptitude", "personality", "learning"], (key) =>
-        key.charAt(0).toUpperCase() + key.slice(1),
+      byType: buckets(
+        assessments,
+        (item) => item.type,
+        ["interest", "aptitude", "personality", "learning"],
+        sentenceCase,
       ),
-      byBand: buckets(completedAssessments, (item) => item.band || "not_recorded", ["advanced", "proficient", "emerging"], (key) =>
-        key === "not_recorded" ? "Not recorded" : key.charAt(0).toUpperCase() + key.slice(1),
+      byBand: buckets(
+        completedAssessments,
+        (item) => item.band || "not_recorded",
+        ["advanced", "proficient", "emerging"],
+        sentenceCase,
       ),
       byMonth: assessmentByMonth,
       interest,
@@ -1439,7 +1465,7 @@ export function buildModel(dataset, filters) {
         .map((group) => ({
           ...group,
           cohortLabel: COHORT_LABEL[group.cohort] || group.cohort,
-          statusLabel: group.status.charAt(0).toUpperCase() + group.status.slice(1),
+          statusLabel: sentenceCase(group.status),
           attendanceSummary: `${group.present_count}/${group.member_count}`,
           attendancePercent: pct(group.present_count, group.member_count),
         })),
