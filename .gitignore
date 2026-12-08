@@ -20,6 +20,7 @@ _legacy-base44
 
 # debug / ide
 npm-debug.log*
+.next-dev.*.log
 yarn-debug.log*
 yarn-error.log*
 .DS_Store

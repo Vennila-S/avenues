@@ -1,4 +1,4 @@
-import { getMockStore } from "@/lib/mockData";
+import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { readDemoSession } from "@/lib/demoAuth";
 
 function adminWorkspaceFromMock() {
@@ -64,9 +64,13 @@ export async function saveStudentCorrection({ studentId, reason, changes } = {})
   const changed = Object.entries(changes || {}).map(([field, next]) => {
     const previous = student[field];
     student[field] = next;
-    if (field === "name") {
-      const raw = store.Student.find((row) => row.id === studentId);
-      if (raw) raw.full_name = next;
+    const raw = store.Student.find((row) => row.id === studentId);
+    if (raw) {
+      if (field === "name") raw.full_name = next;
+      else if (field === "institution") raw.school = next;
+      else if (field === "dob") raw.date_of_birth = next;
+      else if (field === "category") raw.institution_category = next;
+      else raw[field] = next;
     }
     return { field, previous, next };
   });
@@ -97,6 +101,19 @@ export async function saveStudentCorrection({ studentId, reason, changes } = {})
     last_correction: new Date().toISOString().slice(0, 10),
   };
 
+  if (store._superAdmin?.auditTrail) {
+    store._superAdmin.auditTrail.unshift({
+      id: `aud-${Date.now()}`,
+      actor: readDemoSession()?.full_name || "Programme Administrator",
+      role: readDemoSession()?.workspace === "super_admin" ? "Super Admin" : "Admin",
+      action: "Corrected student record",
+      target: `${student.ref} (${student.name})`,
+      detail: `${changed.map((c) => `${c.field}: ${c.previous} → ${c.next}`).join(", ")}${reason ? ` · ${reason}` : ""}`,
+      timestamp: new Date().toISOString(),
+    });
+  }
+  persistMockStore(store);
+
   return { group: store._corrections[0].group, changes: changed, reverification: true, student_ref: student.ref };
 }
 
@@ -121,6 +138,7 @@ export async function createUploadBatch(data = {}) {
     error_summary: JSON.stringify(data.errors || []),
   };
   store._batches.unshift(batch);
+  persistMockStore(store);
   return { batch, imported: batch.imported, skipped: batch.skipped, failed: batch.failed };
 }
 
@@ -131,6 +149,7 @@ export async function updateAdminTask({ id, status, completionNote } = {}) {
   task.status = status || task.status;
   if (completionNote) task.completion_note = completionNote;
   if (status === "completed") task.completed_on = new Date().toISOString().slice(0, 10);
+  persistMockStore(store);
   return task;
 }
 
@@ -150,6 +169,7 @@ export async function logAdminReport(data = {}) {
     at: new Date().toISOString(),
   };
   store._adminReports.unshift(row);
+  persistMockStore(store);
   return row;
 }
 

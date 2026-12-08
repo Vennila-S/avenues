@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@/lib/router";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
@@ -12,14 +12,22 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { safeReturnTo, returnToSearch } from "@/lib/authReturnTo";
 import { WORKSPACE_BY_KEY, setStoredWorkspace } from "@/lib/workspaces";
-import { buildDemoUser, prepareDemoDataForUser, writeDemoSession } from "@/lib/demoAuth";
+import { STUDENT_DEMO_SCENARIOS, buildDemoUser, prepareDemoDataForUser, writeDemoSession } from "@/lib/demoAuth";
+import { getMockStore } from "@/lib/mockData";
 
 /**
  * Demo role-based sign-in: any username/password opens the workspace
- * matching the selected role (Student, M&E, Counsellor, Admin, …).
+ * matching the selected role (Student, M&E, Counsellor, Admin, …),
+ * while respecting active/deactivated status for provisioned accounts.
  */
 export function LoginPage() {
-  const returnTo = safeReturnTo();
+  const [returnTo, setReturnTo] = useState("/");
+  const [accounts, setAccounts] = useState([]);
+  useEffect(() => {
+    setReturnTo(safeReturnTo());
+    const store = getMockStore();
+    setAccounts(store._superAdmin?.accounts || []);
+  }, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,8 +48,26 @@ export function LoginPage() {
         return;
       }
 
-      // Credentials are accepted but not verified — the selected role decides the view.
-      const user = buildDemoUser({ role, email, password });
+      const trimmedEmail = email.trim().toLowerCase();
+      const matchedAccount = accounts.find(
+        (acc) => String(acc.email || "").toLowerCase() === trimmedEmail && acc.workspace === role,
+      ) || accounts.find((acc) => String(acc.email || "").toLowerCase() === trimmedEmail);
+
+      if (matchedAccount && matchedAccount.active === false) {
+        setError(
+          `Account "${matchedAccount.full_name}" (${matchedAccount.email}) is deactivated by the Super Admin. Reactivate it in Super Admin -> User Accounts to sign in.`,
+        );
+        setBusy(false);
+        return;
+      }
+
+      // Credentials are accepted for demo access; provisioned accounts supply exact name & active status.
+      const user = buildDemoUser({
+        role,
+        email,
+        fullName: matchedAccount?.full_name,
+        password,
+      });
       prepareDemoDataForUser(user);
       setStoredWorkspace(role);
       writeDemoSession(user);
@@ -103,6 +129,89 @@ export function LoginPage() {
               </p>
             </div>
 
+            {role !== "student" && accounts.some((acc) => acc.workspace === role) && (
+              <div className="space-y-2 rounded-xl border border-border bg-secondary/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">Provisioned {WORKSPACE_BY_KEY[role]?.label} accounts</Label>
+                  <span className="text-[10px] text-muted-foreground">Synced with Super Admin</span>
+                </div>
+                <div className="grid gap-1.5">
+                  {accounts
+                    .filter((acc) => acc.workspace === role)
+                    .map((acc) => {
+                      const selected = email.trim().toLowerCase() === String(acc.email || "").toLowerCase();
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => {
+                            setEmail(acc.email);
+                            setPassword("demo1234");
+                            setError("");
+                          }}
+                          className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                            selected
+                              ? "border-primary bg-primary/10"
+                              : "border-border bg-card hover:border-primary/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                            <span className="font-semibold">{acc.full_name}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                acc.active ? "bg-emerald-500/15 text-emerald-700" : "bg-destructive/15 text-destructive"
+                              }`}
+                            >
+                              {acc.active ? "Active" : "Deactivated"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 font-mono text-[10px] text-primary">{acc.email}</p>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {role === "student" && (
+              <div className="space-y-2 rounded-xl border border-border bg-secondary/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">Student demo situations (1-click fill)</Label>
+                  <span className="text-[10px] text-muted-foreground">Any password</span>
+                </div>
+                <div className="grid gap-1.5">
+                  {STUDENT_DEMO_SCENARIOS.map((sc) => {
+                    const selected = email.trim().toLowerCase() === sc.email.toLowerCase();
+                    return (
+                      <button
+                        key={sc.key}
+                        type="button"
+                        onClick={() => {
+                          setEmail(sc.email);
+                          setPassword("demo1234");
+                          setError("");
+                        }}
+                        className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                          selected
+                            ? "border-primary bg-primary/10"
+                            : "border-border bg-card hover:border-primary/40"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                          <span className="font-semibold">{sc.name} ({sc.ref})</span>
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground">
+                            {sc.badge}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[10.5px] text-muted-foreground">{sc.summary}</p>
+                        <p className="mt-0.5 font-mono text-[10px] text-primary">{sc.email}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="login-email">Username (email)</Label>
               <Input
@@ -162,6 +271,15 @@ export function LoginPage() {
                 </>
               )}
             </Button>
+
+            <div className="rounded-xl border border-border bg-card p-3.5 text-center">
+              <p className="text-xs text-muted-foreground">
+                Demonstrating independent student onboarding?{" "}
+                <Link to="/student-register" className="font-semibold text-primary hover:underline">
+                  Student self-registration →
+                </Link>
+              </p>
+            </div>
           </form>
         </div>
 

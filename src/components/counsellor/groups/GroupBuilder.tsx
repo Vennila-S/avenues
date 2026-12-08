@@ -40,21 +40,32 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const index = useMemo(() => buildAssessmentIndex(assessments), [assessments]);
 
   const cohortStudents = useMemo(() => caseload.filter((student) => student.cohort === cohort), [caseload, cohort]);
+  // Only M&E-verified students who have completed an assessment are eligible
+  // for profile-based group counselling.
+  const eligibleCohortStudents = useMemo(
+    () =>
+      cohortStudents.filter(
+        (student) => student.registration_status === "verified" && profileFor(student, index).assessed,
+      ),
+    [cohortStudents, index],
+  );
+  const excludedCount = cohortStudents.length - eligibleCohortStudents.length;
+
   const blocks = useMemo(
-    () => [...new Set(cohortStudents.map((student) => student.block).filter(Boolean))].sort(),
-    [cohortStudents],
+    () => [...new Set(eligibleCohortStudents.map((student) => student.block).filter(Boolean))].sort(),
+    [eligibleCohortStudents],
   );
   const institutions = useMemo(
     () =>
-      [...new Set(cohortStudents.filter((student) => !block || student.block === block).map((student) => student.school).filter(Boolean))].sort(),
-    [cohortStudents, block],
+      [...new Set(eligibleCohortStudents.filter((student) => !block || student.block === block).map((student) => student.school).filter(Boolean))].sort(),
+    [eligibleCohortStudents, block],
   );
 
   // Filter options describe the cohort/block in scope; matching is limited to the
   // single institution the group is being formed at.
   const scope = useMemo(
-    () => cohortStudents.filter((student) => !block || student.block === block),
-    [cohortStudents, block],
+    () => eligibleCohortStudents.filter((student) => !block || student.block === block),
+    [eligibleCohortStudents, block],
   );
   // The list covers the whole cohort and block in scope, so a filter always shows
   // the students it matches. The institution narrows it once the group is under way.
@@ -120,8 +131,15 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     if (incomplete.length) {
       list.push({
         key: "assessment",
-        tone: "caution",
-        text: `${incomplete.length} selected student(s) have no completed assessment on record. Grouping stays exploratory.`,
+        tone: "critical",
+        text: `${incomplete.length} selected student(s) have not completed M&E verification and psychometric assessment.`,
+      });
+    }
+    if (excludedCount > 0) {
+      list.push({
+        key: "excluded",
+        tone: "info",
+        text: `${excludedCount} student(s) in this cohort are excluded until M&E verification and psychometric assessment are completed.`,
       });
     }
     const mixed = selectedStudents.filter((student) => student.profile_mixed);

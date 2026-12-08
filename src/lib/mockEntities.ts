@@ -1,4 +1,4 @@
-import { getMockStore } from "@/lib/mockData";
+import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { hasDemoSession } from "@/lib/demoAuth";
 
 function sortItems(items, sort) {
@@ -66,6 +66,7 @@ function createEntityApi(name) {
         ...payload,
       };
       rows.unshift(record);
+      persistMockStore(store);
       return record;
     },
 
@@ -75,6 +76,7 @@ function createEntityApi(name) {
       const index = rows.findIndex((row) => row.id === id);
       if (index < 0) throw Object.assign(new Error(`${name} not found`), { status: 404 });
       rows[index] = { ...rows[index], ...patch, updated_date: new Date().toISOString() };
+      persistMockStore(store);
       return rows[index];
     },
 
