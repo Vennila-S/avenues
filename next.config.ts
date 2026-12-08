@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   typescript: {
-    // Views are TSX over untyped JS providers; tighten types gradually.
+    // Gradual typing across recently converted TSX modules.
     ignoreBuildErrors: true,
   },
 };

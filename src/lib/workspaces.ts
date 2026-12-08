@@ -9,9 +9,19 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
+import type { WorkspaceKey } from "@/types/avenues";
 
-export const WORKSPACES = [
+export type WorkspaceDef = {
+  key: WorkspaceKey;
+  label: string;
+  path: string;
+  icon: LucideIcon;
+  blurb: string;
+};
+
+export const WORKSPACES: WorkspaceDef[] = [
   { key: "student", label: "Student", path: "/student", icon: GraduationCap, blurb: "Your pathway" },
   { key: "me", label: "M&E", path: "/me", icon: ClipboardCheck, blurb: "Programme insight" },
   { key: "counsellor", label: "Counsellor", path: "/counsellor", icon: HeartHandshake, blurb: "Caseload & sessions" },
@@ -20,7 +30,7 @@ export const WORKSPACES = [
   { key: "client", label: "Client", path: "/client", icon: Building2, blurb: "Programme monitoring" },
 ];
 
-export const WORKSPACE_BY_KEY = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
+export const WORKSPACE_BY_KEY: Record<string, WorkspaceDef> = Object.fromEntries(WORKSPACES.map((w) => [w.key, w]));
 
 // The role chosen on the sign-in screen, remembered on this device so the
 // session opens that workspace even before the account's profile write lands.

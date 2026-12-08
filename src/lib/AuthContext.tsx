@@ -1,35 +1,42 @@
 ﻿"use client";
 
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { base44 } from "@/api/base44Client";
 import { currentUrl } from "@/lib/authReturnTo";
 import { clearDemoSession, prepareDemoDataForUser, readDemoSession } from "@/lib/demoAuth";
+import type { AuthSession, DemoUser } from "@/types/avenues";
 
-/**
- * The visitor, resolved once per page load and cached in QueryClient.
- * Demo sessions (role picked on /login) take priority so local RBAC works
- * without a Base44 token.
- */
+type AuthError = { type: string; message: string } | null;
+
+type AuthContextValue = {
+  user: DemoUser | Record<string, unknown> | null;
+  isAuthenticated: boolean;
+  isLoadingAuth: boolean;
+  authError: AuthError;
+  refresh: () => Promise<AuthSession>;
+  logout: () => void;
+  navigateToLogin: () => void;
+};
+
 export const authQuery = queryOptions({
   queryKey: ["auth", "me"],
-  queryFn: async () => {
+  queryFn: async (): Promise<AuthSession> => {
     const demoUser = readDemoSession();
     if (demoUser) {
-      // Rebuild mock store for this session email after a full page reload.
       prepareDemoDataForUser(demoUser);
       return { user: demoUser, error: null };
     }
 
-    // No token means no Base44 session; /me could only answer 401.
     if (!base44.auth.hasToken()) return { user: null, error: null };
     try {
       return { user: await base44.auth.me(), error: null };
-    } catch (err) {
-      if (err?.data?.extra_data?.reason === "user_not_registered") {
+    } catch (err: unknown) {
+      const error = err as { data?: { extra_data?: { reason?: string } }; status?: number; message?: string };
+      if (error?.data?.extra_data?.reason === "user_not_registered") {
         return { user: null, error: { type: "user_not_registered", message: "Not registered" } };
       }
-      if (err?.status === 401 || err?.status === 403) return { user: null, error: null };
+      if (error?.status === 401 || error?.status === 403) return { user: null, error: null };
       throw err;
     }
   },
@@ -37,13 +44,13 @@ export const authQuery = queryOptions({
   retry: false,
 });
 
-const AuthContext = createContext(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { data, error, isPending } = useQuery(authQuery);
 
-  const value = useMemo(
+  const value = useMemo<AuthContextValue>(
     () => ({
       user: data?.user ?? null,
       isAuthenticated: !!data?.user,
@@ -53,14 +60,14 @@ export function AuthProvider({ children }) {
       logout: () => {
         clearDemoSession();
         queryClient.setQueryData(authQuery.queryKey, { user: null, error: null });
-        if (base44.auth.hasToken?.()) {
+        if (base44.auth.hasToken()) {
           base44.auth.logout(window.location.origin);
           return;
         }
         window.location.href = "/login";
       },
       navigateToLogin: () => {
-        if (typeof base44.auth.redirectToLogin === "function" && base44.auth.hasToken?.()) {
+        if (typeof base44.auth.redirectToLogin === "function" && base44.auth.hasToken()) {
           base44.auth.redirectToLogin(currentUrl());
           return;
         }

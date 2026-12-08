@@ -12,6 +12,7 @@ dist
 .wrangler
 .tanstack
 .output
+_legacy-base44
 
 # env
 .env

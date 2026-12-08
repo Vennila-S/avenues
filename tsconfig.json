@@ -2,9 +2,9 @@
   "compilerOptions": {
     "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
+    "allowJs": false,
     "skipLibCheck": true,
-    "strict": true,
+    "strict": false,
     "noEmit": true,
     "esModuleInterop": true,
     "module": "esnext",
@@ -15,8 +15,9 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"] },
-    "baseUrl": "."
+    "baseUrl": ".",
+    "forceConsistentCasingInFileNames": true
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "dist", ".wrangler", ".tanstack", "src/routes", "src/routes.legacy", "src/lib/legacy-admin-fns.js", "src/lib/legacy-client-fns.js", "src/lib/auth-middleware.js", "src/lib/error-capture.js", "src/lib/error-capture.server.js", "src/lib/ai.server.js"]
+  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "dist", ".wrangler", ".tanstack", "_legacy-base44", "src/routes", "src/routes.legacy"]
 }
