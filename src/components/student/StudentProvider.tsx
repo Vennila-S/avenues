@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { getMockStore, DEMO_COUNSELLOR_NAME, DEMO_COUNSELLOR } from "@/lib/mockData";
+import { getMockStore, DEMO_COUNSELLOR_NAME } from "@/lib/mockData";
+import { workspaceOf } from "@/lib/workspaces";
 import {
   markAllStudentNotificationsRead,
   markStudentNotificationRead,
@@ -12,8 +13,10 @@ import {
 } from "@/lib/demoStoreOps";
 
 type StudentContextValue = {
+  allowed: boolean;
   student: any | null;
   assessments: any[];
+  retakeRequests: any[];
   sessions: any[];
   requests: any[];
   guidance: any[];
@@ -23,9 +26,10 @@ type StudentContextValue = {
   notifications: any[];
   careerHistory: any[];
   correctionHistory: any[];
+  masterData: any;
   programmeSettings: Record<string, any>;
   assessmentModules: any[];
-  assignedCounsellor: { name: string; email: string; cell: string; mode: string };
+  assignedCounsellor: { name: string; email: string; cell: string; mode: string } | null;
   search: string;
   setSearch: (val: string) => void;
   refresh: () => void;
@@ -96,19 +100,47 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       (r: any) => r.student_ref === studentRef || String(r.student_email || "").toLowerCase() === studentEmail,
     );
 
-    // Strip confidential counsellor-only fields and merge any Counsellor-completed CounsellingRequest reviews into sessions
+    // Strip confidential counsellor-only fields and merge Counsellor-updated CounsellingRequest statuses/schedules into sessions
     const sanitizedSessions = rawSessions.map((s: any) => {
       const { confidential_note: _c1, confidential_notes: _c2, ...safe } = s;
+      const linkedReq = requests.find(
+        (r: any) =>
+          (safe.request_ref && r.request_ref === safe.request_ref) ||
+          (safe.focus && r.presenting_concern === safe.focus),
+      );
+      const reqStatus = linkedReq?.status;
+      const mergedStatus =
+        reqStatus === "closed"
+          ? "cancelled"
+          : reqStatus === "acknowledged" || reqStatus === "under_review"
+            ? "requested"
+            : reqStatus || safe.status;
+      const mergedDate = linkedReq?.appointment_date
+        ? `${linkedReq.appointment_date}T${linkedReq.start_time || "10:30"}:00.000Z`
+        : safe.scheduled_for;
+      const mergedMode = linkedReq?.mode
+        ? linkedReq.mode === "online" || linkedReq.mode === "video"
+          ? "video"
+          : "in_person"
+        : safe.mode;
+      const mergedVenue =
+        linkedReq?.meeting_link || linkedReq?.venue || safe.venue_or_link || (mergedMode === "video" ? "https://meet.avenues.demo/ekh-session" : "District Career Cell");
       return {
         ...safe,
-        session_ref: safe.session_ref || safe.id?.toUpperCase(),
-        discussion_points: splitLines(safe.discussion_points || safe.permitted_summary),
-        next_steps: normalizeNextSteps(safe.next_steps),
+        request_ref: safe.request_ref || linkedReq?.request_ref || safe.id?.toUpperCase(),
+        session_ref: safe.session_ref || linkedReq?.request_ref || safe.id?.toUpperCase(),
+        status: mergedStatus,
+        scheduled_for: mergedDate,
+        mode: mergedMode,
+        venue_or_link: mergedVenue,
+        permitted_summary: linkedReq?.session_summary || safe.permitted_summary || "",
+        recommendations: linkedReq?.recommendations || safe.recommendations || "",
+        discussion_points: splitLines(linkedReq?.discussion_points || linkedReq?.session_summary || safe.discussion_points || safe.permitted_summary),
+        next_steps: normalizeNextSteps(linkedReq?.next_steps || safe.next_steps),
       };
     });
 
-    const fromCompletedRequests = requests
-      .filter((r: any) => r.status === "completed" && (r.session_summary || r.discussion_points || r.recommendations || r.next_steps))
+    const fromRequests = requests
       .filter((r: any) => !sanitizedSessions.some((s: any) => s.request_ref === r.request_ref || s.focus === r.presenting_concern))
       .map((r: any) => ({
         id: `ses-req-${r.id}`,
@@ -120,10 +152,10 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         counsellor_name: r.counsellor_name || DEMO_COUNSELLOR_NAME,
         counsellor_email: r.counsellor_email || DEMO_COUNSELLOR,
         focus: r.presenting_concern || r.objective || "1-on-1 counselling session",
-        status: "completed",
+        status: r.status === "closed" ? "cancelled" : r.status === "acknowledged" || r.status === "under_review" ? "requested" : r.status || "requested",
         scheduled_for: `${r.appointment_date || r.request_date || new Date().toISOString().slice(0, 10)}T${r.start_time || "10:30"}:00.000Z`,
-        mode: r.mode === "online" ? "video" : "in_person",
-        venue_or_link: r.mode === "online" ? "Online session" : "District Career Cell",
+        mode: r.mode === "online" || r.mode === "video" ? "video" : "in_person",
+        venue_or_link: r.meeting_link || r.venue || (r.mode === "online" || r.mode === "video" ? `https://meet.avenues.demo/${String(r.request_ref || "ekh").toLowerCase()}` : "District Career Cell"),
         permitted_summary: r.session_summary || "",
         discussion_points: splitLines(r.discussion_points || r.session_summary),
         recommendations: r.recommendations || "",
@@ -131,7 +163,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         career_roadmap: [],
       }));
 
-    const sessions = [...sanitizedSessions, ...fromCompletedRequests];
+    const sessions = [...sanitizedSessions, ...fromRequests];
 
     const guidance = (store.GuidanceRecord || []).filter(
       (g: any) => g.student_ref === studentRef || String(g.student_email || "").toLowerCase() === studentEmail,
@@ -228,9 +260,16 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       refresh();
     };
 
+    const allowed = workspaceOf(user) === "student";
+    const retakeRequests = (store.RetakeRequest || []).filter(
+      (r: any) => r.student_ref === studentRef || String(r.student_email || "").toLowerCase() === studentEmail,
+    );
+
     return {
+      allowed,
       student,
       assessments,
+      retakeRequests,
       sessions,
       requests,
       guidance,
@@ -240,18 +279,21 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       notifications,
       careerHistory,
       correctionHistory,
+      masterData: store._superAdmin?.masterData || {},
       programmeSettings: store._superAdmin?.programmeSettings || {
         selfRegistrationOpen: true,
         assessmentAccessEnabled: true,
         notificationsEnabled: true,
       },
       assessmentModules: store._superAdmin?.assessmentModules || [],
-      assignedCounsellor: {
-        name: student?.counsellor_name || DEMO_COUNSELLOR_NAME,
-        email: student?.counsellor_email || DEMO_COUNSELLOR,
-        cell: "District Career Cell · East Khasi Hills",
-        mode: "Online & In-person",
-      },
+      assignedCounsellor: student?.counsellor_email
+        ? {
+            name: student.counsellor_name || DEMO_COUNSELLOR_NAME,
+            email: student.counsellor_email,
+            cell: "District Career Cell · East Khasi Hills",
+            mode: "Online & In-person",
+          }
+        : null,
       search,
       setSearch,
       refresh,
@@ -261,7 +303,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       markAllNotificationsRead,
       toggleActionStep,
     };
-  }, [user?.email, tick, search, refresh]);
+  }, [user, tick, search, refresh]);
 
   return <StudentContext.Provider value={value}>{children}</StudentContext.Provider>;
 }

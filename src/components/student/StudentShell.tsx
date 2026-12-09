@@ -17,8 +17,9 @@ import {
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { StudentProvider, useStudent } from "@/components/student/StudentProvider";
+import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
-import { WORKSPACE_NAV } from "@/lib/workspaces";
+import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
 import { STUDENT_DEMO_SCENARIOS, buildDemoUser, resetAllDemoData, writeDemoSession } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
@@ -126,11 +127,29 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { student, sessions, followUps, notifications, programmeSettings, search, setSearch, refresh } = useStudent();
-  const { logout, refresh: refreshAuth } = useAuth();
+  const { allowed, student, sessions, followUps, notifications, programmeSettings, search, setSearch, refresh } = useStudent();
+  const { user, logout, refresh: refreshAuth } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
   const [panel, setPanel] = useState<"alerts" | "profile" | null>(null);
+
+  if (!allowed) {
+    return (
+      <div className={cn(shellMain, "flex items-center justify-center px-4 py-12")}>
+        <div className="w-full max-w-lg space-y-4">
+          <RestrictedBlock
+            title="This workspace is restricted to Student accounts."
+            message="Use your own workspace navigation or switch roles at Sign In to preview a Student journey."
+          />
+          <div className="flex justify-center">
+            <Link to={homePathFor(user)} className={btn.outline}>
+              Return to your workspace
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   async function switchScenario(email: string, name: string) {
     const nextUser = buildDemoUser({ role: "student", email, fullName: name });

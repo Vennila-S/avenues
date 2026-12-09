@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@/lib/router";
@@ -18,29 +18,53 @@ import { setStoredWorkspace } from "@/lib/workspaces";
 
 export default function StudentSelfRegisterView() {
   const store = getMockStore();
-  const selfRegOpen = store._superAdmin?.programmeSettings?.selfRegistrationOpen !== false;
+  const sa = store._superAdmin || {};
+  const selfRegOpen = sa.programmeSettings?.selfRegistrationOpen !== false;
+
+  const institutions = useMemo(() => {
+    const active = (sa.masterData?.institutions || []).filter((i: any) => i.active !== false);
+    return active.length ? active : SCHOOLS;
+  }, [sa.masterData?.institutions]);
+
+  const districts = useMemo(() => {
+    const active = (sa.masterData?.districts || []).filter((d: any) => d.active !== false).map((d: any) => d.name);
+    return active.length ? active : DISTRICTS;
+  }, [sa.masterData?.districts]);
+
+  const classes = useMemo(() => {
+    const list = sa.masterData?.classes || [];
+    return list.length ? list : GRADES;
+  }, [sa.masterData?.classes]);
+
   const [form, setForm] = useState({
     full_name: "",
     email: "",
     phone: "",
     date_of_birth: "2008-08-15",
     gender: "female",
-    school: SCHOOLS[0].name,
-    district: DISTRICTS[0],
-    block: SCHOOLS[0].block,
-    grade: "Class XI",
+    school: institutions[0]?.name || SCHOOLS[0].name,
+    district: districts[0] || DISTRICTS[0],
+    block: institutions[0]?.block || SCHOOLS[0].block,
+    institution_category: institutions[0]?.category || "government",
+    grade: classes[2] || "Class XI",
     stream: "Science",
     goals: "",
   });
   const [created, setCreated] = useState<any | null>(null);
 
+  const computedAge = useMemo(() => {
+    const yr = Number(String(form.date_of_birth || "").slice(0, 4));
+    return yr > 1990 ? new Date().getFullYear() - yr : null;
+  }, [form.date_of_birth]);
+
   function handleSchoolChange(schoolName: string) {
-    const matched = SCHOOLS.find((s) => s.name === schoolName);
+    const matched = institutions.find((s: any) => s.name === schoolName);
     setForm((prev) => ({
       ...prev,
       school: schoolName,
       district: matched?.district || prev.district,
       block: matched?.block || prev.block,
+      institution_category: matched?.category || prev.institution_category,
     }));
   }
 
@@ -48,6 +72,10 @@ export default function StudentSelfRegisterView() {
     e.preventDefault();
     if (!selfRegOpen) {
       toast.error("Self-registration is currently closed by the Super Admin.");
+      return;
+    }
+    if (form.phone && !/^\d{10}$/.test(form.phone.replace(/\D/g, ""))) {
+      toast.error("Please enter a valid 10-digit mobile number.");
       return;
     }
     const student = registerStudentRecord({
@@ -63,7 +91,7 @@ export default function StudentSelfRegisterView() {
     setStoredWorkspace("student");
     writeDemoSession(demoUser);
     setCreated(student);
-    toast.success("Self-registration submitted! Added to Registration Base.");
+    toast.success("Self-registration submitted! Added to Registration Base (Pending Verification).");
   }
 
   return (
@@ -86,11 +114,13 @@ export default function StudentSelfRegisterView() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h1 className="mt-4 font-heading text-2xl font-semibold">Registration submitted</h1>
+              <h1 className="mt-4 font-heading text-2xl font-semibold">
+                {created.registration_status === "exception" ? "Registration flagged (Duplicate check)" : "Registration submitted — Pending Verification"}
+              </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                Your profile (<span className="font-semibold text-foreground">{created.student_ref}</span>) is now in the{" "}
-                <strong className="text-foreground">Registration Base</strong>. An authorised M&amp;E coordinator will upload your ID proof and verify your record into the{" "}
-                <strong className="text-foreground">Programme Base</strong>.
+                Reference <span className="font-semibold text-foreground">{created.student_ref}</span> is saved in the{" "}
+                <strong className="text-foreground">Registration Base</strong>. You will enter the{" "}
+                <strong className="text-foreground">Programme Base</strong> and receive an assessment test code once M&amp;E verifies your details and ID document.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Button onClick={() => { window.location.href = "/student"; }}>
@@ -111,7 +141,7 @@ export default function StudentSelfRegisterView() {
                 Register for EKH-IYEP
               </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                No ID document upload is required from students — M&amp;E verifies your ID against your school record.
+                Students are not required to upload identification documents — M&amp;E handles ID document upload and verification.
               </p>
 
               {!selfRegOpen ? (
@@ -133,19 +163,19 @@ export default function StudentSelfRegisterView() {
                     <Input id="sr-phone" required placeholder="98XXXXXXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="sr-dob">Date of birth</Label>
+                    <Label htmlFor="sr-dob">Date of birth {computedAge ? `(Age ${computedAge})` : ""}</Label>
                     <Input id="sr-dob" type="date" required value={form.date_of_birth} onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })} />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="sr-school">School or college</Label>
+                    <Label htmlFor="sr-school">Institution / School ({form.institution_category.replaceAll("_", " ")})</Label>
                     <select
                       id="sr-school"
                       value={form.school}
                       onChange={(e) => handleSchoolChange(e.target.value)}
                       className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
                     >
-                      {SCHOOLS.map((s) => (
-                        <option key={s.name} value={s.name}>{s.name}</option>
+                      {institutions.map((s: any) => (
+                        <option key={s.name} value={s.name}>{s.name} ({s.block})</option>
                       ))}
                     </select>
                   </div>
@@ -157,7 +187,7 @@ export default function StudentSelfRegisterView() {
                       onChange={(e) => setForm({ ...form, district: e.target.value })}
                       className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
                     >
-                      {DISTRICTS.map((d) => (
+                      {districts.map((d: string) => (
                         <option key={d} value={d}>{d}</option>
                       ))}
                     </select>
@@ -183,7 +213,7 @@ export default function StudentSelfRegisterView() {
                       onChange={(e) => setForm({ ...form, grade: e.target.value })}
                       className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
                     >
-                      {GRADES.map((g) => (
+                      {classes.map((g: string) => (
                         <option key={g} value={g}>{g}</option>
                       ))}
                     </select>
@@ -222,6 +252,10 @@ export default function StudentSelfRegisterView() {
             </>
           )}
         </div>
+
+        <p className="mt-6 text-center text-[11px] text-muted-foreground lg:text-left">
+          © 2026 Avenues · East Khasi Hills Integrated Youth Empowerment Programme
+        </p>
       </main>
     </div>
   );

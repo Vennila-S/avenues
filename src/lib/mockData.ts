@@ -16,7 +16,7 @@ import {
   topClusterPathwayPlans,
 } from "@/lib/careerReport";
 
-const STORE_STORAGE_KEY = "avenues.demo.store.v8";
+const STORE_STORAGE_KEY = "avenues.demo.store.v11";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysFromNow = (n: number) => {
@@ -190,8 +190,10 @@ function registrationFor(index: number) {
 
 export function verificationMeta(status: string) {
   if (status === "verified") return { key: "verified", label: "Verified", tone: "positive" };
+  if (status === "resubmitted") return { key: "resubmitted", label: "Resubmitted", tone: "info" };
   if (status === "pending_verification") return { key: "under_review", label: "Under M&E review", tone: "info" };
   if (status === "returned") return { key: "returned", label: "Returned for correction", tone: "caution" };
+  if (status === "rejected") return { key: "rejected", label: "Rejected", tone: "critical" };
   if (status === "exception") return { key: "exception", label: "Registration exception", tone: "critical" };
   return { key: "pending", label: "Pending verification", tone: "neutral" };
 }
@@ -270,6 +272,25 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
               uploaded_at: daysFromNow(-(20 - (index % 15))),
             }
           : null,
+      documents:
+        isVerified
+          ? [
+              {
+                id: `doc-${index + 1}`,
+                name: `${ref.toLowerCase()}-school-id.pdf`,
+                type: "School ID Card",
+                uploaded_by: "M&E Coordinator",
+                uploaded_at: daysFromNow(-(20 - (index % 15))),
+              },
+            ]
+          : [],
+      test_code: isVerified ? `AVN-EKH-${String(index + 1).padStart(3, "0")}` : "",
+      code_status: !isVerified
+        ? "not_issued"
+        : ["completed", "reviewed"].includes(verifiedAssessmentStatus)
+          ? "expired"
+          : "available",
+      active_attempt_started_at: "",
       verification_note:
         registration_status === "returned"
           ? "Date of birth does not match school register; please confirm."
@@ -325,8 +346,14 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
                 : "none"
         : "none",
       engagement_status: index % 4 === 0 && index > 0 ? "low" : "active",
-      counsellor_email: counsellorEmail,
-      counsellor_name: DEMO_COUNSELLOR_NAME,
+      counsellor_email:
+        isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus) && index !== 3
+          ? counsellorEmail
+          : "",
+      counsellor_name:
+        isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus) && index !== 3
+          ? DEMO_COUNSELLOR_NAME
+          : "",
       interest_cluster: topCluster?.label || interest || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].label,
       career_cluster_key: topCluster?.key || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].key,
       career_report,
@@ -428,8 +455,11 @@ export function buildMockAssessments(students = buildMockStudents()) {
         score,
         band,
         mbti_type: student.mbti_type || "INFJ",
+        attempt_number: 1,
         taken_date: daysFromNow(-(index % 20 + 2)),
         completed_on: daysFromNow(-(index % 20 + 1)),
+        report_generated_at: daysFromNow(-(index % 20 + 1)),
+        test_code: `AVN-EKH-${String(index + 1).padStart(3, "0")}`,
         report_available: true,
         interest_primary: student.interest_cluster,
         interest_secondary: INTERESTS[(index + 2) % INTERESTS.length],
@@ -445,7 +475,7 @@ export function buildMockAssessments(students = buildMockStudents()) {
         ...aptitudes,
         motivation_top: ["Social Impact", "Mastery & Learning", "Stability & Security"][index % 3],
         learning_style: student.learning_style || "Visual",
-        summary: `Strong ${student.interest_cluster} and ${INTERESTS[(index + 2) % INTERESTS.length]} orientation with ${band} readiness (${score}/100). Recommended for guided pathway exploration.`,
+        summary: `Strong ${student.interest_cluster} and ${INTERESTS[(index + 2) % INTERESTS.length]} orientation with ${student.mbti_type || "INFJ"} profile. Recommended for guided pathway exploration.`,
         created_date: iso(-(index % 20 + 2)),
       };
     });
@@ -1147,12 +1177,16 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
     ],
     rbacMatrix: [
       { key: "student_records_view", label: "View student records", student: "Own", me: "All", counsellor: "Assigned", admin: "Assigned scope", super_admin: "All", client: "Aggregate only" },
-      { key: "student_records_correct", label: "Correct student records & data quality", student: "Own profile", me: "Return", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
-      { key: "me_verification", label: "Upload ID docs & verify into Programme Base", student: "—", me: "Approve", counsellor: "—", admin: "View only", super_admin: "Configure & override", client: "Count only" },
-      { key: "assessments_manage", label: "Configure assessment modules & assignments", student: "Take assigned", me: "—", counsellor: "View results", admin: "View status", super_admin: "Full control", client: "Aggregate" },
-      { key: "counselling_notes", label: "Confidential counselling notes", student: "Permitted summary", me: "—", counsellor: "Assigned", admin: "Restricted", super_admin: "Authorised audit", client: "Restricted" },
-      { key: "accounts_roles", label: "Create accounts, assign roles & permissions", student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
-      { key: "master_data", label: "Manage districts, blocks, institutions & classes", student: "—", me: "View", counsellor: "View", admin: "Restricted", super_admin: "Full control", client: "Filter" },
+      { key: "student_records_create", label: "Create / assisted student registration", student: "Self signup", me: "On behalf", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
+      { key: "student_records_correct", label: "Edit & correct student records", student: "Own profile", me: "Permitted edits", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
+      { key: "student_records_delete", label: "Delete / archive duplicate records", student: "—", me: "Duplicates", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
+      { key: "me_verification", label: "Upload ID docs & verify / return / reject", student: "—", me: "Approve", counsellor: "—", admin: "View only", super_admin: "Full control", client: "Count only" },
+      { key: "retake_manage", label: "Review & approve assessment retake requests", student: "Request only", me: "Approve", counsellor: "—", admin: "View status", super_admin: "Full control", client: "Count only" },
+      { key: "bulk_import", label: "Bulk import student spreadsheets & documents", student: "—", me: "Import", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
+      { key: "assessments_manage", label: "Configure assessment modules & test codes", student: "Take assigned", me: "Issue codes", counsellor: "View results", admin: "View status", super_admin: "Full control", client: "Aggregate" },
+      { key: "counselling_notes", label: "Counselling sessions & confidential notes", student: "Permitted summary", me: "—", counsellor: "Assigned", admin: "Restricted", super_admin: "Authorised audit", client: "Restricted" },
+      { key: "accounts_roles", label: "Create accounts, assign, edit & revoke roles", student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
+      { key: "master_data", label: "Manage districts, blocks, institutions, categories & years", student: "—", me: "View", counsellor: "View", admin: "Restricted", super_admin: "Full control", client: "Filter" },
       { key: "programme_settings", label: "Programme settings, audit trails & exports", student: "Own PDF", me: "M&E exports", counsellor: "Case reports", admin: "Permitted reports", super_admin: "Full control", client: "Impact & annexures" },
     ],
     masterData: {
@@ -1202,7 +1236,7 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
     assessmentModules: [
       {
         id: "mod-1",
-        name: "Comprehensive Psychometric & Career Readiness Assessment (106 Questions)",
+        name: "Comprehensive Psychometric & Career Assessment (106 Questions)",
         code: "AVN-CORE-106",
         cohort: "All cohorts",
         enabled: true,
@@ -1213,16 +1247,19 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
         sections: "Q1–30 Personality/Motivation/VARK · Q31–66 RIASEC Interests · Q67–106 Aptitude (8 Abilities)",
       },
     ],
-    assignments: students.slice(0, 8).map((s, idx) => ({
-      id: `asgn-${idx + 1}`,
-      student_ref: s.student_ref,
-      student_name: s.full_name,
-      institution: s.school,
-      counsellor_name: DEMO_COUNSELLOR_NAME,
-      counsellor_email: DEMO_COUNSELLOR,
-      assigned_on: daysFromNow(-(25 - idx)),
-      history_count: idx < 4 ? 2 : 1,
-    })),
+    assignments: students
+      .filter((s) => Boolean(s.counsellor_email))
+      .slice(0, 8)
+      .map((s, idx) => ({
+        id: `asgn-${idx + 1}`,
+        student_ref: s.student_ref,
+        student_name: s.full_name,
+        institution: s.school,
+        counsellor_name: DEMO_COUNSELLOR_NAME,
+        counsellor_email: DEMO_COUNSELLOR,
+        assigned_on: daysFromNow(-(25 - idx)),
+        history_count: idx < 4 ? 2 : 1,
+      })),
     sensitiveApprovals: [
       {
         id: "sap-1",
@@ -1246,10 +1283,16 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
       },
     ],
     auditTrail: [
-      { id: "aud-1", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured RBAC permission matrix", action_type: "permission_change", target: "Platform RBAC", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Locked confidential counselling notes from Admin & Client views", timestamp: iso(-2) },
-      { id: "aud-2", actor: "M&E Coordinator", role: "M&E", action: "Verified student into Programme Base", action_type: "verification", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "verified", detail: "Uploaded School ID Card and moved record to Programme Base", timestamp: iso(-1) },
-      { id: "aud-3", actor: "Programme Administrator", role: "Admin", action: "Corrected institution block mapping", action_type: "student_update", target: "EKH-2026-005 (Pynshai Marbaniang)", district: "East Khasi Hills", institution: "Mylliem Higher Secondary School", status: "applied", detail: "Updated block Mylliem -> Shillong Urban", timestamp: iso(-1) },
-      { id: "aud-4", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Shared Career Action Plan", action_type: "counselling", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Shared Allied Health & Science shortlist (confidential note retained private)", timestamp: iso(0) },
+      { id: "aud-1", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured RBAC permission matrix", action_type: "permission_change", target: "Platform RBAC", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Locked confidential counselling notes from Admin & Client views", timestamp: iso(-4) },
+      { id: "aud-2", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured 106-question assessment module", action_type: "assessment", target: "AVN-CORE-106", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Enabled auto-code issuance upon M&E verification across all cohorts", timestamp: iso(-3) },
+      { id: "aud-3", actor: "M&E Coordinator", role: "M&E", action: "Verified student into Programme Base", action_type: "verification", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "verified", detail: "Uploaded School ID Card and moved record to Programme Base", timestamp: iso(-2) },
+      { id: "aud-4", actor: "M&E Coordinator", role: "M&E", action: "Returned registration for correction", action_type: "verification", target: "EKH-2026-009 (Badashisha Wahlang)", district: "West Garo Hills", institution: "Tura Government Higher Secondary School", status: "returned", detail: "Date of birth does not match school admission record", timestamp: iso(-2) },
+      { id: "aud-5", actor: "Programme Administrator", role: "Admin", action: "Corrected institution block mapping", action_type: "student_update", target: "EKH-2026-005 (Pynshai Marbaniang)", district: "East Khasi Hills", institution: "Pynursla Government Higher Secondary School", status: "applied", detail: "Updated block Mylliem -> Shillong Urban", timestamp: iso(-1) },
+      { id: "aud-6", actor: "Programme Administrator", role: "Admin", action: "Executed CSV student roster import", action_type: "bulk_upload", target: "BATCH-2026-01", district: "Ri Bhoi", institution: "Nongpoh Government Higher Secondary School", status: "completed", detail: "Imported 18 records; 1 duplicate reference flagged for M&E check", timestamp: iso(-1) },
+      { id: "aud-7", actor: "Avenues Platform Lead", role: "Super Admin", action: "Assigned counsellor cohort", action_type: "counselling", target: "EKH-2026-003 (Baiamonlang Syiem)", district: "East Khasi Hills", institution: "Mylliem Higher Secondary School", status: "applied", detail: "Linked to Dr. Ibadahun Lyngdoh after 106Q completion", timestamp: iso(-1) },
+      { id: "aud-8", actor: "M&E Coordinator", role: "M&E", action: "Reviewed retake request", action_type: "assessment", target: "EKH-2026-003 (RET-EKH-001)", district: "East Khasi Hills", institution: "Mylliem Higher Secondary School", status: "pending", detail: "Queued retake review following Attempt #1 submission", timestamp: iso(0) },
+      { id: "aud-9", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Shared Career Action Plan", action_type: "counselling", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Shared Allied Health & Science shortlist (confidential note retained private)", timestamp: iso(0) },
+      { id: "aud-10", actor: "Banri Khongwir", role: "Student", action: "Submitted self-registration profile", action_type: "student_update", target: "EKH-2026-001 (Banri Khongwir)", district: "East Khasi Hills", institution: "Government Girls Higher Secondary School, Shillong", status: "submitted", detail: "Entered Registration Base awaiting M&E verification", timestamp: iso(0) },
     ],
     meAudit: [
       { id: "mea-1", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", action: "Verified into Programme Base", status: "verified", document: "ekh-2026-002-school-id.pdf", detail: "ID document checked against St. Edmund's register", by: "M&E Coordinator", at: iso(-1) },
@@ -1291,6 +1334,27 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
     ],
     ClientReportLog: [
       { id: "crl-1", report_key: "impact", report_name: "Impact summary", status: "downloaded", generated_by_email: "client@demo.avenues.local", created_date: iso(-2) },
+    ],
+    RetakeRequest: [
+      {
+        id: "ret-1",
+        request_ref: "RET-EKH-001",
+        student_id: students[2]?.id || "stu-3",
+        student_ref: students[2]?.student_ref || "EKH-2026-003",
+        student_name: students[2]?.full_name || "Baiamonlang Syiem",
+        student_email: students[2]?.email || "baiamonlang.syiem@student.demo",
+        institution: students[2]?.school || SCHOOLS[2].name,
+        district: students[2]?.district || "East Khasi Hills",
+        previous_attempt: 1,
+        previous_date: daysFromNow(-12),
+        reason: "Switched elective stream from Commerce to Humanities and want updated career recommendations.",
+        status: "pending_approval",
+        requested_at: iso(-1),
+        reviewed_by: "",
+        reviewed_at: "",
+        remarks: "",
+        issued_code: "",
+      },
     ],
     StudentCorrection: [],
     BulkUploadBatch: [],

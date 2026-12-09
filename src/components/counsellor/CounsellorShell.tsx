@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { Link, useRouterState } from "@/lib/router";
@@ -34,6 +34,8 @@ import { base44 } from "@/api/base44Client";
 import { fmtDateTime, initialsOf, isBeforeToday, scopedStudents } from "@/lib/counsellor";
 import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
 import { StudentSearch } from "@/components/counsellor/StudentSearch";
+import { RestrictedBlock } from "@/components/client/ui";
+import { homePathFor, workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -397,6 +399,24 @@ function Frame({ children }) {
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
+
+  if (user && !["counsellor", "admin", "super_admin"].includes(workspaceOf(user))) {
+    return (
+      <div className={cn(shellMain, "flex items-center justify-center px-4 py-12")}>
+        <div className="w-full max-w-lg space-y-4">
+          <RestrictedBlock
+            title="This workspace is restricted to Career Counsellors."
+            message="Counselling case records and session management are not accessible from your current role."
+          />
+          <div className="flex justify-center">
+            <Link to={homePathFor(user)} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:border-primary/50">
+              Return to your workspace
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={shellMain}>

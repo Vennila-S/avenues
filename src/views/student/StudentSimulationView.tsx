@@ -155,7 +155,7 @@ export default function StudentSimulationView() {
 
             <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5">
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="font-semibold text-primary">Simulated Pathway Readiness</span>
+                <span className="font-semibold text-primary">Pathway Alignment Fit</span>
                 <span className="font-heading text-base font-bold text-primary">{simulation.score}%</span>
               </div>
               <Progress value={simulation.score} className="h-2" />

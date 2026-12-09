@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { addDaysISO, nextRef, todayISO } from "@/lib/counsellor";
+import { hasRbacPermission } from "@/lib/rbac";
 
 const ESCALATION_TARGETS = [
   { key: "programme_lead", label: "Counselling Programme Lead" },
@@ -53,6 +54,10 @@ export function SessionRecord({ request, followups, user, onSaved }) {
       toast.success("Your draft has been saved on this device and is waiting to sync.");
       return;
     }
+    if (record.confidential_notes !== (request.confidential_notes || "") && !hasRbacPermission("counsellor", "counselling_notes", "edit")) {
+      toast.error("Editing confidential counselling notes is restricted in Super Admin RBAC.");
+      return;
+    }
     await update(
       {
         ...record,
@@ -88,6 +93,10 @@ export function SessionRecord({ request, followups, user, onSaved }) {
   async function escalate() {
     if (!escalation.escalation_note.trim()) {
       toast.error("Record the minimum information the receiving person needs");
+      return;
+    }
+    if (record.confidential_notes !== (request.confidential_notes || "") && !hasRbacPermission("counsellor", "counselling_notes", "edit")) {
+      toast.error("Editing confidential counselling notes is restricted in Super Admin RBAC.");
       return;
     }
     await update(
@@ -214,7 +223,17 @@ export function SessionRecord({ request, followups, user, onSaved }) {
               These notes never appear in student listings, group participant screens, institutional summaries or district
               dashboards.
             </p>
-            <Btn variant="outline" className="mt-2.5" onClick={() => setRevealed(true)}>
+            <Btn
+              variant="outline"
+              className="mt-2.5"
+              onClick={() => {
+                if (!hasRbacPermission("counsellor", "counselling_notes", "view")) {
+                  toast.error("Viewing confidential counselling notes is restricted in Super Admin RBAC.");
+                  return;
+                }
+                setRevealed(true);
+              }}
+            >
               <Eye className="h-3 w-3" aria-hidden="true" /> Reveal restricted notes
             </Btn>
           </div>

@@ -1,6 +1,8 @@
 import { getMockStore } from "@/lib/mockData";
 import { readDemoSession } from "@/lib/demoAuth";
 import { DEFAULT_PERMISSIONS } from "@/lib/client-permissions";
+import { workspaceOf } from "@/lib/workspaces";
+import { hasRbacPermission } from "@/lib/rbac";
 
 function ageGroupOf(dob) {
   const year = Number(String(dob || "").slice(0, 4));
@@ -16,6 +18,12 @@ function ageGroupOf(dob) {
 export async function getClientDataset() {
   const store = getMockStore();
   const demo = readDemoSession();
+  if (demo && !["client", "admin", "super_admin"].includes(workspaceOf(demo))) {
+    throw Object.assign(
+      new Error("This workspace is restricted to Client accounts."),
+      { status: 403 },
+    );
+  }
   const rawStudents = store.Student || [];
   const extras = store._clientExtras || {};
 
@@ -87,22 +95,44 @@ export async function getClientDataset() {
 
   const programmes = store.Programme || [];
 
+  const masterDistricts = (store._superAdmin?.masterData?.districts || [])
+    .filter((d) => d?.active !== false)
+    .map((d) => d.name);
+  const districtsScope = masterDistricts.length ? masterDistricts : ["East Khasi Hills"];
+  const canViewParticipation = hasRbacPermission("client", "student_records_view", "view");
+  const canViewAssessment = hasRbacPermission("client", "assessments_manage", "view");
+  const canClientExport = hasRbacPermission("client", "programme_settings", "export");
+
   return {
     generated_at: new Date().toISOString(),
     scope: {
       programme: "EKH-IYEP",
       programme_name: "East Khasi Hills District Integrated Youth Empowerment Programme",
-      districts: ["East Khasi Hills"],
+      districts: districtsScope,
       target: programmes.reduce((total, programme) => total + (programme.students_target || 0), 0) || 2400,
       period_start: programmes[0]?.start_date || "2025-06-01",
       period_end: programmes[0]?.end_date || "2026-05-31",
     },
     permissions: {
-      views: { ...DEFAULT_PERMISSIONS.views },
-      downloads: { ...DEFAULT_PERMISSIONS.downloads },
+      views: {
+        ...DEFAULT_PERMISSIONS.views,
+        participation: canViewParticipation,
+        assessment: canViewAssessment,
+      },
+      downloads: {
+        pdf: canClientExport,
+        excel: canClientExport,
+        csv: canClientExport,
+        package: canClientExport,
+        impact: canClientExport,
+        institution: canClientExport,
+        assessment: canClientExport && canViewAssessment,
+        counsellor: canClientExport,
+        individual: false,
+      },
       finance: false,
-      scope: { districts: ["East Khasi Hills"], blocks: [], institutions: [] },
-      source: "demo",
+      scope: { districts: districtsScope, blocks: [], institutions: [] },
+      source: "rbac_synced",
       organisation: demo?.full_name ? `${demo.full_name} organisation` : "District client",
     },
     students,
