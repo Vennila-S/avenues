@@ -5,23 +5,24 @@ import { Link, useRouterState } from "@/lib/router";
 import {
   Bell,
   CheckCircle2,
-  ChevronDown,
   Clock,
-  LogOut,
   Menu,
   RotateCcw,
   Search,
-  UserRound,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Emblem } from "@/components/brand/Emblem";
 import { Logo } from "@/components/brand/Logo";
+import { ShellAccount } from "@/components/brand/ShellAccount";
+import { StudentMobileNav } from "@/components/student/StudentMobileNav";
 import { StudentProvider, useStudent } from "@/components/student/StudentProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
 import { hasRbacPermission } from "@/lib/rbac";
 import { STUDENT_DEMO_SCENARIOS, buildDemoUser, resetAllDemoData, writeDemoSession } from "@/lib/demoAuth";
+import { resetAllDemoData } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -33,32 +34,21 @@ import {
   shellNavLink,
   shellSidebarAction,
   shellSidebarCard,
-  shellWorkspaceLabel,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.student.groups;
 
-function initialsOf(name?: string) {
-  return String(name || "ST")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
-}
-
 function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const { student, refresh } = useStudent();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const verified = student?.registration_status === "verified";
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-1">
-        <Link to="/student" onClick={onNavigate} className="inline-flex text-sidebar-foreground">
-          <Logo size={28} />
+      <div className="flex justify-center px-1">
+        <Link to="/student" onClick={onNavigate} className="inline-flex">
+          <Logo height={56} />
         </Link>
-        <p className={shellWorkspaceLabel}>Student workspace</p>
       </div>
 
       <div className={cn("mt-4", shellSidebarCard)}>
@@ -68,14 +58,14 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         <p className="mt-0.5 truncate text-[13px] font-medium leading-snug text-sidebar-foreground">
           {student?.full_name || "Student profile"}
         </p>
-        <div className="mt-1.5 flex items-center gap-1.5">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {verified ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-sidebar-foreground">
               <CheckCircle2 className="h-3 w-3" /> Programme Base · Verified
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-sidebar-foreground">
-              <Clock className="h-3 w-3" /> Registration Base · Pending M&E
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-sidebar-foreground">
+              <Clock className="h-3 w-3 shrink-0" /> Registration Base · Pending M&E
             </span>
           )}
         </div>
@@ -121,20 +111,26 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
         </button>
-        <button type="button" onClick={() => logout()} className={shellSidebarAction}>
-          <LogOut className="h-4 w-4" aria-hidden="true" /> Switch role / Sign out
-        </button>
+        <ShellAccount
+          name={student?.full_name || user?.full_name}
+          email={student?.email || user?.email}
+          roleLabel="Student"
+          detail={student?.grade || student?.school}
+          onSignOut={() => logout()}
+          signOutLabel="Switch role / Sign out"
+          className="mt-0 border-t-0 pt-2"
+        />
       </div>
     </div>
   );
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { allowed, student, sessions, followUps, notifications, programmeSettings, search, setSearch, refresh } = useStudent();
-  const { user, logout, refresh: refreshAuth } = useAuth();
+  const { allowed, student, sessions, followUps, notifications, programmeSettings, search, setSearch } = useStudent();
+  const { user } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
-  const [panel, setPanel] = useState<"alerts" | "profile" | null>(null);
+  const [panel, setPanel] = useState<"alerts" | null>(null);
 
   if (!allowed) {
     return (
@@ -152,15 +148,6 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </div>
     );
-  }
-
-  async function switchScenario(email: string, name: string) {
-    const nextUser = buildDemoUser({ role: "student", email, fullName: name });
-    writeDemoSession(nextUser);
-    await refreshAuth();
-    refresh();
-    setPanel(null);
-    toast.success(`Switched to ${name}`);
   }
 
   const upcomingSessions = sessions.filter((s) => s.status === "scheduled");
@@ -183,12 +170,12 @@ function Frame({ children }: { children: ReactNode }) {
             onClick={() => setMobileNav(false)}
             className="absolute inset-0 bg-foreground/30"
           />
-          <div className={cn(shellMobileDrawer, "w-[282px]", shellAsidePad)}>
+          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", shellAsidePad)}>
             <button
               type="button"
               onClick={() => setMobileNav(false)}
               aria-label="Close navigation"
-              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg border border-white/30 text-sidebar-foreground"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-white/30 text-sidebar-foreground"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -207,42 +194,42 @@ function Frame({ children }: { children: ReactNode }) {
               className="fixed inset-0 z-40 cursor-default"
             />
           )}
-          <div className="relative z-50 flex flex-wrap items-center gap-2.5 px-4 py-2.5 sm:px-6">
+          <div className="shell-header-row">
             <button
               type="button"
               onClick={() => setMobileNav(true)}
               aria-label="Open navigation"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="hidden min-w-0 items-center gap-2 md:flex">
-              <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-primary">
-                Avenues
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-[11px] font-medium">EKH-IYEP · Student</p>
-                <p className="truncate text-[9.5px] text-muted-foreground">
-                  {student?.school || "East Khasi Hills District"}
-                </p>
-              </div>
+            <div className="min-w-0 flex-1 leading-tight lg:hidden">
+              <p className="truncate text-[12px] font-medium">EKH-IYEP · Student</p>
+              <p className="truncate text-[10px] text-muted-foreground">{student?.school || "East Khasi Hills"}</p>
             </div>
 
-            <div className="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:max-w-sm sm:flex-1">
+            <div className="hidden min-w-0 leading-tight md:block">
+              <p className="truncate text-[11px] font-medium">EKH-IYEP · Student</p>
+              <p className="truncate text-[9.5px] text-muted-foreground">
+                {student?.school || "East Khasi Hills District"}
+              </p>
+            </div>
+
+            <div className="order-last w-full min-w-0 sm:order-none sm:ml-4 sm:w-auto sm:max-w-sm sm:flex-1">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter current page…"
+                  placeholder="Filter this page…"
                   aria-label="Filter current page"
-                  className="h-9 w-full rounded-xl border border-input bg-card pl-8 pr-2 text-sm font-normal text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
+                  className="h-10 w-full rounded-xl border border-input bg-card pl-8 pr-2 text-sm font-normal text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 sm:h-9"
                 />
               </div>
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
                 to="/student/profile"
                 className={cn(
@@ -253,7 +240,7 @@ function Frame({ children }: { children: ReactNode }) {
                 )}
               >
                 {verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                {verified ? "Verified · Programme Base" : "Pending M&E Verification"}
+                {verified ? "Verified" : "Pending M&E"}
               </Link>
 
               <div className="relative">
@@ -261,7 +248,7 @@ function Frame({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
                   aria-label="Notifications"
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground sm:h-8 sm:w-8"
                 >
                   <Bell className="h-3.5 w-3.5" />
                   {notificationsOn && (unreadAlerts.length > 0 || upcomingSessions.length > 0 || openFollowUps.length > 0) && (
@@ -269,7 +256,7 @@ function Frame({ children }: { children: ReactNode }) {
                   )}
                 </button>
                 {panel === "alerts" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[310px] rounded-xl border border-border bg-card p-3 shadow-lg">
+                  <div className="shell-dropdown">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                         Notifications ({unreadAlerts.length} unread)
@@ -303,76 +290,17 @@ function Frame({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setPanel(panel === "profile" ? null : "profile")}
-                  className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
-                    {initialsOf(student?.full_name)}
-                  </span>
-                  <span className="hidden text-left leading-tight sm:block">
-                    <span className="block max-w-[120px] truncate text-[11px] font-medium">
-                      {student?.full_name || "Student"}
-                    </span>
-                    <span className="block text-[9.5px] text-muted-foreground">{student?.grade || "Student"}</span>
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-                {panel === "profile" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[290px] rounded-xl border border-border bg-card p-3 shadow-lg">
-                    <p className="text-[12px] font-medium">{student?.full_name}</p>
-                    <p className="truncate text-[10.5px] text-muted-foreground">{student?.email}</p>
-                    <div className="mt-2.5 border-t border-border pt-2">
-                      <p className="mb-1.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                        Switch student situation
-                      </p>
-                      <div className="space-y-1">
-                        {STUDENT_DEMO_SCENARIOS.map((sc) => {
-                          const active = String(student?.email || "").toLowerCase() === sc.email.toLowerCase();
-                          return (
-                            <button
-                              key={sc.key}
-                              type="button"
-                              onClick={() => switchScenario(sc.email, sc.name)}
-                              className={cn(
-                                "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors",
-                                active ? "bg-primary/10 font-medium text-primary" : "hover:bg-secondary",
-                              )}
-                            >
-                              <span className="truncate">{sc.name}</span>
-                              <span className="shrink-0 text-[9.5px] text-muted-foreground">{sc.badge}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <Link
-                      to="/student/profile"
-                      onClick={() => setPanel(null)}
-                      className="mt-2.5 flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-                    >
-                      <UserRound className="h-3.5 w-3.5" /> My profile & status
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => logout()}
-                      className="mt-1.5 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-                    >
-                      <LogOut className="h-3.5 w-3.5" /> Switch role / Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
+              <Emblem height={58} />
             </div>
           </div>
         </header>
 
-        <main className="avenues-page mx-auto w-full max-w-[1180px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-8">
+        <main className="avenues-page student-mobile-pad mx-auto w-full max-w-[1180px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>
+
+      <StudentMobileNav />
     </div>
   );
 }

@@ -21,7 +21,7 @@ export const shellNavGroupLabel =
   "px-2.5 text-[11.5px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/48";
 
 export const shellWorkspaceLabel =
-  "mt-1.5 pl-[38px] text-[11.5px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/52";
+  "mt-1.5 text-[11.5px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/52";
 
 export const shellSidebarCard =
   "rounded-xl border border-sidebar-foreground/10 bg-sidebar-foreground/[0.05] px-3 py-2.5";
