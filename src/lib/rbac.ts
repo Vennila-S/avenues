@@ -1,4 +1,6 @@
 import { getMockStore } from "@/lib/mockData";
+import { readDemoSession } from "@/lib/demoAuth";
+import { workspaceOf } from "@/lib/workspaces";
 
 export type RbacActionMode = "view" | "create" | "edit" | "delete" | "upload" | "approve" | "import" | "export";
 
@@ -80,4 +82,21 @@ export function hasRbacPermission(
   }
 
   return true;
+}
+
+/** Real gate for mutations — throw if the signed-in workspace cannot perform the action. */
+export function assertWorkspacePermission(
+  resourceKey: string,
+  mode: RbacActionMode = "view",
+  allowedWorkspaces?: string[],
+) {
+  const demo = readDemoSession();
+  const workspace = workspaceOf(demo);
+  if (allowedWorkspaces?.length && !allowedWorkspaces.includes(workspace)) {
+    throw Object.assign(new Error(`This action is not available in the ${workspace} workspace.`), { status: 403 });
+  }
+  if (!hasRbacPermission(workspace, resourceKey, mode)) {
+    throw Object.assign(new Error(`You do not have permission to ${mode} (${resourceKey}).`), { status: 403 });
+  }
+  return { demo, workspace };
 }

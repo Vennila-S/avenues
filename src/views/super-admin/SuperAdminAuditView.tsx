@@ -11,8 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { downloadMultiSheetExcel, downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 import { formatDateTime } from "@/lib/format";
+import { extractStudentRef } from "@/lib/demoStoreOps";
 
 type GovernanceReportKey =
+  | "student_lifecycle"
   | "impact_report"
   | "audit_logs"
   | "user_activity"
@@ -23,8 +25,9 @@ type GovernanceReportKey =
   | "admin_activity";
 
 const GOV_REPORTS: Array<{ key: GovernanceReportKey; label: string; desc: string }> = [
+  { key: "student_lifecycle", label: "Student Lifecycle Audit", desc: "Who created, verified, corrected, assessed, assigned & counselled each student" },
+  { key: "audit_logs", label: "Full Platform Audit Logs", desc: "Complete filtered audit trail across all roles — downloadable CSV/Excel/PDF" },
   { key: "impact_report", label: "Overall Programme Impact Report", desc: "Executive KPIs + underlying annexure sheets across cohorts" },
-  { key: "audit_logs", label: "Platform Audit Logs", desc: "Complete filtered audit trail across all roles" },
   { key: "user_activity", label: "User Activity Report", desc: "Account status, assigned roles and recent activity" },
   { key: "permission_changes", label: "Role & Permission History", desc: "RBAC updates and role reassignments" },
   { key: "programme_report", label: "Programme Summary Report", desc: "Registration Base vs Programme Base by student" },
@@ -33,12 +36,25 @@ const GOV_REPORTS: Array<{ key: GovernanceReportKey; label: string; desc: string
   { key: "admin_activity", label: "Administrative Activity Report", desc: "Super Admin & Admin configuration & data actions" },
 ];
 
+const LIFECYCLE_TYPES = new Set([
+  "student_update",
+  "bulk_upload",
+  "verification",
+  "assessment",
+  "counselling",
+]);
+
+function entryStudentRef(entry: any) {
+  return String(entry.student_ref || extractStudentRef(entry.target) || extractStudentRef(entry.detail) || "").toUpperCase();
+}
+
 export default function SuperAdminAuditView() {
   const { sa, students, assessments, sessions, retakeRequests, search: globalSearch, mutate } = useSuperAdmin();
-  const [reportKey, setReportKey] = useState<GovernanceReportKey>("impact_report");
+  const [reportKey, setReportKey] = useState<GovernanceReportKey>("student_lifecycle");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [actionTypeFilter, setActionTypeFilter] = useState("all");
+  const [studentFilter, setStudentFilter] = useState("all");
   const [districtFilter, setDistrictFilter] = useState("all");
   const [instFilter, setInstFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -55,29 +71,57 @@ export default function SuperAdminAuditView() {
   const actionTypes = [...new Set(auditTrail.map((a: any) => a.action_type).filter(Boolean))] as string[];
   const districts = [...new Set(students.map((s) => s.district).filter(Boolean))] as string[];
   const institutions = [...new Set(students.map((s) => s.school).filter(Boolean))] as string[];
+  const studentOptions = useMemo(
+    () =>
+      [...students]
+        .map((s) => ({ value: s.student_ref, label: `${s.student_ref} · ${s.full_name}` }))
+        .filter((s) => s.value)
+        .sort((a, b) => a.value.localeCompare(b.value)),
+    [students],
+  );
 
   const filteredAudit = useMemo(() => {
     return [...auditTrail]
       .filter((entry: any) => {
         const d = String(entry.timestamp || "").slice(0, 10);
+        const ref = entryStudentRef(entry);
         const qOk =
           !effectiveQuery ||
-          `${entry.actor} ${entry.action} ${entry.target} ${entry.detail} ${entry.district || ""} ${entry.institution || ""}`
+          `${entry.actor} ${entry.action} ${entry.target} ${entry.detail} ${entry.district || ""} ${entry.institution || ""} ${ref} ${entry.student_name || ""}`
             .toLowerCase()
             .includes(effectiveQuery);
         const rOk = roleFilter === "all" || entry.role === roleFilter;
         const atOk = actionTypeFilter === "all" || (entry.action_type || "student_update") === actionTypeFilter;
+        const sOk = studentFilter === "all" || ref === studentFilter;
         const dOk = districtFilter === "all" || (entry.district || "East Khasi Hills") === districtFilter;
         const iOk = instFilter === "all" || (entry.institution || "") === instFilter;
         const fOk = !dateFrom || d >= dateFrom;
         const tOk = !dateTo || d <= dateTo;
-        return qOk && rOk && atOk && dOk && iOk && fOk && tOk;
+        return qOk && rOk && atOk && sOk && dOk && iOk && fOk && tOk;
       })
       .sort((a: any, b: any) => {
         const factor = sortDir === "asc" ? 1 : -1;
         return String(a.timestamp || "").localeCompare(String(b.timestamp || "")) * factor;
       });
-  }, [auditTrail, effectiveQuery, roleFilter, actionTypeFilter, districtFilter, instFilter, dateFrom, dateTo, sortDir]);
+  }, [auditTrail, effectiveQuery, roleFilter, actionTypeFilter, studentFilter, districtFilter, instFilter, dateFrom, dateTo, sortDir]);
+
+  const lifecycleAudit = useMemo(
+    () =>
+      filteredAudit.filter((entry: any) => {
+        const type = entry.action_type || inferLifecycleType(entry.action);
+        return LIFECYCLE_TYPES.has(type) && Boolean(entryStudentRef(entry) || /student|registration|assessment|counsell|session|verif|correct|assign/i.test(entry.action));
+      }),
+    [filteredAudit],
+  );
+
+  function inferLifecycleType(action: string) {
+    const lower = String(action || "").toLowerCase();
+    if (lower.includes("verif") || lower.includes("return") || lower.includes("exception")) return "verification";
+    if (lower.includes("assessment") || lower.includes("paper") || lower.includes("retake")) return "assessment";
+    if (lower.includes("counsell") || lower.includes("session") || lower.includes("assign")) return "counselling";
+    if (lower.includes("bulk") || lower.includes("import") || lower.includes("upload") || lower.includes("assisted")) return "bulk_upload";
+    return "student_update";
+  }
 
   const pagedAudit = filteredAudit.slice((page - 1) * pageSize, page * pageSize);
 
@@ -275,12 +319,39 @@ export default function SuperAdminAuditView() {
         rows: rows.map((r: any) => ({ ...r, timestamp: formatDateTime(r.timestamp) })),
       };
     }
+    if (reportKey === "student_lifecycle") {
+      return {
+        title: "Super Admin — Student Lifecycle Audit History",
+        columns: [
+          { key: "timestamp", label: "Date & Time" },
+          { key: "student_ref", label: "Student Ref" },
+          { key: "student_name", label: "Student" },
+          { key: "actor", label: "Performed By" },
+          { key: "role", label: "Role" },
+          { key: "action_type", label: "Event Type" },
+          { key: "action", label: "Action" },
+          { key: "status", label: "Status" },
+          { key: "institution", label: "Institution" },
+          { key: "detail", label: "Detail" },
+        ],
+        rows: lifecycleAudit.map((r: any) => ({
+          ...r,
+          timestamp: formatDateTime(r.timestamp),
+          student_ref: entryStudentRef(r) || "—",
+          student_name: r.student_name || "—",
+          action_type: (r.action_type || "student_update").replaceAll("_", " "),
+          status: r.status || "recorded",
+        })),
+      };
+    }
     return {
-      title: "Super Admin — Platform Audit Trail",
+      title: "Super Admin — Full Platform Audit Trail",
       columns: [
         { key: "timestamp", label: "Date & Time" },
+        { key: "student_ref", label: "Student Ref" },
         { key: "actor", label: "Performed By" },
         { key: "role", label: "Role" },
+        { key: "action_type", label: "Event Type" },
         { key: "action", label: "Action" },
         { key: "target", label: "Record Reference" },
         { key: "status", label: "Status" },
@@ -289,10 +360,12 @@ export default function SuperAdminAuditView() {
       rows: filteredAudit.map((r: any) => ({
         ...r,
         timestamp: formatDateTime(r.timestamp),
+        student_ref: entryStudentRef(r) || "—",
+        action_type: (r.action_type || "student_update").replaceAll("_", " "),
         status: r.status || "recorded",
       })),
     };
-  }, [reportKey, filteredScopeData, filteredAudit, districtFilter, instFilter, dateFrom, dateTo]);
+  }, [reportKey, filteredScopeData, filteredAudit, lifecycleAudit, districtFilter, instFilter, dateFrom, dateTo]);
 
   const pagedReportRows = activeReportData.rows.slice(
     (reportPage - 1) * reportPageSize,
@@ -306,10 +379,12 @@ export default function SuperAdminAuditView() {
       ["Report", title],
       ["Role Filter", roleFilter],
       ["Action Type Filter", actionTypeFilter],
+      ["Student Filter", studentFilter],
       ["District Filter", districtFilter],
       ["Institution Filter", instFilter],
       ["Date Window", dateFrom || dateTo ? `${dateFrom || "start"} to ${dateTo || "today"}` : "All dates"],
       ["Total Records", String(rows.length)],
+      ["Download access", "Super Admin (full) · Admin when programme_settings permits export"],
     ];
     if (kind === "csv") {
       downloadTableCsv(slug, columns, rows, meta);
@@ -440,8 +515,10 @@ export default function SuperAdminAuditView() {
         meta,
         columns: [
           { key: "timestamp", label: "Date & Time" },
+          { key: "student_ref", label: "Student Ref" },
           { key: "actor", label: "Performed By" },
           { key: "role", label: "Role" },
+          { key: "action_type", label: "Event Type" },
           { key: "action", label: "Action" },
           { key: "target", label: "Record Ref" },
           { key: "status", label: "Status" },
@@ -450,6 +527,8 @@ export default function SuperAdminAuditView() {
         rows: filteredAudit.map((r: any) => ({
           ...r,
           timestamp: formatDateTime(r.timestamp),
+          student_ref: entryStudentRef(r) || "—",
+          action_type: (r.action_type || "student_update").replaceAll("_", " "),
           status: r.status || "recorded",
         })),
       },
@@ -468,7 +547,7 @@ export default function SuperAdminAuditView() {
       <PageHeader
         eyebrow="Super admin · Audit trail & governance reports"
         title="Platform audit logs & reports"
-        description="Inspect who changed what and when across all six user roles, and download filtered PDF, Excel and CSV governance reports."
+        description="Full student lifecycle audit — create/upload, verify, correct, assess, counsellor assign, request, open, complete session. Download CSV/Excel/PDF (Super Admin; Admin if programme export is permitted)."
         actions={
           <div className="flex flex-wrap gap-1.5">
             <Button size="sm" variant="outline" onClick={() => handleExport("csv")}>
@@ -508,6 +587,13 @@ export default function SuperAdminAuditView() {
             options: actionTypes.map((a) => ({ value: a, label: a.replaceAll("_", " ") })),
           },
           {
+            key: "student",
+            label: "Student",
+            value: studentFilter,
+            onChange: (v) => { setStudentFilter(v); setPage(1); setReportPage(1); },
+            options: studentOptions,
+          },
+          {
             key: "district",
             label: "District",
             value: districtFilter,
@@ -539,6 +625,7 @@ export default function SuperAdminAuditView() {
           setQuery("");
           setRoleFilter("all");
           setActionTypeFilter("all");
+          setStudentFilter("all");
           setDistrictFilter("all");
           setInstFilter("all");
           setDateFrom("");
@@ -638,18 +725,95 @@ export default function SuperAdminAuditView() {
       {/* Live Multi-Role Audit Trail */}
       <SectionCard
         title={`Live audit trail (${filteredAudit.length} of ${auditTrail.length})`}
-        description="Chronological log of Student, M&E, Counsellor, Admin and Super Admin mutations across the platform"
+        description="Create/upload · verify · correct · assessment (student or M&E) · counsellor assign · student request · counsellor open/accept/complete"
+        action={
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                downloadTableCsv(
+                  "avenues-student-lifecycle-audit",
+                  [
+                    { key: "timestamp", label: "Date & Time" },
+                    { key: "student_ref", label: "Student Ref" },
+                    { key: "student_name", label: "Student" },
+                    { key: "actor", label: "Performed By" },
+                    { key: "role", label: "Role" },
+                    { key: "action_type", label: "Event Type" },
+                    { key: "action", label: "Action" },
+                    { key: "status", label: "Status" },
+                    { key: "detail", label: "Detail" },
+                  ],
+                  lifecycleAudit.map((r: any) => ({
+                    ...r,
+                    timestamp: formatDateTime(r.timestamp),
+                    student_ref: entryStudentRef(r) || "—",
+                    student_name: r.student_name || "—",
+                    action_type: (r.action_type || "student_update").replaceAll("_", " "),
+                    status: r.status || "recorded",
+                  })),
+                  [
+                    ["Report", "Student Lifecycle Audit"],
+                    ["Student Filter", studentFilter],
+                    ["Total Records", String(lifecycleAudit.length)],
+                  ],
+                );
+                toast.success("Downloaded Student Lifecycle Audit (CSV)");
+              }}
+            >
+              Download lifecycle CSV
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                downloadTableExcel(
+                  "avenues-full-platform-audit",
+                  "Full Platform Audit Trail",
+                  [
+                    { key: "timestamp", label: "Date & Time" },
+                    { key: "student_ref", label: "Student Ref" },
+                    { key: "actor", label: "Performed By" },
+                    { key: "role", label: "Role" },
+                    { key: "action_type", label: "Event Type" },
+                    { key: "action", label: "Action" },
+                    { key: "target", label: "Record Reference" },
+                    { key: "status", label: "Status" },
+                    { key: "detail", label: "Detail" },
+                  ],
+                  filteredAudit.map((r: any) => ({
+                    ...r,
+                    timestamp: formatDateTime(r.timestamp),
+                    student_ref: entryStudentRef(r) || "—",
+                    action_type: (r.action_type || "student_update").replaceAll("_", " "),
+                    status: r.status || "recorded",
+                  })),
+                  [
+                    ["Report", "Full Platform Audit Trail"],
+                    ["Student Filter", studentFilter],
+                    ["Total Records", String(filteredAudit.length)],
+                  ],
+                );
+                toast.success("Downloaded Full Platform Audit (Excel)");
+              }}
+            >
+              Download full Excel
+            </Button>
+          </div>
+        }
       >
         <div className="space-y-4">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-xs">
+            <table className="w-full min-w-[920px] text-left text-xs">
               <thead>
                 <tr className="border-b text-muted-foreground">
                   <th className="py-2.5">Date &amp; time</th>
+                  <th>Student</th>
                   <th>Performed by</th>
                   <th>Role</th>
+                  <th>Event</th>
                   <th>Action</th>
-                  <th>Record ref</th>
                   <th>Status</th>
                   <th>Change detail</th>
                 </tr>
@@ -660,17 +824,21 @@ export default function SuperAdminAuditView() {
                     <td className="py-3 text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><FileClock className="h-3 w-3" /> {formatDateTime(entry.timestamp)}</span>
                     </td>
+                    <td>
+                      <p className="font-medium">{entryStudentRef(entry) || "—"}</p>
+                      <p className="text-[10px] text-muted-foreground">{entry.student_name || ""}</p>
+                    </td>
                     <td className="font-medium">{entry.actor}</td>
                     <td><Badge variant="outline">{entry.role}</Badge></td>
+                    <td className="capitalize text-muted-foreground">{String(entry.action_type || "student_update").replaceAll("_", " ")}</td>
                     <td className="font-semibold">{entry.action}</td>
-                    <td>{entry.target}</td>
                     <td><Badge variant="secondary">{entry.status || "recorded"}</Badge></td>
                     <td className="text-muted-foreground">{entry.detail}</td>
                   </tr>
                 ))}
                 {pagedAudit.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-6 text-center text-muted-foreground">
+                    <td colSpan={8} className="py-6 text-center text-muted-foreground">
                       No audit entries match the active filters.
                     </td>
                   </tr>

@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { getLiveCareers, getLiveColleges, getLiveSkills } from "@/lib/studentLiveCatalog";
+import { downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
 import {
   downloadCompletePortfolioPdf,
   downloadSessionReportPdf,
@@ -182,7 +183,11 @@ export default function StudentReportsView() {
 
   async function handleSessionPdf(item: any, kind: "individual" | "group") {
     try {
-      await downloadSessionReportPdf(student, item, kind, latestGuidance);
+      if (kind === "individual") {
+        await downloadIndividualCounsellingReport(student, item, latestGuidance);
+      } else {
+        await downloadSessionReportPdf(student, item, "group", latestGuidance);
+      }
       toast.success(`Downloaded ${kind === "group" ? "group" : "1-on-1"} session report PDF`);
     } catch {
       toast.error("Could not generate session PDF");

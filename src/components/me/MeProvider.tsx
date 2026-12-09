@@ -59,27 +59,28 @@ export function MeProvider({
     void tick;
     const store = getMockStore();
     const students = store.Student || [];
+    const activeStudents = students.filter((s: any) => !s.archived);
     const retakeRequests = store.RetakeRequest || [];
 
-    const emailCounts = students.reduce((acc: Record<string, number>, row: any) => {
+    const emailCounts = activeStudents.reduce((acc: Record<string, number>, row: any) => {
       const em = String(row.email || "").toLowerCase();
       if (em) acc[em] = (acc[em] || 0) + 1;
       return acc;
     }, {});
 
-    const regBase = students.length;
-    const progBase = students.filter((s: any) => s.registration_status === "verified").length;
+    const regBase = activeStudents.length;
+    const progBase = activeStudents.filter((s: any) => s.registration_status === "verified").length;
 
     const counts: MeCounts = {
       registrationBase: regBase,
       programmeBase: progBase,
       verificationRate: regBase ? Math.round((progBase / regBase) * 100) : 0,
-      pending: students.filter((s: any) => ["submitted", "pending_verification"].includes(s.registration_status)).length,
-      returned: students.filter((s: any) => s.registration_status === "returned").length,
-      resubmitted: students.filter((s: any) => s.registration_status === "resubmitted").length,
-      rejected: students.filter((s: any) => s.registration_status === "rejected").length,
-      exceptions: students.filter((s: any) => s.registration_status === "exception").length,
-      duplicates: students.filter(
+      pending: activeStudents.filter((s: any) => ["submitted", "pending_verification"].includes(s.registration_status)).length,
+      returned: activeStudents.filter((s: any) => s.registration_status === "returned").length,
+      resubmitted: activeStudents.filter((s: any) => s.registration_status === "resubmitted").length,
+      rejected: activeStudents.filter((s: any) => s.registration_status === "rejected").length,
+      exceptions: activeStudents.filter((s: any) => s.registration_status === "exception").length,
+      duplicates: activeStudents.filter(
         (s: any) => s.duplicate_of || (s.email && emailCounts[String(s.email).toLowerCase()] > 1) || s.registration_status === "exception",
       ).length,
       retakePending: retakeRequests.filter((r: any) => r.status === "pending_approval").length,
@@ -88,7 +89,7 @@ export function MeProvider({
 
     return {
       allowed,
-      students,
+      students: activeStudents,
       assessments: store.Assessment || [],
       retakeRequests,
       batches: store._batches || [],

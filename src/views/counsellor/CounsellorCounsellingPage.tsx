@@ -3,20 +3,20 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@/lib/router";
 import { toast } from "sonner";
-import { AlertTriangle, ClipboardList, Clock } from "lucide-react";
+import { ClipboardList, Clock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls, selectCls } from "@/components/counsellor/ui";
+import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls } from "@/components/counsellor/ui";
 import { RequestQueue } from "@/components/counsellor/counselling/RequestQueue";
 import { CreateIndividualSessionForm } from "@/components/counsellor/counselling/CreateIndividualSessionForm";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
-import { PRIORITIES, labelFor, scopedStudents, toneFor, todayISO } from "@/lib/counsellor";
+import { labelFor, scopedStudents, toneFor, todayISO } from "@/lib/counsellor";
 
 const STATUS_FILTERS = [
   { key: "request", label: "Request" },
-  { key: "pending", label: "Pending" },
+  { key: "pending", label: "Session pending" },
   { key: "completed", label: "Completed" },
 ];
 
@@ -31,7 +31,6 @@ function CounsellorCounsellingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [status, setStatus] = useState("request");
-  const [priority, setPriority] = useState("");
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -65,9 +64,6 @@ function CounsellorCounsellingPage() {
     () => ({
       total: requests.length,
       new: filterCounts.request,
-      high: requests.filter(
-        (request) => ["high", "urgent"].includes(request.priority) && !["closed", "completed"].includes(request.status),
-      ).length,
       scheduled: requests.filter((request) => request.status === "scheduled").length,
       completed: filterCounts.completed,
       escalated: requests.filter((request) => request.escalation_flag && request.escalation_status !== "resolved").length,
@@ -85,14 +81,13 @@ function CounsellorCounsellingPage() {
     const term = query.trim().toLowerCase();
     return requests.filter((request) => {
       if (!matchesStatusFilter(request, status)) return false;
-      if (priority && request.priority !== priority) return false;
       if (term) {
         const haystack = `${request.student_name} ${request.request_ref} ${request.institution} ${request.presenting_concern || ""}`.toLowerCase();
         if (!haystack.includes(term)) return false;
       }
       return true;
     });
-  }, [requests, status, priority, query]);
+  }, [requests, status, query]);
 
   async function advanceTicket(ticket, next) {
     try {
@@ -112,7 +107,7 @@ function CounsellorCounsellingPage() {
       <PageHeader
         eyebrow="Individual counselling & referrals"
         title="Targeted counselling"
-        description="Review student requests, work pending cases, or create an individual session yourself."
+        description="Accept requests, create sessions (Session pending), then submit remarks and attendance. Completed reports stay here for download and sync to the student profile."
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip tone={counts.escalated ? "critical" : "neutral"}>{counts.escalated} escalated</Chip>
@@ -131,10 +126,9 @@ function CounsellorCounsellingPage() {
 
       <OfflineNotice />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         <Metric label="Total requests" value={counts.total} hint={`${counts.waiting} pending`} icon={ClipboardList} tone="ember" />
         <Metric label="New requests" value={counts.new} hint="Awaiting your acceptance" icon={Clock} tone="caution" />
-        <Metric label="High priority" value={counts.high} hint="Routine guidance is not an emergency" icon={AlertTriangle} tone="critical" />
         <Metric label="Sessions created" value={counts.scheduled} hint={`${counts.completed} completed`} tone="info" />
       </div>
 
@@ -161,29 +155,19 @@ function CounsellorCounsellingPage() {
         title="Individual counselling queue"
         dense
         action={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search requests"
-              aria-label="Search requests"
-              className={`${inputCls} h-8 w-[150px]`}
-            />
-            <select value={priority} onChange={(event) => setPriority(event.target.value)} aria-label="Priority" className={`${selectCls} h-8 w-[130px]`}>
-              <option value="">Any priority</option>
-              {PRIORITIES.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search requests"
+            aria-label="Search requests"
+            className={`${inputCls} h-8 w-[150px]`}
+          />
         }
       >
         <div className="border-b border-border px-4 py-2">
           <Segmented options={tabOptions} value={status} onChange={setStatus} />
         </div>
-        <RequestQueue requests={visible} />
+        <RequestQueue requests={visible} students={caseload} user={user} />
       </Panel>
 
       <Panel

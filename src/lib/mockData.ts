@@ -16,8 +16,15 @@ import {
   topClusterPathwayPlans,
 } from "@/lib/careerReport";
 import { macroForCluster } from "@/lib/macroProfiling";
+import {
+  ageGroupFromDob,
+  migrateStudentCollection,
+  migrateStudentRow,
+  verificationDisplay,
+} from "@/lib/studentFields";
 
-const STORE_STORAGE_KEY = "avenues.demo.store.v10";
+const STORE_STORAGE_KEY = "avenues.demo.store.v11";
+const LEGACY_STORE_KEYS = ["avenues.demo.store.v10", "avenues.demo.store.v9"];
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysFromNow = (n: number) => {
@@ -183,14 +190,9 @@ function registrationFor(index: number) {
   return "verified";
 }
 
+/** Display helper — key matches stored registration_status (pending_verification, not under_review). */
 export function verificationMeta(status: string) {
-  if (status === "verified") return { key: "verified", label: "Verified", tone: "positive" };
-  if (status === "resubmitted") return { key: "resubmitted", label: "Resubmitted", tone: "info" };
-  if (status === "pending_verification") return { key: "under_review", label: "Under M&E review", tone: "info" };
-  if (status === "returned") return { key: "returned", label: "Returned for correction", tone: "caution" };
-  if (status === "rejected") return { key: "rejected", label: "Rejected", tone: "critical" };
-  if (status === "exception") return { key: "exception", label: "Registration exception", tone: "critical" };
-  return { key: "pending", label: "Pending verification", tone: "neutral" };
+  return verificationDisplay(status);
 }
 
 function assessmentStatusFor(index: number) {
@@ -234,7 +236,7 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
       full_name: `${first} ${last}`,
       email,
       phone: `98${String(10000000 + index * 137).slice(0, 8)}`,
-      school: school.name,
+      institution: school.name,
       district: school.district,
       block: school.block,
       institution_category: school.category,
@@ -278,12 +280,25 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
               },
             ]
           : [],
-      test_code: isVerified ? `AVN-EKH-${String(index + 1).padStart(3, "0")}` : "",
-      code_status: !isVerified
-        ? "not_issued"
-        : ["completed", "reviewed"].includes(verifiedAssessmentStatus)
-          ? "expired"
-          : "available",
+      // Demo: a few verified, not-yet-assessed students are Paper submit (portal code locked).
+      ...(() => {
+        const paper =
+          isVerified &&
+          !["completed", "reviewed"].includes(verifiedAssessmentStatus) &&
+          index % 11 === 2;
+        return {
+          submission_mode: paper ? "paper" : isVerified ? "student" : "",
+          paper_submit: paper,
+          test_code: paper ? "" : isVerified ? `AVN-EKH-${String(index + 1).padStart(3, "0")}` : "",
+          code_status: !isVerified
+            ? "not_issued"
+            : ["completed", "reviewed"].includes(verifiedAssessmentStatus)
+              ? "expired"
+              : paper
+                ? "revoked"
+                : "available",
+        };
+      })(),
       active_attempt_started_at: "",
       verification_note:
         registration_status === "returned"
@@ -348,8 +363,15 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
         isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus) && index !== 3
           ? DEMO_COUNSELLOR_NAME
           : "",
+      profile: topCluster?.label || interest || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].label,
+      /** @deprecated alias — prefer profile */
       interest_cluster: topCluster?.label || interest || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].label,
       career_cluster_key: topCluster?.key || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].key,
+      age_group: ageGroupFromDob(`${year}-0${(index % 9) + 1}-${String((index % 27) + 1).padStart(2, "0")}`),
+      archived: false,
+      archived_at: "",
+      archived_by: "",
+      quality: qualityFor(index),
       macro_profile_key:
         isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus)
           ? macroForCluster(topCluster?.key)?.key || null
@@ -377,62 +399,39 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
   });
 }
 
-export function studentToAdminRow(student: any, index = 0) {
-  const verification = verificationMeta(student.registration_status);
-  const quality = student._quality || qualityFor(index);
-  const age = new Date().getFullYear() - Number(String(student.date_of_birth || "2008").slice(0, 4));
-  let age_group = "not_recorded";
-  if (age <= 14) age_group = "13-14";
-  else if (age <= 16) age_group = "15-16";
-  else if (age <= 18) age_group = "17-18";
-  else if (age <= 21) age_group = "19-21";
-  else age_group = "22+";
-
+/** Enrich a canonical Student for list UIs (no second stored copy). */
+export function enrichStudentRecord(student: any, index = 0) {
+  const row = migrateStudentRow(student);
+  const verification = verificationMeta(row.registration_status);
   return {
-    id: student.id,
-    ref: student.student_ref,
-    name: student.full_name,
-    email: student.email,
-    phone: student.phone,
-    institution: student.school,
-    district: student.district,
-    block: student.block,
-    category: student.institution_category,
-    gender: student.gender,
-    dob: student.date_of_birth,
-    age_group,
-    grade: student.grade,
-    cohort: student.cohort,
-    stream: student.stream,
-    registration_status: student.registration_status,
-    registration_date: student.registered_on,
-    verification: verification.key,
+    ...row,
+    age_group: row.age_group || ageGroupFromDob(row.date_of_birth),
     verification_label: verification.label,
     verification_tone: verification.tone,
-    programme_base: verification.key === "verified",
-    verified_on: student.verified_on,
-    id_document: student.id_document || null,
-    verification_note: student.verification_note || "",
-    assessment_status: student.assessment_status,
-    assessment_completed_on: ["completed", "reviewed"].includes(student.assessment_status) ? daysFromNow(-(index % 14)) : "",
-    assessment_type: "psychometric",
-    report_available: ["completed", "reviewed"].includes(student.assessment_status),
-    profile: student.interest_cluster,
-    aptitude_top: aptitudeScoresFor(index).aptitude_top,
-    counselling_status: student.referral_status === "none" ? "none" : student.referral_status,
-    group_status: student.group_status,
-    guidance_status: student.pathway_status === "not_started" ? "none" : "in_progress",
-    pathway_status: student.pathway_status,
-    follow_up_status: student.follow_up_status,
-    counsellor_ref: student.counsellor_email,
-    last_updated: student.updated_date,
-    quality,
+    assessment_completed_on: ["completed", "reviewed"].includes(row.assessment_status)
+      ? row.assessment_completed_on || daysFromNow(-(index % 14))
+      : "",
+    assessment_type: row.assessment_type || "psychometric",
+    report_available: ["completed", "reviewed"].includes(row.assessment_status),
+    aptitude_top: row.aptitude_top || aptitudeScoresFor(index).aptitude_top,
+    counselling_status: row.referral_status === "none" ? "none" : row.referral_status,
+    // Same vocabulary as Counsellor — no collapse to none/in_progress
+    guidance_status: row.pathway_status || "not_started",
+    pathway_status: row.pathway_status || "not_started",
+    profile: row.profile || row.interest_cluster || "",
+    last_updated: row.updated_date,
+    registered_on: row.registered_on || row.registration_date || "",
+    quality: row.quality || qualityFor(index),
   };
 }
 
-/** Admin portal transformed student rows. */
+/** @deprecated Use enrichStudentRecord — kept for import sites during migration. */
+export function studentToAdminRow(student: any, index = 0) {
+  return enrichStudentRecord(student, index);
+}
+
 export function buildAdminStudents(rawStudents = buildMockStudents()) {
-  return rawStudents.map((student, index) => studentToAdminRow(student, index));
+  return rawStudents.map((student, index) => enrichStudentRecord(student, index));
 }
 
 export function buildMockAssessments(students = buildMockStudents()) {
@@ -459,7 +458,7 @@ export function buildMockAssessments(students = buildMockStudents()) {
         report_generated_at: daysFromNow(-(index % 20 + 1)),
         test_code: `AVN-EKH-${String(index + 1).padStart(3, "0")}`,
         report_available: true,
-        interest_primary: student.interest_cluster,
+        interest_primary: student.profile || student.interest_cluster,
         interest_secondary: INTERESTS[(index + 2) % INTERESTS.length],
         interest_tertiary: INTERESTS[(index + 4) % INTERESTS.length],
         riasec_scores: {
@@ -594,7 +593,7 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
       student_name: student.full_name,
       student_id: student.id,
       student_email: student.email,
-      institution: student.school,
+      institution: student.institution,
       district: student.district,
       block: student.block,
       cohort: student.cohort,
@@ -643,7 +642,7 @@ export function buildMockGuidance(students = buildMockStudents(), counsellorEmai
       id: `gdn-${index + 1}`,
       student_ref: student.student_ref,
       student_name: student.full_name,
-      institution: student.school,
+      institution: student.institution,
       cohort: student.cohort,
       kind: student.cohort === "ix_x" ? "stream_exploration" : "pathway_plan",
       status: ["draft", "shared", "acknowledged", "shared", "action_started", "in_progress", "completed", "shared"][index],
@@ -674,7 +673,7 @@ export function buildMockGuidance(students = buildMockStudents(), counsellorEmai
     student_ref: student.student_ref,
     student_email: student.email,
     student_name: student.full_name,
-    institution: student.school,
+    institution: student.institution,
     cohort: student.cohort,
     kind: student.cohort === "ix_x" ? "stream_exploration" : "pathway_plan",
     status: index === 0 ? "shared" : ["draft", "in_review", "reviewed", "shared", "action_started"][index],
@@ -707,7 +706,7 @@ export function buildMockFollowUps(students = buildMockStudents(), counsellorEma
     student_ref: student.student_ref,
     student_email: student.email,
     student_name: student.full_name,
-    institution: student.school,
+    institution: student.institution,
     objective: index === 0 ? "Confirm Science/Allied Health subject readiness & check college shortlist" : index % 2 ? "Confirm pathway next step" : "Check assessment report understood",
     status: ["open", "due", "overdue", "awaiting_student", "closed"][index],
     due_date: daysFromNow(index === 0 ? 4 : index - 3),
@@ -813,6 +812,7 @@ export function buildMockSessions(students = buildMockStudents()) {
   const rows = eligible.slice(0, 5).map((student, index) => ({
     id: `ses-${index + 1}`,
     session_ref: `SES-EKH-${String(index + 1).padStart(3, "0")}`,
+    request_ref: `REQ-EKH-${String(index + 1).padStart(3, "0")}`,
     student_id: student.id,
     student_email: student.email,
     student_ref: student.student_ref,
@@ -867,6 +867,7 @@ export function buildMockSessions(students = buildMockStudents()) {
     rows.push({
       id: "ses-daphisha-past",
       session_ref: "SES-EKH-002-REV",
+      request_ref: "REQ-EKH-PAST-001",
       student_id: daphisha.id,
       student_email: daphisha.email,
       student_ref: daphisha.student_ref,
@@ -995,24 +996,24 @@ export function buildMockProgrammes() {
   ];
 }
 
-export function buildMockCorrections(adminStudents = buildAdminStudents()) {
-  return adminStudents
-    .filter((s) => s.quality.corrections > 0)
+export function buildMockCorrections(students = buildMockStudents()) {
+  return students
+    .filter((s) => (s.quality?.corrections || 0) > 0)
     .slice(0, 6)
     .map((student, index) => ({
       id: `cor-${index + 1}`,
-      student_ref: student.ref,
-      student_name: student.name,
+      student_ref: student.student_ref,
+      student_name: student.full_name,
       institution: student.institution,
       field: index % 2 ? "block" : "date_of_birth",
       field_label: index % 2 ? "Block" : "Date of birth",
       previous: index % 2 ? "Mylliem" : "2007-01-01",
-      next: index % 2 ? student.block : student.dob,
+      next: index % 2 ? student.block : student.date_of_birth,
       reason: "Institution reported correction after verification check",
       group: `COR-DEMO-${index + 1}`,
       eligibility: true,
-      reverification: student.quality.reverification ? "required" : "not_required",
-      record_status: student.quality.reverification ? "under_review" : "applied",
+      reverification: student.quality?.reverification ? "required" : "not_required",
+      record_status: student.quality?.reverification ? "pending_verification" : "applied",
       by: "Admin Demo",
       at: daysFromNow(-(index + 2)),
     }));
@@ -1178,13 +1179,14 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
       { key: "student_records_create", label: "Create / assisted student registration", student: "Self signup", me: "On behalf", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
       { key: "student_records_correct", label: "Edit & correct student records", student: "Own profile", me: "Permitted edits", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
       { key: "student_records_delete", label: "Delete / archive duplicate records", student: "—", me: "Duplicates", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
-      { key: "me_verification", label: "Upload ID docs & verify / return / reject", student: "—", me: "Approve", counsellor: "—", admin: "View only", super_admin: "Full control", client: "Count only" },
+      { key: "me_verification", label: "Upload ID docs & verify / return / reject", student: "—", me: "Approve", counsellor: "—", admin: "Approve", super_admin: "Full control", client: "Count only" },
       { key: "retake_manage", label: "Review & approve assessment retake requests", student: "Request only", me: "Approve", counsellor: "—", admin: "View status", super_admin: "Full control", client: "Count only" },
       { key: "bulk_import", label: "Bulk import student spreadsheets & documents", student: "—", me: "Import", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
-      { key: "assessments_manage", label: "Configure assessment modules & test codes", student: "Take assigned", me: "Issue codes", counsellor: "View results", admin: "View status", super_admin: "Full control", client: "Aggregate" },
+      { key: "assessments_manage", label: "Configure assessment modules & test codes", student: "Take assigned", me: "Issue codes & paper submit", counsellor: "View results", admin: "View status", super_admin: "Full control", client: "Aggregate" },
       { key: "counselling_notes", label: "Counselling sessions & confidential notes", student: "Permitted summary", me: "—", counsellor: "Assigned", admin: "Restricted", super_admin: "Authorised audit", client: "Restricted" },
+      { key: "counselling_booking", label: "Request / schedule counselling sessions", student: "Request only", me: "—", counsellor: "Assigned", admin: "View status", super_admin: "Full control", client: "—" },
       { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
-      { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "Restricted", super_admin: "Full control", client: "—" },
+      { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "View only", super_admin: "Full control", client: "—" },
       { key: "accounts_roles", label: "Create accounts, assign, edit & revoke roles", student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
       { key: "master_data", label: "Manage districts, blocks, institutions, categories & years", student: "—", me: "View", counsellor: "View", admin: "Restricted", super_admin: "Full control", client: "Filter" },
       { key: "programme_settings", label: "Programme settings, audit trails & exports", student: "Own PDF", me: "M&E exports", counsellor: "Case reports", admin: "Permitted reports", super_admin: "Full control", client: "Impact & annexures" },
@@ -1254,7 +1256,7 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
         id: `asgn-${idx + 1}`,
         student_ref: s.student_ref,
         student_name: s.full_name,
-        institution: s.school,
+        institution: s.institution,
         counsellor_name: DEMO_COUNSELLOR_NAME,
         counsellor_email: DEMO_COUNSELLOR,
         assigned_on: daysFromNow(-(25 - idx)),
@@ -1283,16 +1285,22 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
       },
     ],
     auditTrail: [
-      { id: "aud-1", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured RBAC permission matrix", action_type: "permission_change", target: "Platform RBAC", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Locked confidential counselling notes from Admin & Client views", timestamp: iso(-4) },
-      { id: "aud-2", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured 106-question assessment module", action_type: "assessment", target: "AVN-CORE-106", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Enabled auto-code issuance upon M&E verification across all cohorts", timestamp: iso(-3) },
-      { id: "aud-3", actor: "M&E Coordinator", role: "M&E", action: "Verified student into Programme Base", action_type: "verification", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "verified", detail: "Uploaded School ID Card and moved record to Programme Base", timestamp: iso(-2) },
-      { id: "aud-4", actor: "M&E Coordinator", role: "M&E", action: "Returned registration for correction", action_type: "verification", target: "EKH-2026-009 (Badashisha Wahlang)", district: "West Garo Hills", institution: "Tura Government Higher Secondary School", status: "returned", detail: "Date of birth does not match school admission record", timestamp: iso(-2) },
-      { id: "aud-5", actor: "Programme Administrator", role: "Admin", action: "Corrected institution block mapping", action_type: "student_update", target: "EKH-2026-005 (Pynshai Marbaniang)", district: "East Khasi Hills", institution: "Pynursla Government Higher Secondary School", status: "applied", detail: "Updated block Mylliem -> Shillong Urban", timestamp: iso(-1) },
-      { id: "aud-6", actor: "Programme Administrator", role: "Admin", action: "Executed CSV student roster import", action_type: "bulk_upload", target: "BATCH-2026-01", district: "Ri Bhoi", institution: "Nongpoh Government Higher Secondary School", status: "completed", detail: "Imported 18 records; 1 duplicate reference flagged for M&E check", timestamp: iso(-1) },
-      { id: "aud-7", actor: "Avenues Platform Lead", role: "Super Admin", action: "Assigned counsellor cohort", action_type: "counselling", target: "EKH-2026-003 (Baiamonlang Syiem)", district: "East Khasi Hills", institution: "Mylliem Higher Secondary School", status: "applied", detail: "Linked to Dr. Ibadahun Lyngdoh after 106Q completion", timestamp: iso(-1) },
-      { id: "aud-8", actor: "M&E Coordinator", role: "M&E", action: "Reviewed retake request", action_type: "assessment", target: "EKH-2026-003 (RET-EKH-001)", district: "East Khasi Hills", institution: "Mylliem Higher Secondary School", status: "pending", detail: "Queued retake review following Attempt #1 submission", timestamp: iso(0) },
-      { id: "aud-9", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Shared Career Action Plan", action_type: "counselling", target: "EKH-2026-002 (Daphisha Lyngdoh)", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Shared Allied Health & Science shortlist (confidential note retained private)", timestamp: iso(0) },
-      { id: "aud-10", actor: "Banri Khongwir", role: "Student", action: "Submitted self-registration profile", action_type: "student_update", target: "EKH-2026-001 (Banri Khongwir)", district: "East Khasi Hills", institution: "Government Girls Higher Secondary School, Shillong", status: "submitted", detail: "Entered Registration Base awaiting M&E verification", timestamp: iso(0) },
+      { id: "aud-1", actor: "Avenues Platform Lead", role: "Super Admin", action: "Configured RBAC permission matrix", action_type: "permission_change", target: "Platform RBAC", student_ref: "", student_name: "", district: "East Khasi Hills", institution: "All Institutions", status: "applied", detail: "Locked confidential counselling notes from Admin & Client views", timestamp: iso(-4) },
+      { id: "aud-2", actor: "Banri Khongwir", role: "Student", action: "Student self-registration", action_type: "student_update", target: "EKH-2026-001 (Banri Khongwir)", student_ref: "EKH-2026-001", student_name: "Banri Khongwir", district: "East Khasi Hills", institution: "Government Girls Higher Secondary School, Shillong", status: "submitted", detail: "Created student record · Entered Registration Base", timestamp: iso(-4) },
+      { id: "aud-3", actor: "M&E Coordinator", role: "M&E", action: "M&E assisted registration", action_type: "bulk_upload", target: "EKH-2026-002 (Daphisha Lyngdoh)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "submitted", detail: "Created student on behalf · Entered Registration Base", timestamp: iso(-3) },
+      { id: "aud-4", actor: "Programme Administrator", role: "Admin", action: "Executed CSV student roster import", action_type: "bulk_upload", target: "BATCH-2026-01", student_ref: "", student_name: "", district: "Ri Bhoi", institution: "Nongpoh Government Higher Secondary School", status: "completed", detail: "Imported 18 records; 1 duplicate reference flagged for M&E check", timestamp: iso(-3) },
+      { id: "aud-5", actor: "M&E Coordinator", role: "M&E", action: "Verified student into Programme Base", action_type: "verification", target: "EKH-2026-002 (Daphisha Lyngdoh)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "verified", detail: "Uploaded School ID Card and moved record to Programme Base", timestamp: iso(-2) },
+      { id: "aud-6", actor: "M&E Coordinator", role: "M&E", action: "Returned registration for correction", action_type: "verification", target: "EKH-2026-009 (Badashisha Wahlang)", student_ref: "EKH-2026-009", student_name: "Badashisha Wahlang", district: "West Garo Hills", institution: "Tura Government Higher Secondary School", status: "returned", detail: "Date of birth does not match school admission record", timestamp: iso(-2) },
+      { id: "aud-7", actor: "Programme Administrator", role: "Admin", action: "Corrected student record", action_type: "student_update", target: "EKH-2026-005 (Pynshai Marbaniang)", student_ref: "EKH-2026-005", student_name: "Pynshai Marbaniang", district: "East Khasi Hills", institution: "Pynursla Government Higher Secondary School", status: "applied", detail: "Updated block Mylliem -> Shillong Urban", timestamp: iso(-1) },
+      { id: "aud-8", actor: "Daphisha Lyngdoh", role: "Student", action: "Completed assessment (Attempt #1) · Student online", action_type: "assessment", target: "EKH-2026-002 (Daphisha Lyngdoh)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Submitted by Student · Profile INFJ · Investigative", timestamp: iso(-1) },
+      { id: "aud-9", actor: "M&E Coordinator", role: "M&E", action: "Completed assessment (Attempt #1) · Paper submit by M&E", action_type: "assessment", target: "EKH-2026-004", student_ref: "EKH-2026-004", student_name: "Paper cohort student", district: "East Khasi Hills", institution: "Programme-wide", status: "completed", detail: "Paper OMR entered by M&E", timestamp: iso(-1) },
+      { id: "aud-10", actor: "Avenues Platform Lead", role: "Super Admin", action: "Assigned counsellor to student", action_type: "counselling", target: "EKH-2026-002 (Daphisha Lyngdoh)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "applied", detail: `Linked to ${DEMO_COUNSELLOR_NAME} after 106Q completion`, timestamp: iso(-1) },
+      { id: "aud-11", actor: "Daphisha Lyngdoh", role: "Student", action: "Requested 1-on-1 counselling session", action_type: "counselling", target: "EKH-2026-002 (REQ-EKH-001)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "requested", detail: "Preferred online session · Career pathway discussion", timestamp: iso(0) },
+      { id: "aud-12", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Opened counselling request", action_type: "counselling", target: "EKH-2026-002 (REQ-EKH-001)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "requested", detail: "Viewed case from Individual counselling queue", timestamp: iso(0) },
+      { id: "aud-13", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Accepted 1-on-1 counselling request", action_type: "counselling", target: "EKH-2026-002 (REQ-EKH-001)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "acknowledged", detail: "Request moved to Session pending", timestamp: iso(0) },
+      { id: "aud-14", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Created individual counselling session", action_type: "counselling", target: "EKH-2026-002 (REQ-EKH-001)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "scheduled", detail: "Scheduled video session", timestamp: iso(0) },
+      { id: "aud-15", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Completed 1-on-1 counselling session", action_type: "counselling", target: "EKH-2026-002 (REQ-EKH-003)", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Attendance present · Remarks saved to student profile", timestamp: iso(0) },
+      { id: "aud-16", actor: DEMO_COUNSELLOR_NAME, role: "Counsellor", action: "Completed group counselling session", action_type: "counselling", target: "GRP-EKH-002", student_ref: "", student_name: "", district: "East Khasi Hills", institution: "St. Edmund's Higher Secondary School", status: "completed", detail: "Attendance recorded · Group report available for download", timestamp: iso(0) },
     ],
     meAudit: [
       { id: "mea-1", student_ref: "EKH-2026-002", student_name: "Daphisha Lyngdoh", action: "Verified into Programme Base", status: "verified", document: "ekh-2026-002-school-id.pdf", detail: "ID document checked against St. Edmund's register", by: "M&E Coordinator", at: iso(-1) },
@@ -1306,7 +1314,6 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
 export function createMockStore(options: { counsellorEmail?: string } = {}) {
   const counsellorEmail = options.counsellorEmail || DEMO_COUNSELLOR;
   const students = buildMockStudents(counsellorEmail);
-  const adminStudents = buildAdminStudents(students);
   const groups = buildMockGroups(students, counsellorEmail);
   const extras = buildMockClientExtras();
   const superAdmin = buildMockSuperAdminState(students);
@@ -1344,7 +1351,7 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
         student_ref: students[2]?.student_ref || "EKH-2026-003",
         student_name: students[2]?.full_name || "Baiamonlang Syiem",
         student_email: students[2]?.email || "baiamonlang.syiem@student.demo",
-        institution: students[2]?.school || SCHOOLS[2].name,
+        institution: students[2]?.institution || SCHOOLS[2].name,
         district: students[2]?.district || "East Khasi Hills",
         previous_attempt: 1,
         previous_date: daysFromNow(-12),
@@ -1361,9 +1368,8 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
     BulkUploadBatch: [],
     AdminTask: [],
     AdminReportLog: [],
-    // portal helpers
-    _adminStudents: adminStudents,
-    _corrections: buildMockCorrections(adminStudents),
+    // portal helpers — single Student list (no _adminStudents copy)
+    _corrections: buildMockCorrections(students),
     _batches: buildMockBatches(),
     _tasks: buildMockTasks(),
     _adminReports: buildMockAdminReports(),
@@ -1436,10 +1442,28 @@ let cachedStore: any = null;
 function loadStoreFromStorage() {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORE_STORAGE_KEY);
+    let raw = window.localStorage.getItem(STORE_STORAGE_KEY);
+    if (!raw) {
+      for (const key of LEGACY_STORE_KEYS) {
+        raw = window.localStorage.getItem(key);
+        if (raw) break;
+      }
+    }
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.Student)) return null;
+    parsed.Student = migrateStudentCollection(parsed.Student);
+    // Drop deprecated Admin copy — quality already on Student after migrate
+    if (parsed._adminStudents) {
+      const qualityById = new Map(
+        (parsed._adminStudents || []).map((row: any) => [row.id, row.quality]),
+      );
+      parsed.Student = parsed.Student.map((s: any) => ({
+        ...s,
+        quality: s.quality || qualityById.get(s.id) || s.quality,
+      }));
+      delete parsed._adminStudents;
+    }
     return parsed;
   } catch {
     return null;
@@ -1455,32 +1479,43 @@ export function persistMockStore(store = cachedStore) {
   }
 }
 
+/** @deprecated No-op — Admin reads store.Student directly. Kept so callers compile. */
 export function syncAdminStudentsFromStudents(store = getMockStore()) {
-  const existingById = new Map((store._adminStudents || []).map((row: any) => [row.id, row]));
-  store._adminStudents = (store.Student || []).map((student: any, idx: number) => {
-    const prev = existingById.get(student.id) as any;
-    const row = studentToAdminRow({ ...student, _quality: prev?.quality }, idx);
-    if (prev?.quality) row.quality = prev.quality;
-    return row;
-  });
+  if (!store?.Student) return;
+  store.Student = migrateStudentCollection(store.Student);
+  delete store._adminStudents;
 }
 
 export function getMockStore() {
   if (!cachedStore) {
     const restored = loadStoreFromStorage();
     cachedStore = restored || createMockStore();
+    if (cachedStore?.Student) {
+      cachedStore.Student = migrateStudentCollection(cachedStore.Student);
+      delete cachedStore._adminStudents;
+    }
     if (restored?._superAdmin?.rbacMatrix) {
       const defaults = [
         { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
-        { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "Restricted", super_admin: "Full control", client: "—" },
+        { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "View only", super_admin: "Full control", client: "—" },
+        { key: "counselling_booking", label: "Request / schedule counselling sessions", student: "Request only", me: "—", counsellor: "Assigned", admin: "View status", super_admin: "Full control", client: "—" },
       ];
       defaults.forEach((def) => {
         if (!cachedStore._superAdmin.rbacMatrix.some((r: any) => r.key === def.key)) {
           cachedStore._superAdmin.rbacMatrix.push(def);
         }
       });
+      const contentRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "content_library");
+      if (contentRow && String(contentRow.admin).toLowerCase() === "restricted") {
+        contentRow.admin = "View only";
+      }
+      const verifyRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "me_verification");
+      if (verifyRow && String(verifyRow.admin).toLowerCase() === "view only") {
+        verifyRow.admin = "Approve";
+      }
     }
-    if (!restored) persistMockStore(cachedStore);
+    if (restored) persistMockStore(cachedStore);
+    else persistMockStore(cachedStore);
   }
   return cachedStore;
 }

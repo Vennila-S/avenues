@@ -7,7 +7,6 @@ import { base44 } from "@/api/base44Client";
 import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import {
-  PRIORITIES,
   STUDENT_REQUEST_SOURCE,
   addDaysISO,
   cohortShort,
@@ -55,7 +54,6 @@ export function CreateIndividualSessionForm({
     student_ref: "",
     presenting_concern: "",
     objective: "",
-    priority: "routine",
     appointment_date: addDaysISO(3),
     start_time: "10:00",
     end_time: "10:45",
@@ -134,7 +132,7 @@ export function CreateIndividualSessionForm({
         source: STUDENT_REQUEST_SOURCE,
         presenting_concern: form.presenting_concern.trim(),
         objective: focus,
-        priority: form.priority,
+        priority: "routine",
         status: "scheduled",
         appointment_date: form.appointment_date,
         start_time: form.start_time,
@@ -190,7 +188,6 @@ export function CreateIndividualSessionForm({
         student_ref: "",
         presenting_concern: "",
         objective: "",
-        priority: "routine",
         appointment_date: addDaysISO(3),
         start_time: "10:00",
         end_time: "10:45",
@@ -241,15 +238,6 @@ export function CreateIndividualSessionForm({
           </select>
         </Field>
         <Detail label="Institution" value={selected?.school || "Set by the student record"} />
-        <Field label="Priority" hint="Routine career guidance is not a safeguarding emergency.">
-          <select value={form.priority} onChange={(event) => setField("priority", event.target.value)} className={selectCls}>
-            {PRIORITIES.map((priority) => (
-              <option key={priority.key} value={priority.key}>
-                {priority.label}
-              </option>
-            ))}
-          </select>
-        </Field>
         <Field label="Online or offline" hint="Offline sessions need a venue.">
           <select
             value={form.mode}

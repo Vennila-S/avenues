@@ -23,9 +23,11 @@ export const CATEGORY_LABEL = {
 
 export const REGISTRATION_LABEL = {
   submitted: "Submitted",
-  pending_verification: "Pending verification",
+  pending_verification: "Under review",
+  resubmitted: "Resubmitted",
   returned: "Returned for correction",
   verified: "Verified",
+  rejected: "Rejected",
   exception: "Exception",
 };
 
@@ -72,7 +74,7 @@ const NEEDS_CORRECTION = new Set(["missing", "incorrect", "duplicate", "correcti
 
 export function needsCorrection(student) {
   if (!student) return false;
-  if (student.verification === "returned" || student.registration_status === "returned") return true;
+  if (student.registration_status === "returned") return true;
   return NEEDS_CORRECTION.has(student.quality?.status);
 }
 
@@ -87,30 +89,40 @@ export function matchesQuality(student, value) {
 export function filterStudents(students, filters) {
   const search = String(filters.search || "").trim().toLowerCase();
   return students.filter((student) => {
+    if (filters.showArchived) {
+      if (!student.archived) return false;
+    } else if (student.archived) {
+      return false;
+    }
+    const fullName = student.full_name || student.name || "";
+    const studentRef = student.student_ref || student.ref || "";
+    const category = student.institution_category || student.category || "";
+    const registeredOn = student.registered_on || student.registration_date || "";
     if (search) {
-      const haystack = `${student.name} ${student.ref} ${student.institution} ${student.district} ${student.block} ${student.email}`.toLowerCase();
+      const haystack = `${fullName} ${studentRef} ${student.institution} ${student.district} ${student.block} ${student.email}`.toLowerCase();
       if (!haystack.includes(search)) return false;
     }
-    if (filters.ref && !student.ref.toLowerCase().includes(filters.ref.trim().toLowerCase())) return false;
-    if (filters.name && !student.name.toLowerCase().includes(filters.name.trim().toLowerCase())) return false;
+    if (filters.ref && !String(studentRef).toLowerCase().includes(filters.ref.trim().toLowerCase())) return false;
+    if (filters.name && !String(fullName).toLowerCase().includes(filters.name.trim().toLowerCase())) return false;
     if (filters.district && student.district !== filters.district) return false;
     if (filters.block && student.block !== filters.block) return false;
     if (filters.institution && student.institution !== filters.institution) return false;
-    if (filters.category && student.category !== filters.category) return false;
+    if (filters.category && category !== filters.category) return false;
     if (filters.classYear && student.grade !== filters.classYear) return false;
     if (filters.cohort && student.cohort !== filters.cohort) return false;
     if (filters.gender && student.gender !== filters.gender) return false;
     if (filters.ageGroup && student.age_group !== filters.ageGroup) return false;
     if (filters.registration && student.registration_status !== filters.registration) return false;
-    if (filters.verification === "awaiting") {
-      if (!["pending", "under_review"].includes(student.verification)) return false;
-    } else if (filters.verification && student.verification !== filters.verification) {
+    // verification filter uses real registration_status values only (pending_verification, not under_review/awaiting)
+    if (filters.verification === "awaiting" || filters.verification === "under_review") {
+      if (student.registration_status !== "pending_verification" && student.registration_status !== "submitted") return false;
+    } else if (filters.verification && student.registration_status !== filters.verification) {
       return false;
     }
     if (filters.assessment && student.assessment_status !== filters.assessment) return false;
     if (!matchesQuality(student, filters.quality)) return false;
-    if (filters.from && student.registration_date && student.registration_date < filters.from) return false;
-    if (filters.to && student.registration_date && student.registration_date > filters.to) return false;
+    if (filters.from && registeredOn && registeredOn < filters.from) return false;
+    if (filters.to && registeredOn && registeredOn > filters.to) return false;
     return true;
   });
 }
@@ -156,28 +168,29 @@ export function countBy(students, keyFn) {
 }
 
 export function summaryOf(students, dataset) {
-  const verified = students.filter((student) => student.programme_base);
-  const pending = students.filter((student) =>
-    ["pending", "under_review"].includes(student.verification),
+  const active = students.filter((student) => !student.archived);
+  const verified = active.filter((student) => student.registration_status === "verified");
+  const pending = active.filter((student) =>
+    ["submitted", "pending_verification", "resubmitted"].includes(student.registration_status),
   );
-  const returned = students.filter((student) => student.verification === "returned");
-  const exceptions = students.filter((student) => student.verification === "exception");
-  const quality = countBy(students, (student) => student.quality.status);
+  const returned = active.filter((student) => student.registration_status === "returned");
+  const exceptions = active.filter((student) => student.registration_status === "exception");
+  const quality = countBy(active, (student) => student.quality?.status || "needs_review");
   const corrections = dataset.corrections.filter((row) =>
-    students.some((student) => student.ref && student.ref === row.student_ref),
+    active.some((student) => (student.student_ref || student.ref) === row.student_ref),
   );
   const reviewedRefs = new Set(corrections.map((row) => row.student_ref));
   const openTasks = dataset.tasks.filter((task) => ["open", "in_progress"].includes(task.status));
 
   return {
-    total: students.length,
-    registrationBase: students.length,
+    total: active.length,
+    registrationBase: active.length,
     programmeBase: verified.length,
     pending: pending.length,
-    underReview: students.filter((student) => student.verification === "under_review").length,
+    underReview: active.filter((student) => student.registration_status === "pending_verification").length,
     returned: returned.length,
     exceptions: exceptions.length,
-    reverification: students.filter((student) => student.quality.reverification).length,
+    reverification: active.filter((student) => student.quality?.reverification).length,
     missing: quality.missing || 0,
     incorrect: quality.incorrect || 0,
     duplicate: quality.duplicate || 0,
@@ -185,7 +198,7 @@ export function summaryOf(students, dataset) {
     verifiedData: quality.verified || 0,
     correctedData: quality.correction_completed || 0,
     reviewed: reviewedRefs.size,
-    pendingCorrections: students.filter((student) => needsCorrection(student)).length,
+    pendingCorrections: active.filter((student) => needsCorrection(student)).length,
     correctionsCompleted: new Set(corrections.map((row) => row.group || row.id)).size,
     uploads: dataset.batches.length,
     uploadsWithErrors: dataset.batches.filter((batch) =>
@@ -195,7 +208,7 @@ export function summaryOf(students, dataset) {
     reportsGenerated: dataset.reports.length,
     openTasks: openTasks.length,
     completedTasks: dataset.tasks.filter((task) => task.status === "completed").length,
-    assessed: students.filter((student) => ["completed", "reviewed"].includes(student.assessment_status)).length,
+    assessed: active.filter((student) => ["completed", "reviewed"].includes(student.assessment_status)).length,
   };
 }
 
@@ -289,7 +302,7 @@ export function institutionProgress(students) {
         institution: student.institution || "Not recorded",
         district: student.district,
         block: student.block,
-        category: student.category,
+        category: student.institution_category || student.category,
         registered: 0,
         verified: 0,
         pending: 0,
@@ -298,10 +311,10 @@ export function institutionProgress(students) {
         exceptions: 0,
       });
     row.registered += 1;
-    if (student.programme_base) row.verified += 1;
-    if (["pending", "under_review"].includes(student.verification)) row.pending += 1;
-    if (student.verification === "returned") row.returned += 1;
-    if (student.verification === "exception") row.exceptions += 1;
+    if (student.registration_status === "verified" || student.programme_base) row.verified += 1;
+    if (["pending_verification", "submitted", "resubmitted"].includes(student.registration_status)) row.pending += 1;
+    if (student.registration_status === "returned") row.returned += 1;
+    if (student.registration_status === "exception") row.exceptions += 1;
     if (needsCorrection(student)) row.review += 1;
   });
   return Object.values(map)
@@ -310,19 +323,28 @@ export function institutionProgress(students) {
 }
 
 // Import template: the field definitions the platform already stores.
+/** Same roster columns Admin and Super Admin use — aligned with M&E bulk registration. */
 export const TEMPLATE_FIELDS = [
-  { key: "student_reference", label: "Unique Student Reference", required: true, aliases: ["reference", "student ref", "student_ref", "id"] },
-  { key: "student_name", label: "Student Name", required: true, aliases: ["name", "full name", "student"] },
+  { key: "student_name", label: "Student Name", required: true, aliases: ["name", "full name", "student", "student_name"] },
+  { key: "email", label: "Email", required: true, aliases: ["e-mail", "email address", "email_address"] },
   { key: "institution", label: "Institution", required: true, aliases: ["school", "institute", "college"] },
-  { key: "district", label: "District", required: false, aliases: ["dist"] },
-  { key: "block", label: "Block", required: true, aliases: ["block name"] },
+  { key: "district", label: "District", required: true, aliases: ["dist", "district_name"] },
+  { key: "block", label: "Block", required: false, aliases: ["block name", "block_name"] },
   { key: "institution_category", label: "Institution Category", required: false, aliases: ["category", "type"] },
-  { key: "class_year", label: "Class / Year", required: true, aliases: ["class", "grade", "year"] },
-  { key: "cohort", label: "Cohort", required: true, aliases: ["group"] },
+  { key: "class_year", label: "Class / Grade", required: true, aliases: ["class", "grade", "year", "class_grade", "class_year"] },
+  { key: "stream", label: "Stream", required: false, aliases: ["stream_name"] },
   { key: "gender", label: "Gender", required: false, aliases: ["sex"] },
   { key: "date_of_birth", label: "Date of Birth (YYYY-MM-DD)", required: false, aliases: ["dob", "birth date"] },
-  { key: "email", label: "Email", required: false, aliases: ["e-mail", "email address"] },
-  { key: "phone", label: "Phone", required: false, aliases: ["mobile", "contact"] },
+  { key: "phone", label: "Phone / Mobile", required: false, aliases: ["mobile", "contact"] },
+  {
+    key: "paper_submit",
+    label: "Paper submit (yes/no)",
+    required: false,
+    aliases: ["paper_submit", "paper submit", "papersubmit", "submit_mode", "paper"],
+  },
+  // Optional legacy columns — accepted if present, not required (refs are assigned on import like M&E).
+  { key: "student_reference", label: "Student Reference (optional)", required: false, aliases: ["reference", "student ref", "student_ref", "id"] },
+  { key: "cohort", label: "Cohort (optional)", required: false, aliases: ["group"] },
 ];
 
 export function autoMap(headers) {
@@ -397,8 +419,11 @@ export function parseCsv(text) {
 }
 
 export function templateCsv() {
+  const headers = TEMPLATE_FIELDS.filter((field) => !["student_reference", "cohort"].includes(field.key)).map(
+    (field) => field.label,
+  );
   return [
-    TEMPLATE_FIELDS.map((field) => field.label).join(","),
-    "EKH-2026-0901,Merisha Kharbuli,St. Anthony's College,East Khasi Hills,Shillong Urban,private,B.A 1st year,college,female,2007-04-18,merisha@example.org,9863000000",
+    headers.join(","),
+    "Merisha Kharbuli,merisha@example.org,St. Anthony's College,East Khasi Hills,Shillong Urban,private,Class XI,Science,female,2007-04-18,9863000000,no",
   ].join("\r\n");
 }

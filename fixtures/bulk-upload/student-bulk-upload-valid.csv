@@ -1,0 +1,6 @@
+student_name,email_address,institution,district_name,block_name,institution_category,class_grade,stream,gender,date_of_birth,mobile,paper_submit
+Phidalin Kharkongor,phidalin.kharkongor@student.demo,"Mylliem Higher Secondary School",East Khasi Hills,Mylliem,government,Class XI,Science,female,2008-02-14,9863111001,no
+Rilang Lyngdoh,rilang.lyngdoh@student.demo,"St. Edmund's Higher Secondary School",East Khasi Hills,Shillong Urban,private,Class XII,Arts,male,2007-11-03,9863111002,yes
+Ibadasuk Marbaniang,ibadasuk.marbaniang@student.demo,"Mawphlang Secondary School",East Khasi Hills,Mawphlang,government_aided,Class X,General,female,2009-05-21,9863111003,no
+Banteilang Nongrum,banteilang.nongrum@student.demo,"Pynursla Government Higher Secondary School",East Khasi Hills,Pynursla,government,Class XI,Commerce,male,2008-08-09,9863111004,yes
+Wanrisa Diengdoh,wanrisa.diengdoh@student.demo,"Government Girls Higher Secondary School, Shillong",East Khasi Hills,Shillong Urban,government,Class IX,General,female,2010-01-27,9863111005,no

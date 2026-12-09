@@ -6,9 +6,25 @@ import {
   persistMockStore,
   syncAdminStudentsFromStudents,
 } from "@/lib/mockData";
+import { assertWorkspacePermission } from "@/lib/rbac";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const nowIso = () => new Date().toISOString();
+
+/** Confirm copy for discarding a duplicate Registration Base row (includes audit who/when). */
+export function discardDuplicateConfirmMessage(
+  student: { student_ref?: string; full_name?: string; email?: string },
+  actorName: string,
+  when = new Date().toLocaleString("en-IN", { hour12: false }),
+) {
+  const ref = student.student_ref || "this record";
+  const name = student.full_name || "unnamed student";
+  return `Discard duplicate ${ref} (${name})? This removal is audited as ${actorName} at ${when}.`;
+}
+
+function institutionOf(student: any) {
+  return student?.institution || student?.school || "";
+}
 
 function inferActionType(action: string) {
   const lower = action.toLowerCase();
@@ -17,12 +33,29 @@ function inferActionType(action: string) {
   if (lower.includes("master") || lower.includes("district") || lower.includes("block") || lower.includes("institution") || lower.includes("academic year")) return "master_data";
   if (lower.includes("export") || lower.includes("annexure") || lower.includes("report")) return "report_export";
   if (lower.includes("verif") || lower.includes("return") || lower.includes("exception")) return "verification";
-  if (lower.includes("bulk") || lower.includes("csv") || lower.includes("import")) return "bulk_upload";
-  if (lower.includes("assessment") || lower.includes("module") || lower.includes("retake") || lower.includes("code")) return "assessment";
-  if (lower.includes("counsell") || lower.includes("session") || lower.includes("follow-up")) return "counselling";
+  if (lower.includes("bulk") || lower.includes("csv") || lower.includes("import") || lower.includes("upload") || lower.includes("registered")) return "bulk_upload";
+  if (lower.includes("assessment") || lower.includes("module") || lower.includes("retake") || lower.includes("code") || lower.includes("paper")) return "assessment";
+  if (lower.includes("assign") && lower.includes("counsellor")) return "counselling";
+  if (lower.includes("counsell") || lower.includes("session") || lower.includes("follow-up") || lower.includes("1-on-1") || lower.includes("group")) return "counselling";
   if (lower.includes("setting") || lower.includes("approval")) return "programme_setting";
+  if (lower.includes("correct") || lower.includes("self-registration") || lower.includes("create")) return "student_update";
   return "student_update";
 }
+
+/** Pull EKH student ref from targets like "EKH-2026-002 (Name)" or bare refs. */
+export function extractStudentRef(value: string) {
+  const m = String(value || "").match(/\b(EKH-\d{4}-\d+)\b/i);
+  return m ? m[1].toUpperCase() : "";
+}
+
+type AuditMeta = {
+  district?: string;
+  institution?: string;
+  status?: string;
+  action_type?: string;
+  student_ref?: string;
+  student_name?: string;
+};
 
 function appendAudit(
   store: any,
@@ -31,10 +64,11 @@ function appendAudit(
   action: string,
   target: string,
   detail: string,
-  meta: { district?: string; institution?: string; status?: string; action_type?: string } = {},
+  meta: AuditMeta = {},
 ) {
   if (!store._superAdmin) return;
   if (!Array.isArray(store._superAdmin.auditTrail)) store._superAdmin.auditTrail = [];
+  const studentRef = meta.student_ref || extractStudentRef(target) || extractStudentRef(detail);
   store._superAdmin.auditTrail.unshift({
     id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     actor,
@@ -42,12 +76,40 @@ function appendAudit(
     action,
     action_type: meta.action_type || inferActionType(action),
     target,
+    student_ref: studentRef || "",
+    student_name: meta.student_name || "",
     district: meta.district || "East Khasi Hills",
     institution: meta.institution || "Programme-wide",
     status: meta.status || "applied",
     detail,
     timestamp: nowIso(),
   });
+}
+
+/** Public lifecycle audit writer — used by counsellor/admin UI paths that are not inside demoStoreOps mutators. */
+export function logPlatformAudit(params: {
+  actor: string;
+  role: string;
+  action: string;
+  target: string;
+  detail: string;
+  district?: string;
+  institution?: string;
+  status?: string;
+  action_type?: string;
+  student_ref?: string;
+  student_name?: string;
+}) {
+  const store = getMockStore();
+  appendAudit(store, params.actor, params.role, params.action, params.target, params.detail, {
+    district: params.district,
+    institution: params.institution,
+    status: params.status,
+    action_type: params.action_type,
+    student_ref: params.student_ref,
+    student_name: params.student_name,
+  });
+  persistMockStore(store);
 }
 
 function appendMeAudit(
@@ -101,7 +163,9 @@ export function registerStudentRecord(payload: {
   phone?: string;
   date_of_birth?: string;
   gender?: string;
-  school: string;
+  institution?: string;
+  /** @deprecated use institution */
+  school?: string;
   district: string;
   block?: string;
   institution_category?: string;
@@ -121,7 +185,8 @@ export function registerStudentRecord(payload: {
         ? "xi_xii"
         : "college";
   const masterSchools = store._superAdmin?.masterData?.institutions || SCHOOLS;
-  const matchedSchool = masterSchools.find((s: any) => s.name === payload.school);
+  const institutionName = String(payload.institution || payload.school || "").trim();
+  const matchedSchool = masterSchools.find((s: any) => s.name === institutionName);
   const emailLower = payload.email.trim().toLowerCase();
   const duplicate = (store.Student || []).find((s: any) => String(s.email || "").toLowerCase() === emailLower);
 
@@ -131,7 +196,7 @@ export function registerStudentRecord(payload: {
     full_name: payload.full_name.trim(),
     email: payload.email.trim(),
     phone: (payload.phone || "").trim(),
-    school: payload.school.trim(),
+    institution: institutionName,
     district: payload.district || "East Khasi Hills",
     block: payload.block || matchedSchool?.block || "Shillong Urban",
     institution_category: payload.institution_category || matchedSchool?.category || "government",
@@ -160,6 +225,7 @@ export function registerStudentRecord(payload: {
     engagement_status: "active",
     counsellor_email: "",
     counsellor_name: "",
+    profile: "",
     interest_cluster: "",
     mbti_type: "",
     learning_style: "",
@@ -178,7 +244,7 @@ export function registerStudentRecord(payload: {
       full_name: student.full_name,
       email: student.email,
       workspace: "student",
-      scope: `${student.district} · ${student.school}`,
+      scope: `${student.district} · ${student.institution}`,
       active: true,
       last_login: "Registered today",
     });
@@ -193,7 +259,7 @@ export function registerStudentRecord(payload: {
       student.full_name,
       "Registered on student's behalf",
       "—",
-      `${student.school} · ${student.grade} (Entered Registration Base)`,
+      `${student.institution} · ${student.grade} (Entered Registration Base)`,
       payload.actorName || "M&E Coordinator",
     );
   }
@@ -204,6 +270,14 @@ export function registerStudentRecord(payload: {
     sourceLabel,
     `${studentRef} (${student.full_name})`,
     `Added to Registration Base (${student.registration_status})`,
+    {
+      district: student.district,
+      institution: student.institution,
+      status: student.registration_status,
+      action_type: payload.registeredBy === "me" ? "bulk_upload" : "student_update",
+      student_ref: studentRef,
+      student_name: student.full_name,
+    },
   );
   persistMockStore(store);
   return student;
@@ -226,6 +300,7 @@ export function reviewStudentByME(params: {
   reason?: string;
   reviewerName?: string;
 }) {
+  assertWorkspacePermission("me_verification", "approve", ["me", "admin", "super_admin"]);
   const store = getMockStore();
   const student = (store.Student || []).find((row: any) => row.id === params.studentId || row.student_ref === params.studentId);
   if (!student) throw new Error("Student record not found");
@@ -272,10 +347,17 @@ export function reviewStudentByME(params: {
       student.assessment_status = "assigned";
       student.journey_stage = "assessment_assigned";
     }
+    if (!student.submission_mode) {
+      student.submission_mode = "student";
+      student.paper_submit = false;
+    }
     // Issue ONE test code only if the student does not already have an active or completed initial code
-    if (!student.test_code || student.code_status === "not_issued") {
-      student.test_code = generateUniqueTestCode(student.student_ref);
-      student.code_status = "available";
+    // and is not marked Paper submit.
+    if (student.submission_mode !== "paper" && student.paper_submit !== true) {
+      if (!student.test_code || student.code_status === "not_issued") {
+        student.test_code = generateUniqueTestCode(student.student_ref);
+        student.code_status = "available";
+      }
     }
   }
   student.updated_date = nowIso();
@@ -311,8 +393,15 @@ export function reviewStudentByME(params: {
     "M&E",
     actionLabel,
     `${student.student_ref} (${student.full_name})`,
-    `${prevStatus} -> ${params.decision}${params.reason ? ` · ${params.reason}` : ""}`,
-    { district: student.district, institution: student.school, status: params.decision, action_type: "verification" },
+    `${prevStatus} -> ${params.decision}${params.reason ? ` · ${params.reason}` : ""}${params.documentName ? ` · Doc: ${params.documentName}` : ""}`,
+    {
+      district: student.district,
+      institution: institutionOf(student),
+      status: params.decision,
+      action_type: "verification",
+      student_ref: student.student_ref,
+      student_name: student.full_name,
+    },
   );
   pushStudentNotification(
     store,
@@ -339,13 +428,18 @@ export function updateStudentByME(params: {
   if (!student) throw new Error("Student record not found");
 
   const actor = params.actorName || "M&E Coordinator";
-  const diffs = Object.entries(params.patch)
+  const patch = { ...params.patch };
+  if (patch.school && !patch.institution) {
+    patch.institution = patch.school;
+    delete patch.school;
+  }
+  const diffs = Object.entries(patch)
     .filter(([k, v]) => student[k] !== v)
     .map(([k, v]) => `${k}: "${student[k] || "—"}" -> "${v || "—"}"`);
 
-  Object.assign(student, params.patch, { updated_date: nowIso() });
-  if (params.patch.school) {
-    const matched = (store._superAdmin?.masterData?.institutions || SCHOOLS).find((s: any) => s.name === params.patch.school);
+  Object.assign(student, patch, { updated_date: nowIso() });
+  if (patch.institution) {
+    const matched = (store._superAdmin?.masterData?.institutions || SCHOOLS).find((s: any) => s.name === patch.institution);
     if (matched) {
       student.district = matched.district;
       student.block = matched.block;
@@ -360,7 +454,7 @@ export function updateStudentByME(params: {
     id: `cor-me-${Date.now()}`,
     student_ref: student.student_ref,
     student_name: student.full_name,
-    institution: student.school,
+    institution: institutionOf(student),
     field: "me_correction",
     field_label: "M&E Details Correction",
     previous: "Prior record",
@@ -388,10 +482,17 @@ export function updateStudentByME(params: {
     store,
     actor,
     "M&E",
-    "Updated student details",
+    "Corrected student information",
     `${student.student_ref} (${student.full_name})`,
     `${summary} · ${params.reason}`,
-    { district: student.district, institution: student.school, status: "applied", action_type: "student_update" },
+    {
+      district: student.district,
+      institution: institutionOf(student),
+      status: "applied",
+      action_type: "student_update",
+      student_ref: student.student_ref,
+      student_name: student.full_name,
+    },
   );
   persistMockStore(store);
   return student;
@@ -399,9 +500,11 @@ export function updateStudentByME(params: {
 
 /** M&E removes/discards a confirmed duplicate row so Registration Base stays accurate. */
 export function discardDuplicateStudent(studentId: string, actorName = "M&E Coordinator") {
+  assertWorkspacePermission("student_records_delete", "delete", ["me", "super_admin"]);
   const store = getMockStore();
   const target = (store.Student || []).find((s: any) => s.id === studentId || s.student_ref === studentId);
   if (!target) return false;
+  const discardedAt = nowIso();
   store.Student = (store.Student || []).filter((s: any) => s.id !== target.id);
   syncAdminStudentsFromStudents(store);
   appendMeAudit(
@@ -410,7 +513,7 @@ export function discardDuplicateStudent(studentId: string, actorName = "M&E Coor
     target.full_name,
     "Discarded duplicate record",
     "—",
-    `Removed duplicate entry (${target.email}) from Registration Base`,
+    `Removed duplicate entry (${target.email}) from Registration Base · by ${actorName} at ${discardedAt}`,
     actorName,
     "discarded",
   );
@@ -420,8 +523,8 @@ export function discardDuplicateStudent(studentId: string, actorName = "M&E Coor
     "M&E",
     "Discarded duplicate record",
     `${target.student_ref} (${target.full_name})`,
-    `Removed duplicate registration (${target.email})`,
-    { district: target.district, institution: target.school, status: "discarded", action_type: "verification" },
+    `Removed duplicate registration (${target.email}) · by ${actorName} at ${discardedAt}`,
+    { district: target.district, institution: institutionOf(target), status: "discarded", action_type: "verification" },
   );
   persistMockStore(store);
   return true;
@@ -516,7 +619,7 @@ export function applyBulkDocumentAssignments(
       stu.full_name,
       postAttachAction === "verified" ? "Bulk ID attached & verified" : "Attached bulk ID document",
       fname,
-      `${docEntry.type} attached for ${stu.student_ref} (${stu.school})`,
+      `${docEntry.type} attached for ${stu.student_ref} (${institutionOf(stu)})`,
       reviewerName,
       stu.registration_status,
     );
@@ -560,27 +663,32 @@ export function resubmitStudentProfile(params: {
   if (!student) throw new Error("Student record not found");
 
   const prevGrade = student.grade;
-  const prevSchool = student.school;
+  const prevInstitution = institutionOf(student);
   const prevDob = student.date_of_birth;
   const prevBlock = student.block;
   const prevGender = student.gender;
   const wasReturned = student.registration_status === "returned" || student.registration_status === "exception";
 
-  Object.assign(student, params.patch, { updated_date: nowIso() });
-  if (params.patch.school) {
+  const patch = { ...params.patch };
+  if (patch.school && !patch.institution) {
+    patch.institution = patch.school;
+    delete patch.school;
+  }
+  Object.assign(student, patch, { updated_date: nowIso() });
+  if (patch.institution) {
     const institutions = store._superAdmin?.masterData?.institutions || SCHOOLS;
-    const matched = institutions.find((s: any) => s.name === params.patch.school);
+    const matched = institutions.find((s: any) => s.name === patch.institution);
     if (matched) {
-      student.district = params.patch.district || matched.district;
-      student.block = params.patch.block || matched.block;
+      student.district = patch.district || matched.district;
+      student.block = patch.block || matched.block;
       student.institution_category = matched.category || student.institution_category;
     }
   }
-  if (params.patch.grade) {
+  if (patch.grade) {
     student.cohort =
-      /IX|X\b/i.test(params.patch.grade) && !/XI/i.test(params.patch.grade)
+      /IX|X\b/i.test(patch.grade) && !/XI/i.test(patch.grade)
         ? "ix_x"
-        : /XI|XII/i.test(params.patch.grade)
+        : /XI|XII/i.test(patch.grade)
           ? "xi_xii"
           : "college";
   }
@@ -594,10 +702,11 @@ export function resubmitStudentProfile(params: {
 
   syncAdminStudentsFromStudents(store);
 
+  const nextInstitution = institutionOf(student);
   const changedLabel =
     prevDob !== student.date_of_birth
       ? "Date of birth"
-      : prevSchool !== student.school
+      : prevInstitution !== nextInstitution
         ? "Institution"
         : prevBlock !== student.block
           ? "Block"
@@ -607,8 +716,8 @@ export function resubmitStudentProfile(params: {
   const changedPrev =
     prevDob !== student.date_of_birth
       ? prevDob
-      : prevSchool !== student.school
-        ? prevSchool
+      : prevInstitution !== nextInstitution
+        ? prevInstitution
         : prevBlock !== student.block
           ? prevBlock
           : prevGender !== student.gender
@@ -617,8 +726,8 @@ export function resubmitStudentProfile(params: {
   const changedNext =
     prevDob !== student.date_of_birth
       ? student.date_of_birth
-      : prevSchool !== student.school
-        ? student.school
+      : prevInstitution !== nextInstitution
+        ? nextInstitution
         : prevBlock !== student.block
           ? student.block
           : prevGender !== student.gender
@@ -630,12 +739,12 @@ export function resubmitStudentProfile(params: {
     id: `cor-${Date.now()}`,
     student_ref: student.student_ref,
     student_name: student.full_name,
-    institution: student.school,
+    institution: nextInstitution,
     field:
       prevDob !== student.date_of_birth
         ? "date_of_birth"
-        : prevSchool !== student.school
-          ? "school"
+        : prevInstitution !== nextInstitution
+          ? "institution"
           : prevBlock !== student.block
             ? "block"
             : prevGender !== student.gender
@@ -671,7 +780,7 @@ export function resubmitStudentProfile(params: {
       "Resubmitted corrected registration",
       `${student.student_ref} (${student.full_name})`,
       `returned -> resubmitted · ${student.verification_note}`,
-      { district: student.district, institution: student.school, status: "resubmitted", action_type: "verification" },
+      { district: student.district, institution: nextInstitution, status: "resubmitted", action_type: "verification" },
     );
     pushStudentNotification(
       store,
@@ -688,7 +797,7 @@ export function resubmitStudentProfile(params: {
       "Updated profile details",
       `${student.student_ref} (${student.full_name})`,
       "Updated personal/academic details",
-      { district: student.district, institution: student.school, status: "applied", action_type: "student_update" },
+      { district: student.district, institution: nextInstitution, status: "applied", action_type: "student_update" },
     );
   }
 
@@ -736,11 +845,18 @@ export function toggleStudentActionStep(guidanceId: string, stepIndex: number) {
 }
 
 /** M&E bulk upload with duplicate prevention, validation error reporting, optional ID file attachment & cross-role account sync. */
+function wantsPaperSubmit(value: unknown) {
+  const flag = String(value ?? "no").trim().toLowerCase();
+  return ["yes", "y", "true", "1", "paper"].includes(flag);
+}
+
 export function bulkImportByME(
   rows: Array<{
     full_name: string;
     email: string;
-    school: string;
+    institution?: string;
+    /** @deprecated use institution */
+    school?: string;
     district: string;
     block?: string;
     institution_category?: string;
@@ -751,6 +867,8 @@ export function bulkImportByME(
     date_of_birth?: string;
     doc_name?: string;
     doc_type?: string;
+    /** yes/no — maps assessment channel during bulk student upload */
+    paper_submit?: string | boolean;
   }>,
   fileName: string,
   reviewerName = "M&E Coordinator",
@@ -773,10 +891,11 @@ export function bulkImportByME(
   rows.forEach((raw, idx) => {
     const emailLower = String(raw.email || "").trim().toLowerCase();
     const phoneTrim = String(raw.phone || "").trim();
+    const institutionName = String(raw.institution || raw.school || "").trim();
     const isDuplicate =
       Boolean(emailLower && existingEmails.has(emailLower)) || Boolean(phoneTrim && existingPhones.has(phoneTrim));
     const missingRequired =
-      !raw.full_name?.trim() || !emailLower || !raw.school?.trim() || !raw.grade?.trim();
+      !raw.full_name?.trim() || !emailLower || !institutionName || !raw.grade?.trim();
     const badEmail = Boolean(emailLower) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
 
     if (isDuplicate || missingRequired || badEmail) {
@@ -787,7 +906,8 @@ export function bulkImportByME(
         row_number: idx + 1,
         full_name: raw.full_name || "—",
         email: raw.email || "—",
-        school: raw.school || "—",
+        institution: institutionName || "—",
+        school: institutionName || "—",
         district: raw.district || "East Khasi Hills",
         grade: raw.grade || "—",
         reason: isDuplicate
@@ -803,7 +923,7 @@ export function bulkImportByME(
     const nextIndex = (store.Student?.length || 0) + 1;
     const studentRef = `EKH-2026-${String(nextIndex).padStart(3, "0")}`;
     const matchedSchool = masterSchools.find(
-      (s: any) => s.name.toLowerCase() === String(raw.school || "").trim().toLowerCase(),
+      (s: any) => s.name.toLowerCase() === institutionName.toLowerCase(),
     );
     const grade = raw.grade.trim();
     const cohort =
@@ -829,7 +949,7 @@ export function bulkImportByME(
       full_name: raw.full_name.trim(),
       email: raw.email.trim(),
       phone: phoneTrim,
-      school: raw.school.trim(),
+      institution: institutionName,
       district: raw.district?.trim() || matchedSchool?.district || "East Khasi Hills",
       block: raw.block?.trim() || matchedSchool?.block || "Shillong Urban",
       institution_category: raw.institution_category?.trim().toLowerCase() || matchedSchool?.category || "government",
@@ -865,7 +985,10 @@ export function bulkImportByME(
       counsellor_name: "",
       test_code: "",
       code_status: "not_issued",
+      submission_mode: wantsPaperSubmit(raw.paper_submit) ? "paper" : "student",
+      paper_submit: wantsPaperSubmit(raw.paper_submit),
       documents: docEntry ? [docEntry] : [],
+      profile: "",
       interest_cluster: "",
       mbti_type: "",
       learning_style: "",
@@ -888,7 +1011,7 @@ export function bulkImportByME(
         full_name: row.full_name,
         email: row.email,
         workspace: "student",
-        scope: `${row.district} · ${row.school}`,
+        scope: `${row.district} · ${row.institution}`,
         active: true,
         last_login: "Bulk registered",
       });
@@ -949,7 +1072,12 @@ export function startAssessmentWithCode(studentId: string, enteredCode: string) 
   if (target.registration_status !== "verified") {
     throw new Error("M&E verification is required before starting an assessment.");
   }
-  if (!target.test_code || target.code_status === "not_issued") {
+  if (target.submission_mode === "paper" || target.paper_submit === true) {
+    throw new Error(
+      "This assessment is marked Paper submit. Your test code is locked — M&E will enter answers on your behalf.",
+    );
+  }
+  if (!target.test_code || target.code_status === "not_issued" || target.code_status === "revoked") {
     throw new Error("No active assessment test code has been issued yet.");
   }
   if (target.code_status === "expired" || target.code_status === "completed") {
@@ -969,38 +1097,52 @@ export function startAssessmentWithCode(studentId: string, enteredCode: string) 
     "Started assessment with test code",
     `${target.student_ref} (${target.test_code})`,
     "Code marked In Use (valid until report submission)",
-    { district: target.district, institution: target.school, status: "in_use", action_type: "assessment" },
+    { district: target.district, institution: institutionOf(target), status: "in_use", action_type: "assessment" },
   );
   persistMockStore(store);
   return target;
 }
 
 /** Save a completed student psychometric assessment, issue attempt report, and expire the active test code. */
-export function saveStudentAssessment(student: any, result: {
-  title: string;
-  score: number;
-  band: string;
-  mbti_type: string;
-  interest_primary: string;
-  interest_secondary: string;
-  interest_tertiary: string;
-  riasec_scores: Record<string, number>;
-  aptitude_top: string;
-  verbal: number;
-  numerical: number;
-  spatial: number;
-  reasoning: number;
-  motivation_top: string;
-  learning_style: string;
-  summary: string;
-  cluster_rankings?: Array<{ name: string; score: number }>;
-}) {
+export function saveStudentAssessment(
+  student: any,
+  result: {
+    title: string;
+    score: number;
+    band: string;
+    mbti_type: string;
+    interest_primary: string;
+    interest_secondary: string;
+    interest_tertiary: string;
+    riasec_scores: Record<string, number>;
+    aptitude_top: string;
+    verbal: number;
+    numerical: number;
+    spatial: number;
+    reasoning: number;
+    motivation_top: string;
+    learning_style: string;
+    summary: string;
+    cluster_rankings?: Array<{ name: string; score: number }>;
+  },
+  meta: {
+    submission_mode?: "student" | "paper";
+    submitted_by_role?: string;
+    submitted_by?: string;
+  } = {},
+) {
   const store = getMockStore();
   const priorAttempts = (store.Assessment || []).filter(
     (a: any) => a.student_ref === student.student_ref || a.student_id === student.id,
   ).length;
   const attemptNumber = priorAttempts + 1;
-  const usedCode = student.test_code || `AVN-${String(student.student_ref || "EKH").slice(-3)}-${attemptNumber}`;
+  const submissionMode = meta.submission_mode || student.submission_mode || "student";
+  const submittedByRole = meta.submitted_by_role || "Student";
+  const submittedBy = meta.submitted_by || student.full_name;
+  const usedCode =
+    submissionMode === "paper"
+      ? `PAPER-${String(student.student_ref || "EKH").slice(-7)}-${attemptNumber}`
+      : student.test_code || `AVN-${String(student.student_ref || "EKH").slice(-3)}-${attemptNumber}`;
 
   const assessment = {
     id: `asm-${Date.now().toString(36)}`,
@@ -1032,6 +1174,9 @@ export function saveStudentAssessment(student: any, result: {
     learning_style: result.learning_style,
     cluster_rankings: result.cluster_rankings || [],
     summary: result.summary,
+    submission_mode: submissionMode,
+    submitted_by_role: submittedByRole,
+    submitted_by: submittedBy,
     created_date: nowIso(),
   };
 
@@ -1042,32 +1187,229 @@ export function saveStudentAssessment(student: any, result: {
     target.assessment_status = "completed";
     target.code_status = "expired";
     target.active_attempt_started_at = "";
+    target.profile = result.interest_primary;
     target.interest_cluster = result.interest_primary;
     target.mbti_type = result.mbti_type;
     target.learning_style = result.learning_style;
     target.journey_stage = "assessment_completed";
     target.report_viewed = true;
+    if (submissionMode === "paper") {
+      target.submission_mode = "paper";
+      target.paper_submit = true;
+      target.test_code = "";
+    }
     target.updated_date = nowIso();
   }
   syncAdminStudentsFromStudents(store);
   appendAudit(
     store,
-    student.full_name,
-    "Student",
-    `Completed assessment (Attempt #${attemptNumber})`,
+    submittedBy,
+    submittedByRole,
+    `Completed assessment (Attempt #${attemptNumber})${submissionMode === "paper" ? " · Paper submit by M&E" : " · Student online"}`,
     `${student.student_ref} (${student.full_name})`,
-    `Code ${usedCode} expired · Profile ${result.mbti_type} · ${result.interest_primary}`,
-    { district: student.district, institution: student.school, status: "completed", action_type: "assessment" },
+    `Code ${usedCode} expired · Profile ${result.mbti_type} · ${result.interest_primary} · Submitted by ${submittedByRole}`,
+    {
+      district: student.district,
+      institution: institutionOf(student),
+      status: "completed",
+      action_type: "assessment",
+      student_ref: student.student_ref,
+      student_name: student.full_name,
+    },
   );
   pushStudentNotification(
     store,
     student.student_ref,
     `Assessment Report Ready (Attempt #${attemptNumber})`,
-    `Your ${result.mbti_type} (${result.interest_primary}) psychometric report is ready for PDF download. Test code ${usedCode} is now expired.`,
+    submissionMode === "paper"
+      ? `M&E submitted your paper assessment. Your ${result.mbti_type} (${result.interest_primary}) report is ready for download.`
+      : `Your ${result.mbti_type} (${result.interest_primary}) psychometric report is ready for PDF download. Test code ${usedCode} is now expired.`,
     "assessment",
   );
   persistMockStore(store);
   return assessment;
+}
+
+function applySubmissionModeToStudent(
+  student: any,
+  mode: "paper" | "student",
+  store: any,
+): { ok: boolean; reason?: string } {
+  if (student.registration_status !== "verified") {
+    return { ok: false, reason: "Not in Programme Base" };
+  }
+  const completed = ["completed", "reviewed"].includes(String(student.assessment_status || ""));
+  if (completed && student.code_status !== "available") {
+    return { ok: false, reason: "Assessment already completed" };
+  }
+
+  if (mode === "paper") {
+    student.submission_mode = "paper";
+    student.paper_submit = true;
+    student.test_code = "";
+    student.code_status = "revoked";
+    student.active_attempt_started_at = "";
+    student.updated_date = nowIso();
+    return { ok: true };
+  }
+
+  student.submission_mode = "student";
+  student.paper_submit = false;
+  if (!completed) {
+    if (!student.test_code || student.code_status === "revoked" || student.code_status === "not_issued") {
+      student.test_code = generateUniqueTestCode(student.student_ref);
+      student.code_status = "available";
+    } else if (student.code_status !== "in_use" && student.code_status !== "expired") {
+      student.code_status = "available";
+    }
+  }
+  student.updated_date = nowIso();
+  void store;
+  return { ok: true };
+}
+
+/** M&E sets Paper submit vs Student submit for one Programme Base student. */
+export function setStudentSubmissionMode(params: {
+  studentId: string;
+  mode: "paper" | "student";
+  actorName?: string;
+}) {
+  const store = getMockStore();
+  const student = (store.Student || []).find((s: any) => s.id === params.studentId || s.student_ref === params.studentId);
+  if (!student) throw new Error("Student record not found");
+
+  const result = applySubmissionModeToStudent(student, params.mode, store);
+  if (!result.ok) throw new Error(result.reason || "Could not update submission mode");
+
+  const actor = params.actorName || "M&E Coordinator";
+  syncAdminStudentsFromStudents(store);
+  appendMeAudit(
+    store,
+    student.student_ref,
+    student.full_name,
+    params.mode === "paper" ? "Marked Paper submit" : "Marked Student submit",
+    "—",
+    params.mode === "paper"
+      ? "Test code revoked; M&E will submit assessment on behalf of student"
+      : "Portal test code restored for student self-submit",
+    actor,
+    params.mode,
+  );
+  appendAudit(
+    store,
+    actor,
+    "M&E",
+    params.mode === "paper" ? "Set assessment to Paper submit" : "Set assessment to Student submit",
+    `${student.student_ref} (${student.full_name})`,
+    params.mode === "paper" ? "Test code revoked from student portal" : "Student portal assessment re-enabled",
+    { district: student.district, institution: institutionOf(student), status: params.mode, action_type: "assessment" },
+  );
+  pushStudentNotification(
+    store,
+    student.student_ref,
+    params.mode === "paper" ? "Assessment set to Paper submit" : "Assessment set to Student submit",
+    params.mode === "paper"
+      ? "Your assessment will be entered by M&E from your paper answer sheet. The portal test is locked."
+      : `You can take the assessment in your portal${student.test_code ? ` with code ${student.test_code}` : ""}.`,
+    "assessment",
+  );
+  persistMockStore(store);
+  return student;
+}
+
+/** Apply Paper / Student submit to many Programme Base students (filtered list or selection). */
+export function bulkSetSubmissionMode(params: {
+  studentRefs: string[];
+  mode: "paper" | "student";
+  actorName?: string;
+}) {
+  const store = getMockStore();
+  const actor = params.actorName || "M&E Coordinator";
+  const refs = [...new Set((params.studentRefs || []).map((r) => String(r || "").trim()).filter(Boolean))];
+  let applied = 0;
+  const skipped: Array<{ student_ref: string; reason: string }> = [];
+
+  refs.forEach((ref) => {
+    const student = (store.Student || []).find((s: any) => s.student_ref === ref || s.id === ref);
+    if (!student) {
+      skipped.push({ student_ref: ref, reason: "Not found" });
+      return;
+    }
+    const result = applySubmissionModeToStudent(student, params.mode, store);
+    if (!result.ok) {
+      skipped.push({ student_ref: student.student_ref, reason: result.reason || "Skipped" });
+      return;
+    }
+    applied += 1;
+  });
+
+  if (applied > 0) {
+    syncAdminStudentsFromStudents(store);
+    appendAudit(
+      store,
+      actor,
+      "M&E",
+      `Bulk set ${params.mode === "paper" ? "Paper" : "Student"} submit`,
+      `${applied} student(s)`,
+      `Applied to ${applied}; skipped ${skipped.length}`,
+      { status: params.mode, action_type: "assessment" },
+    );
+    persistMockStore(store);
+  }
+
+  return { applied, skipped, mode: params.mode };
+}
+
+/** Bulk import roster rows marking paper_submit = yes for Programme Base students. */
+export function bulkMarkPaperSubmit(params: {
+  rows: Array<{ student_ref?: string; email?: string; paper_submit?: string | boolean }>;
+  actorName?: string;
+  fileName?: string;
+}) {
+  const store = getMockStore();
+  const actor = params.actorName || "M&E Coordinator";
+  const refs: string[] = [];
+  const failed: Array<{ row: number; key: string; reason: string }> = [];
+
+  params.rows.forEach((raw, idx) => {
+    const ref = String(raw.student_ref || "").trim();
+    const email = String(raw.email || "").trim().toLowerCase();
+    const flag = String(raw.paper_submit ?? "yes").trim().toLowerCase();
+    const wantsPaper = flag === "" || flag === "yes" || flag === "y" || flag === "true" || flag === "1" || flag === "paper";
+    if (!wantsPaper) {
+      failed.push({ row: idx + 1, key: ref || email || "—", reason: "paper_submit is not yes" });
+      return;
+    }
+    const student = (store.Student || []).find(
+      (s: any) => (ref && s.student_ref === ref) || (email && String(s.email || "").toLowerCase() === email),
+    );
+    if (!student) {
+      failed.push({ row: idx + 1, key: ref || email || "—", reason: "Student not found" });
+      return;
+    }
+    if (student.registration_status !== "verified") {
+      failed.push({ row: idx + 1, key: student.student_ref, reason: "Not in Programme Base" });
+      return;
+    }
+    refs.push(student.student_ref);
+  });
+
+  const result = bulkSetSubmissionMode({ studentRefs: refs, mode: "paper", actorName: actor });
+  if (Array.isArray(store._batches)) {
+    store._batches.unshift({
+      id: `paper-batch-${Date.now().toString(36)}`,
+      type: "paper_submit",
+      file_name: params.fileName || "paper-submit.csv",
+      imported: result.applied,
+      duplicates: 0,
+      failed: failed.length + result.skipped.length,
+      uploaded_by: actor,
+      uploaded_at: nowIso(),
+      notes: `Paper submit flags · applied ${result.applied}`,
+    });
+    persistMockStore(store);
+  }
+  return { ...result, failed };
 }
 
 /** Student requests an assessment retake; M&E must approve before issuing a new test code. */
@@ -1089,7 +1431,7 @@ export function requestAssessmentRetake(student: any, reason: string) {
     student_ref: student.student_ref,
     student_name: student.full_name,
     student_email: student.email,
-    institution: student.school,
+    institution: institutionOf(student),
     district: student.district,
     previous_attempt: attempts.length || 1,
     previous_date: attempts[0]?.completed_on || attempts[0]?.taken_date || today(),
@@ -1109,7 +1451,7 @@ export function requestAssessmentRetake(student: any, reason: string) {
     "Requested assessment retake",
     `${student.student_ref} (${nextRef})`,
     reason.trim(),
-    { district: student.district, institution: student.school, status: "pending_approval", action_type: "assessment" },
+    { district: student.district, institution: institutionOf(student), status: "pending_approval", action_type: "assessment" },
   );
   pushStudentNotification(
     store,
@@ -1141,14 +1483,27 @@ export function reviewRetakeRequest(params: {
 
   let newCode = "";
   const student = (store.Student || []).find((s: any) => s.student_ref === req.student_ref || s.id === req.student_id);
+  const paperMode = Boolean(student && (student.submission_mode === "paper" || student.paper_submit === true));
   if (params.decision === "approved" && student) {
-    newCode = generateUniqueTestCode(student.student_ref);
-    req.issued_code = newCode;
-    student.test_code = newCode;
-    student.code_status = "available";
     student.active_attempt_started_at = "";
     student.assessment_status = "assigned";
     student.updated_date = nowIso();
+    if (paperMode) {
+      // Keep portal locked; M&E re-enters paper assessment on behalf of the student.
+      student.test_code = "";
+      student.code_status = "revoked";
+      student.submission_mode = "paper";
+      student.paper_submit = true;
+      req.issued_code = "PAPER-ME";
+      newCode = "PAPER-ME";
+    } else {
+      newCode = generateUniqueTestCode(student.student_ref);
+      req.issued_code = newCode;
+      student.test_code = newCode;
+      student.code_status = "available";
+      student.submission_mode = student.submission_mode || "student";
+      student.paper_submit = false;
+    }
     syncAdminStudentsFromStudents(store);
   }
 
@@ -1156,7 +1511,11 @@ export function reviewRetakeRequest(params: {
     store,
     req.student_ref,
     req.student_name,
-    params.decision === "approved" ? `Approved retake (${newCode})` : "Rejected retake request",
+    params.decision === "approved"
+      ? paperMode
+        ? "Approved paper retake (M&E entry)"
+        : `Approved retake (${newCode})`
+      : "Rejected retake request",
     newCode || "—",
     params.remarks.trim(),
     reviewer,
@@ -1168,16 +1527,26 @@ export function reviewRetakeRequest(params: {
     "M&E",
     params.decision === "approved" ? "Approved assessment retake" : "Rejected assessment retake",
     `${req.student_ref} (${req.request_ref})`,
-    params.decision === "approved" ? `Issued new test code ${newCode} · ${params.remarks}` : params.remarks,
+    params.decision === "approved"
+      ? paperMode
+        ? `Paper submit retake cleared for M&E entry · ${params.remarks}`
+        : `Issued new test code ${newCode} · ${params.remarks}`
+      : params.remarks,
     { district: req.district, institution: req.institution, status: params.decision, action_type: "assessment" },
   );
   if (student) {
     pushStudentNotification(
       store,
       student.student_ref,
-      params.decision === "approved" ? `Retake Approved — New Code ${newCode}` : "Retake Request Not Approved",
       params.decision === "approved"
-        ? `M&E approved your retake request. Use test code ${newCode} on the Assessments page to begin Attempt #${req.previous_attempt + 1}.`
+        ? paperMode
+          ? "Paper retake approved — M&E will enter answers"
+          : `Retake Approved — New Code ${newCode}`
+        : "Retake Request Not Approved",
+      params.decision === "approved"
+        ? paperMode
+          ? "M&E approved another paper assessment attempt. Your portal test stays locked; M&E will submit from your answer sheet."
+          : `M&E approved your retake request. Use test code ${newCode} on the Assessments page to begin Attempt #${req.previous_attempt + 1}.`
         : `M&E reviewed your retake request: ${params.remarks}`,
       "assessment",
     );
@@ -1257,7 +1626,7 @@ export function requestOneOnOneSession(student: any, payload: {
     student_name: student.full_name,
     student_id: student.id,
     student_email: student.email,
-    institution: student.school,
+    institution: institutionOf(student),
     district: student.district,
     block: student.block,
     cohort: student.cohort,
@@ -1295,6 +1664,14 @@ export function requestOneOnOneSession(student: any, payload: {
     payload.isFollowUp ? "Requested follow-up session" : "Requested 1-on-1 counselling session",
     `${student.student_ref} (${reqRef})`,
     `${payload.preferredDate} · ${payload.mode} · ${payload.focus}`,
+    {
+      district: student.district,
+      institution: institutionOf(student),
+      status: "requested",
+      action_type: "counselling",
+      student_ref: student.student_ref,
+      student_name: student.full_name,
+    },
   );
   persistMockStore(store);
   return { req };
@@ -1336,7 +1713,7 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
       : nextStatus === "acknowledged" || nextStatus === "under_review"
         ? "requested"
         : nextStatus === "escalated"
-          ? "completed"
+          ? "escalated"
           : nextStatus;
 
   const splitLines = (raw: unknown): string[] => {
@@ -1347,18 +1724,19 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
       .filter(Boolean);
   };
 
+  const requestRef = request.request_ref || request.id;
   let ses = (store.Session || []).find(
     (s: any) =>
       s.student_ref === request.student_ref &&
-      ((request.request_ref && s.request_ref === request.request_ref) ||
+      ((requestRef && s.request_ref === requestRef) ||
         (request.presenting_concern && s.focus === request.presenting_concern)),
   );
 
   if (!ses) {
     ses = {
       id: `ses-${Date.now().toString(36)}`,
-      session_ref: `SES-${request.request_ref || Date.now().toString(36).toUpperCase()}`,
-      request_ref: request.request_ref,
+      session_ref: `SES-${requestRef || Date.now().toString(36).toUpperCase()}`,
+      request_ref: requestRef,
       student_id: request.student_id,
       student_email: request.student_email,
       student_ref: request.student_ref,
@@ -1379,6 +1757,7 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
     store.Session.unshift(ses);
   }
 
+  if (!ses.request_ref) ses.request_ref = requestRef;
   ses.status = mappedStatus;
   if (nextDate) ses.scheduled_for = `${nextDate}T${nextTime}:00.000Z`;
   ses.mode = nextMode === "video" || nextMode === "online" ? "video" : "in_person";
@@ -1388,6 +1767,14 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
   if (patch.student_reflection) ses.student_reflection = patch.student_reflection;
   if (patch.observations) ses.observations = patch.observations;
   if (patch.recommendations) ses.recommendations = patch.recommendations;
+  if (patch.attendance || patch.student_attendance) {
+    ses.attendance = patch.attendance || patch.student_attendance;
+    ses.student_attendance = patch.attendance || patch.student_attendance;
+  }
+  if (patch.report_saved_at) ses.report_saved_at = patch.report_saved_at;
+  if (nextStatus === "completed") {
+    ses.completed_on = String(patch.report_saved_at || nowIso()).slice(0, 10);
+  }
 
   const discLines = splitLines(patch.discussion_points);
   if (discLines.length) ses.discussion_points = discLines;
@@ -1449,12 +1836,13 @@ export function appendCounsellorAudit(
   action: string,
   target: string,
   detail: string,
-  meta: { district?: string; institution?: string; status?: string } = {},
+  meta: { district?: string; institution?: string; status?: string; student_ref?: string; student_name?: string } = {},
 ) {
   const store = getMockStore();
   appendAudit(store, actorName || "Career Counsellor", "Counsellor", action, target, detail, {
     ...meta,
     action_type: "counselling",
+    student_ref: meta.student_ref || extractStudentRef(target),
   });
   persistMockStore(store);
 }

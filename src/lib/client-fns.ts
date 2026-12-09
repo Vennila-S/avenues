@@ -18,7 +18,7 @@ function ageGroupOf(dob) {
 export async function getClientDataset() {
   const store = getMockStore();
   const demo = readDemoSession();
-  if (demo && !["client", "admin", "super_admin"].includes(workspaceOf(demo))) {
+  if (demo && workspaceOf(demo) !== "client") {
     throw Object.assign(
       new Error("This workspace is restricted to Client accounts."),
       { status: 403 },

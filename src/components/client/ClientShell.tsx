@@ -25,6 +25,7 @@ import { ShellAccount } from "@/components/brand/ShellAccount";
 import { canView } from "@/lib/client-permissions";
 import { useAuth } from "@/lib/AuthContext";
 import { useClient } from "@/components/client/ClientProvider";
+import { WORKSPACE_NAV } from "@/lib/workspaces";
 import { FilterBar } from "@/components/client/FilterBar";
 import { Chip, LoadingBlock, RestrictedBlock } from "@/components/client/ui";
 import { prettyDateTime } from "@/lib/client-model";
@@ -42,16 +43,22 @@ import {
 
 // Nav limited to AVENUES PDF Client role (§6): live dashboards, Reg/Prog Base,
 // participation, assessments, counselling aggregates, impact, filters, reports.
-const NAV = [
-  { to: "/client", label: "Programme overview", icon: LayoutDashboard, exact: true, view: "overview" },
-  { to: "/client/registration", label: "Registration & programme base", icon: ClipboardCheck, view: "participation" },
-  { to: "/client/coverage", label: "Coverage & participation", icon: MapPinned, view: "participation" },
-  { to: "/client/demographics", label: "Geography & demographics", icon: Globe2, view: "participation" },
-  { to: "/client/assessments", label: "Assessment progress", icon: Sparkles, view: "assessment" },
-  { to: "/client/impact", label: "Programme impact", icon: TrendingUp, view: "impact" },
-  { to: "/client/counselling", label: "Counselling & engagement", icon: HeartHandshake, view: "counselling" },
-  { to: "/client/reports", label: "Reports & downloads", icon: FileDown },
-];
+const CLIENT_VIEW_BY_PATH = {
+  "/client": "overview",
+  "/client/registration": "participation",
+  "/client/coverage": "participation",
+  "/client/demographics": "participation",
+  "/client/assessments": "assessment",
+  "/client/impact": "impact",
+  "/client/counselling": "counselling",
+};
+
+const NAV = (WORKSPACE_NAV.client.groups || []).flatMap((group) =>
+  (group.items || []).map((item) => ({
+    ...item,
+    view: CLIENT_VIEW_BY_PATH[item.to],
+  })),
+);
 
 const PAGES = {
   "/client": { title: "Programme Overview", crumb: "Executive overview" },

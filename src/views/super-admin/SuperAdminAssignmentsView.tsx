@@ -171,9 +171,9 @@ export default function SuperAdminAssignmentsView() {
 
     const todayStr = new Date().toISOString().slice(0, 10);
     mutate(
-      eligibleTargets.length > 1 ? "Bulk assigned student group to counsellor" : "Assigned / reassigned student counsellor",
+      eligibleTargets.length > 1 ? "Assigned counsellor to student group" : "Assigned counsellor to student",
       eligibleTargets.length > 1
-        ? `${eligibleTargets.length} students -> ${coun.full_name}`
+        ? `${eligibleTargets.map((s) => s.student_ref).join(", ")} -> ${coun.full_name}`
         : `${eligibleTargets[0].student_ref} (${eligibleTargets[0].full_name})`,
       `Assigned to ${coun.full_name} · All prior assessments, reports, 1-on-1 & group sessions, plans & follow-ups carried forward`,
       (state, store) => {

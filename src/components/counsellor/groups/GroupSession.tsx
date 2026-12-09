@@ -254,9 +254,9 @@ export function GroupSession({ group, students, participants, requests, onSaved 
 
     appendCounsellorAudit(
       group.counsellor_name || "Career Counsellor",
-      "Recorded group counselling session",
+      "Completed group counselling session",
       `${group.group_ref} (${group.name})`,
-      `Attendance: ${present.length}/${refs.length} present · Documentation submitted`,
+      `Attendance: ${present.length}/${refs.length} present · Group report saved for student profiles & permitted downloads`,
       { district: group.district, institution: group.institution, status: "completed" },
     );
     onSaved?.();

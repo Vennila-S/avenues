@@ -1,24 +1,36 @@
 import {
+  BookMarked,
   Building2,
   CalendarClock,
+  CalendarDays,
   Banknote,
   BookOpen,
   ClipboardCheck,
+  ClipboardList,
   Compass,
   Crown,
   Database,
+  FileCheck,
   FileClock,
+  FileDown,
   FileText,
   FileUp,
   FolderOpen,
+  Globe,
+  Globe2,
   GraduationCap,
   HeartHandshake,
+  Layers3,
   LayoutDashboard,
   Landmark,
+  Library,
   ListChecks,
+  Map,
+  MapPinned,
   Settings2,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   UploadCloud,
   UserPlus,
   UserRound,
@@ -80,7 +92,6 @@ export function homePathFor(user: any) {
 }
 
 export function navFor(user: any) {
-  if (user?.role === "admin") return WORKSPACES;
   const mine = workspaceOf(user);
   return WORKSPACES.filter((workspace) => workspace.key === mine);
 }
@@ -116,7 +127,7 @@ export const ADMIN_DELEGATED_NAV: RbacNavItem[] = [
   { label: "Counsellor & modules", icon: GraduationCap, to: "/admin/assignments", rbacKey: "counsellor_assign", minMode: "view" },
   { label: "Master data", icon: Database, to: "/admin/master", rbacKey: "master_data", minMode: "edit" },
   { label: "Programme settings", icon: Settings2, to: "/admin/settings", rbacKey: "programme_settings", minMode: "approve" },
-  { label: "Audit trail", icon: FileClock, to: "/admin/audit", rbacKey: "programme_settings", minMode: "approve" },
+  { label: "Audit trail", icon: FileClock, to: "/admin/audit", rbacKey: "programme_settings", minMode: "export" },
 ];
 
 export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
@@ -132,7 +143,6 @@ export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
     icon: BookOpen,
     segment: "content-library",
     rbacKey: "content_library",
-    adminOnly: true,
   },
 ];
 
@@ -158,7 +168,7 @@ export const WORKSPACE_NAV = {
           { label: "My profile & settings", icon: UserRound, to: "/student/profile", rbacKey: "student_records_view" },
           { label: "Assessments", icon: Sparkles, to: "/student/assessments", rbacKey: "assessments_manage" },
           { label: "My reports", icon: FileText, to: "/student/reports", rbacKey: "assessments_manage" },
-          { label: "Counselling", icon: CalendarClock, to: "/student/counselling", rbacKey: "counselling_notes" },
+          { label: "Counselling", icon: CalendarClock, to: "/student/counselling", rbacKey: "counselling_booking" },
           { label: "Notifications", icon: ShieldCheck, to: "/student/notifications" },
         ],
       },
@@ -182,7 +192,7 @@ export const WORKSPACE_NAV = {
         label: "Verification",
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
-          { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue", rbacKey: "student_records_view" },
+          { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue", rbacKey: "me_verification" },
           { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration", rbacKey: "bulk_import", minMode: "import" as const },
           { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads", rbacKey: "me_verification", minMode: "upload" as const },
           { label: "Retake approvals", icon: Sparkles, to: "/me/retakes", rbacKey: "retake_manage" },
@@ -190,11 +200,52 @@ export const WORKSPACE_NAV = {
           { label: "Review history", icon: FileClock, to: "/me/activity", rbacKey: "me_verification" },
         ],
       },
+      {
+        label: "Assessment",
+        items: [
+          {
+            label: "Student Assessment",
+            icon: ListChecks,
+            to: "/me/assessments",
+            rbacKey: "assessments_manage",
+          },
+        ],
+      },
     ],
   },
   counsellor: {
     subtitle: "Counsellor workspace",
-    groups: [{ label: "Counselling", items: [{ label: "Dashboard", icon: HeartHandshake, to: "/counsellor", exact: true }] }],
+    groups: [
+      {
+        label: "Workspace",
+        items: [
+          { label: "Overview", icon: LayoutDashboard, to: "/counsellor", exact: true },
+          { label: "Assigned students", icon: Users, to: "/counsellor/students", rbacKey: "student_records_view" },
+          { label: "Profiling", icon: Layers3, to: "/counsellor/profiling", rbacKey: "assessments_manage" },
+          { label: "Sessions", icon: CalendarClock, to: "/counsellor/sessions", rbacKey: "counselling_notes" },
+          { label: "Group counselling", icon: Users, to: "/counsellor/groups", rbacKey: "counselling_notes" },
+          { label: "Individual counselling", icon: ClipboardList, to: "/counsellor/counselling", rbacKey: "counselling_notes" },
+          { label: "Pathway & stream guidance", icon: Compass, to: "/counsellor/guidance", rbacKey: "counselling_notes" },
+          { label: "Follow-ups & mentorship", icon: CalendarDays, to: "/counsellor/followups", rbacKey: "counselling_notes" },
+          { label: "Edit report", icon: Map, to: "/counsellor/edit-report", rbacKey: "assessments_manage" },
+        ],
+      },
+      {
+        label: "Libraries",
+        items: [
+          { label: "Exam Corner", icon: FileCheck, to: "/counsellor/exam-corner", rbacKey: "content_library" },
+          { label: "Scholarships", icon: GraduationCap, to: "/counsellor/scholarships", rbacKey: "content_library" },
+          { label: "Career Library", icon: Library, to: "/counsellor/career-library", rbacKey: "content_library" },
+          { label: "College Library", icon: Building2, to: "/counsellor/college-library", rbacKey: "content_library" },
+          { label: "Overseas College Library", icon: Globe, to: "/counsellor/overseas-library", rbacKey: "content_library" },
+          { label: "Resources", icon: BookMarked, to: "/counsellor/resources", rbacKey: "content_library" },
+        ],
+      },
+      {
+        label: "Programme",
+        items: [{ label: "Reports & monitoring", icon: BookOpen, to: "/counsellor/reports", rbacKey: "programme_settings" }],
+      },
+    ],
   },
   admin: {
     subtitle: "Admin workspace",
@@ -230,7 +281,21 @@ export const WORKSPACE_NAV = {
   },
   client: {
     subtitle: "Client workspace",
-    groups: [{ label: "Programme", items: [{ label: "Outcomes", icon: Building2, to: "/client", exact: true }] }],
+    groups: [
+      {
+        label: "Programme",
+        items: [
+          { label: "Programme overview", icon: LayoutDashboard, to: "/client", exact: true },
+          { label: "Registration & programme base", icon: ClipboardCheck, to: "/client/registration", rbacKey: "student_records_view" },
+          { label: "Coverage & participation", icon: MapPinned, to: "/client/coverage", rbacKey: "student_records_view" },
+          { label: "Geography & demographics", icon: Globe2, to: "/client/demographics", rbacKey: "student_records_view" },
+          { label: "Assessment progress", icon: Sparkles, to: "/client/assessments", rbacKey: "assessments_manage" },
+          { label: "Programme impact", icon: TrendingUp, to: "/client/impact", rbacKey: "programme_settings" },
+          { label: "Counselling & engagement", icon: HeartHandshake, to: "/client/counselling", rbacKey: "counselling_notes" },
+          { label: "Reports & downloads", icon: FileDown, to: "/client/reports", rbacKey: "programme_settings" },
+        ],
+      },
+    ],
   },
 };
 
@@ -240,15 +305,5 @@ export function workspaceSubtitle(user: any) {
 
 export function navGroupsFor(user: any) {
   const mine = workspaceOf(user);
-  const groups = (WORKSPACE_NAV[mine]?.groups || []).map((group) => ({ ...group, items: [...group.items] }));
-  if (user?.role === "admin" && mine === "admin") {
-    const others = WORKSPACES.filter((workspace) => workspace.key !== mine && workspace.key !== "super_admin");
-    if (others.length) {
-      groups.push({
-        label: "Workspaces",
-        items: others.map((workspace) => ({ label: workspace.label, icon: workspace.icon, to: workspace.path })),
-      });
-    }
-  }
-  return groups;
+  return (WORKSPACE_NAV[mine]?.groups || []).map((group) => ({ ...group, items: [...group.items] }));
 }
