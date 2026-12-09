@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Download, KeyRound, Lock, PauseCircle, PlayCircle, RefreshCw, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Download, KeyRound, Languages, Lock, PauseCircle, PlayCircle, RefreshCw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -15,20 +15,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { ASSESSMENT_QUESTIONS, scoreAssessmentAnswers } from "@/lib/studentAssessmentEngine";
+import { ASSESSMENT_QUESTIONS, scoreAssessmentAnswers, type QuizQuestion } from "@/lib/studentAssessmentEngine";
+import { getAvailableQuestionLanguages, toQuizQuestions } from "@/lib/questionBank";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { requestAssessmentRetake, saveStudentAssessment, startAssessmentWithCode } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 
-const SECTIONS = [
-  { key: "multi_dimensional", label: "Part 1: Personality & Style (Q1–30)", startIdx: 0, endIdx: 29 },
-  { key: "riasec", label: "Part 2: RIASEC Interests (Q31–66)", startIdx: 30, endIdx: 65 },
-  { key: "aptitude", label: "Part 3: Aptitude Abilities (Q67–106)", startIdx: 66, endIdx: 105 },
-] as const;
-
 export default function StudentAssessmentsView() {
   const { student, assessments, retakeRequests, assessmentModules, programmeSettings, refresh } = useStudent();
+  const [availableLanguages, setAvailableLanguages] = useState<string[]>(["English"]);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("English");
+  const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(ASSESSMENT_QUESTIONS);
   const [running, setRunning] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -36,6 +34,15 @@ export default function StudentAssessmentsView() {
   const [enteredCode, setEnteredCode] = useState("");
   const [retakeOpen, setRetakeOpen] = useState(false);
   const [retakeReason, setRetakeReason] = useState("");
+
+  useEffect(() => {
+    const langs = getAvailableQuestionLanguages();
+    setAvailableLanguages(langs);
+    const chosen = langs.includes(selectedLanguage) ? selectedLanguage : langs[0] || "English";
+    if (chosen !== selectedLanguage) setSelectedLanguage(chosen);
+    const qs = toQuizQuestions(chosen);
+    setActiveQuestions(qs.length ? qs : ASSESSMENT_QUESTIONS);
+  }, [selectedLanguage]);
 
   const [histQuery, setHistQuery] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -79,11 +86,26 @@ export default function StudentAssessmentsView() {
   const pendingRetake = retakeRequests.find((r) => r.status === "pending_approval");
   const latestRetake = retakeRequests[0];
 
-  const currentQ = ASSESSMENT_QUESTIONS[stepIndex];
+  const currentQ = activeQuestions[stepIndex] || activeQuestions[0];
   const answeredCount = Object.keys(answers).length;
-  const totalCount = ASSESSMENT_QUESTIONS.length;
-  const pctDone = Math.round((answeredCount / totalCount) * 100);
+  const totalCount = activeQuestions.length;
+  const pctDone = totalCount ? Math.round((answeredCount / totalCount) * 100) : 0;
   const canExport = hasRbacPermission("student", "programme_settings", "export");
+
+  const dynamicSections = useMemo(() => {
+    const defs = [
+      { key: "multi_dimensional", label: "Part 1: Personality & Style" },
+      { key: "riasec", label: "Part 2: RIASEC Interests" },
+      { key: "aptitude", label: "Part 3: Aptitude Abilities" },
+    ] as const;
+    return defs
+      .map((d) => {
+        const list = activeQuestions.filter((q) => q.section === d.key);
+        const startIdx = activeQuestions.findIndex((q) => q.section === d.key);
+        return { ...d, list, startIdx };
+      })
+      .filter((d) => d.list.length > 0);
+  }, [activeQuestions]);
 
   function handleBeginWithCode(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -96,7 +118,7 @@ export default function StudentAssessmentsView() {
       setStepIndex(0);
       setCompletedId(null);
       setRunning(true);
-      toast.success(`Test code ${codeToUse} validated (${codeStatus === "in_use" ? "Resumed from Q1" : "In Use"}).`);
+      toast.success(`Test code ${codeToUse} validated (${selectedLanguage} · ${activeQuestions.length} Qs).`);
     } catch (err: any) {
       toast.error(err?.message || "Invalid or expired test code");
     }
@@ -115,18 +137,18 @@ export default function StudentAssessmentsView() {
   function autoFillRemainingForDemo() {
     setAnswers((prev) => {
       const next = { ...prev };
-      ASSESSMENT_QUESTIONS.forEach((q, idx) => {
+      activeQuestions.forEach((q, idx) => {
         if (next[q.id] === undefined) {
-          next[q.id] = idx % q.options.length;
+          next[q.id] = idx % Math.max(1, q.options.length);
         }
       });
       return next;
     });
-    toast.success("All 106 questions populated for demo preview — review or submit!");
+    toast.success(`All ${activeQuestions.length} questions (${selectedLanguage}) populated for demo preview — review or submit!`);
   }
 
   function handleSubmitQuiz() {
-    const scored = scoreAssessmentAnswers(answers);
+    const scored = scoreAssessmentAnswers(answers, activeQuestions);
     const saved = saveStudentAssessment(student, scored);
     refresh();
     setRunning(false);
@@ -257,6 +279,23 @@ export default function StudentAssessmentsView() {
 
             {canStartWithCode ? (
               <form onSubmit={handleBeginWithCode} className="flex flex-wrap items-end gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+                <div className="w-full sm:w-48 space-y-1.5">
+                  <Label htmlFor="assessment-language" className="flex items-center gap-1 text-xs font-semibold">
+                    <Languages className="h-3.5 w-3.5 text-primary" /> Assessment Language
+                  </Label>
+                  <select
+                    id="assessment-language"
+                    className="h-10 w-full rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    value={selectedLanguage}
+                    onChange={(e) => setSelectedLanguage(e.target.value)}
+                  >
+                    {availableLanguages.map((lang) => (
+                      <option key={lang} value={lang}>
+                        {lang} ({toQuizQuestions(lang).length} Qs)
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="min-w-[220px] flex-1 space-y-1.5">
                   <Label htmlFor="test-code-input" className="text-xs font-semibold">
                     Enter your assessment test code to {codeStatus === "in_use" ? "restart from Q1" : "begin"}
@@ -278,9 +317,9 @@ export default function StudentAssessmentsView() {
                     </Button>
                   </div>
                 </div>
-                <Button type="submit" disabled={!accessEnabled}>
+                <Button type="submit" disabled={!accessEnabled || activeQuestions.length === 0}>
                   <PlayCircle className="mr-1.5 h-4 w-4" />
-                  {codeStatus === "in_use" ? "Resume assessment (from Q1)" : "Validate & Start 106-Q Test"}
+                  {codeStatus === "in_use" ? "Resume assessment (from Q1)" : `Start ${totalCount}-Q (${selectedLanguage})`}
                 </Button>
               </form>
             ) : (
@@ -336,12 +375,10 @@ export default function StudentAssessmentsView() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {SECTIONS.map((sec) => {
+              {dynamicSections.map((sec) => {
                 const active = currentQ.section === sec.key;
-                const answeredInSec = ASSESSMENT_QUESTIONS.slice(sec.startIdx, sec.endIdx + 1).filter(
-                  (q) => answers[q.id] !== undefined,
-                ).length;
-                const totalInSec = sec.endIdx - sec.startIdx + 1;
+                const answeredInSec = sec.list.filter((q) => answers[q.id] !== undefined).length;
+                const totalInSec = sec.list.length;
                 return (
                   <button
                     key={sec.key}
@@ -406,7 +443,7 @@ export default function StudentAssessmentsView() {
                 )}
                 {answeredCount === totalCount && (
                   <Button onClick={handleSubmitQuiz}>
-                    Submit all 106 answers &amp; generate report
+                    Submit all {totalCount} answers &amp; generate report
                   </Button>
                 )}
               </div>
@@ -414,10 +451,10 @@ export default function StudentAssessmentsView() {
 
             <div className="rounded-xl border border-border bg-card p-4">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Question navigator (All {totalCount} questions — click any number to inspect or jump)
+                Question navigator (All {totalCount} questions · {selectedLanguage} — click any number to inspect or jump)
               </p>
               <div className="grid grid-cols-10 gap-1 sm:grid-cols-15 md:grid-cols-[repeat(18,minmax(0,1fr))]">
-                {ASSESSMENT_QUESTIONS.map((q, idx) => {
+                {activeQuestions.map((q, idx) => {
                   const isCurrent = idx === stepIndex;
                   const isAnswered = answers[q.id] !== undefined;
                   return (

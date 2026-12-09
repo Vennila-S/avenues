@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Banknote, BookOpen, Bookmark, Check, Compass, Download, ExternalLink, History, Landmark, ListChecks, MapPin, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Banknote, BookOpen, Bookmark, Check, Compass, Download, ExternalLink, Globe, History, Landmark, ListChecks, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -12,16 +12,49 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
-import {
-  CAREER_LIBRARY,
-  COLLEGE_LIBRARY,
-  ENTRANCE_EXAMS,
-  SCHOLARSHIPS_LIST,
-  SKILL_RESOURCES,
-} from "@/lib/studentCatalog";
+import { getContentRows, type ContentRow } from "@/lib/counsellor-content";
+
+const RIASEC_LETTER_MAP: Record<string, string> = {
+  R: "Realistic",
+  I: "Investigative",
+  A: "Artistic",
+  S: "Social",
+  E: "Enterprising",
+  C: "Conventional",
+};
+
+function mapCareerRow(row: ContentRow) {
+  const code = String(row.threeRiasecCode || "I").trim().toUpperCase();
+  const riasec = RIASEC_LETTER_MAP[code[0]] || row.riasec || "Investigative";
+  const minSal = Number(row.salaryMinInr);
+  const maxSal = Number(row.salaryMaxInr);
+  const salaryRange =
+    minSal && maxSal
+      ? `₹${(minSal / 100000).toFixed(1)}L – ₹${(maxSal / 100000).toFixed(1)}L / yr`
+      : row.salaryMinInr || "Varies by role";
+  return {
+    id: row.id,
+    title: row.roleName || row.clusterName || "Career role",
+    cluster: row.clusterName || row.subClusterName || "Career Cluster",
+    riasec,
+    stream: row.occupationType || "All Streams",
+    tier: row.occupationType === "Future" ? "Future" : row.occupationType === "Traditional" ? "Traditional" : "New Age",
+    demand: row.threeRiasecCode ? `RIASEC ${row.threeRiasecCode}` : "Growing",
+    salaryRange,
+    summary: row.roleShortDescription || row.roleDescription || row.forYouDescription || "",
+    subjects: row.top5Skills
+      ? String(row.top5Skills).split(/[·,;]+/).map((s) => s.trim()).filter(Boolean)
+      : ["Core skills"],
+    entranceExams: row.commonEntranceExams
+      ? String(row.commonEntranceExams).split(/[·,;]+/).map((s) => s.trim()).filter(Boolean)
+      : ["CUET / Merit"],
+  };
+}
 
 export function StudentCareersView() {
-  const { pathways, assessments, careerHistory, logCareerHistory, search: globalSearch } = useStudent();
+  const { assessments, careerHistory, logCareerHistory, search: globalSearch } = useStudent();
+  const [careerRows, setCareerRows] = useState<ContentRow[]>([]);
+  const [collegeRows, setCollegeRows] = useState<ContentRow[]>([]);
   const [query, setQuery] = useState("");
   const [riasecFilter, setRiasecFilter] = useState("All");
   const [tierFilter, setTierFilter] = useState("All");
@@ -32,27 +65,39 @@ export function StudentCareersView() {
   const [histFrom, setHistFrom] = useState("");
   const [histTo, setHistTo] = useState("");
 
+  useEffect(() => {
+    setCareerRows(getContentRows("career"));
+    setCollegeRows(getContentRows("college"));
+  }, []);
+
   const primaryInterest = assessments[0]?.interest_primary;
 
   const coursesList = useMemo(() => {
     const out: Array<{ title: string; stream: string; colleges: string[]; exams: string }> = [];
-    COLLEGE_LIBRARY.forEach((col) => {
-      col.courses.forEach((course) => {
-        const existing = out.find((item) => item.title === course);
+    collegeRows.forEach((col) => {
+      const levels = String(col.levelsOffered || col.streamsAvailable || "UG Programme")
+        .split(/[,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const streams = String(col.streamsAvailable || "All").split(/[,;]+/).map((s) => s.trim());
+      levels.forEach((lvl) => {
+        const title = `${lvl} (${streams[0] || "Multidisciplinary"})`;
+        const colName = col.collegeName || "Institution";
+        const existing = out.find((item) => item.title === title);
         if (existing) {
-          if (!existing.colleges.includes(col.name)) existing.colleges.push(col.name);
+          if (!existing.colleges.includes(colName)) existing.colleges.push(colName);
         } else {
           out.push({
-            title: course,
-            stream: col.streams[0] || "All",
-            colleges: [col.name],
-            exams: col.entranceAccepted,
+            title,
+            stream: streams[0] || "All",
+            colleges: [colName],
+            exams: col.acceptedEntranceExams || "Merit / CUET",
           });
         }
       });
     });
     return out;
-  }, []);
+  }, [collegeRows]);
 
   const filteredHistory = useMemo(() => {
     const q = histQuery.trim().toLowerCase();
@@ -65,26 +110,7 @@ export function StudentCareersView() {
     });
   }, [careerHistory, histQuery, histType, histFrom, histTo]);
 
-  const mergedCareers = useMemo(() => {
-    const custom = (pathways || []).map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      cluster: p.cluster || "General",
-      riasec: (p.cluster || "Investigative") as any,
-      stream: p.stream || "All Streams",
-      tier: "Traditional" as const,
-      demand: p.demand || "high",
-      salaryRange: "Varies by track",
-      summary: p.summary || "Career pathway configured for EKH-IYEP cohorts.",
-      subjects: p.subjects ? String(p.subjects).split(",").map((s: string) => s.trim()) : ["Core stream subjects"],
-      entranceExams: p.entrance_exams ? String(p.entrance_exams).split(",").map((s: string) => s.trim()) : ["CUET"],
-      colleges: ["Regional & National Institutions"],
-      skills: ["Communication", "Problem solving"],
-    }));
-
-    const existingTitles = new Set(CAREER_LIBRARY.map((c) => c.title.toLowerCase()));
-    return [...CAREER_LIBRARY, ...custom.filter((c) => !existingTitles.has(c.title.toLowerCase()))];
-  }, [pathways]);
+  const mergedCareers = useMemo(() => careerRows.map(mapCareerRow), [careerRows]);
 
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
   const filtered = mergedCareers.filter((c) => {
@@ -400,124 +426,233 @@ export function StudentCareersView() {
 
 export function StudentCollegesView() {
   const { search: globalSearch } = useStudent();
+  const [domesticRows, setDomesticRows] = useState<ContentRow[]>([]);
+  const [overseasRows, setOverseasRows] = useState<ContentRow[]>([]);
+  const [tab, setTab] = useState<"domestic" | "overseas">("domestic");
   const [query, setQuery] = useState("");
   const [streamFilter, setStreamFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
 
+  useEffect(() => {
+    setDomesticRows(getContentRows("college"));
+    setOverseasRows(getContentRows("overseas"));
+  }, []);
+
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
-  const filtered = COLLEGE_LIBRARY.filter((col) => {
+  const filteredDomestic = domesticRows.filter((col) => {
     const textOk =
       !effectiveQuery ||
-      `${col.name} ${col.city} ${col.courses.join(" ")} ${col.entranceAccepted}`.toLowerCase().includes(effectiveQuery);
-    const streamOk = streamFilter === "All" || col.streams.includes(streamFilter);
-    const typeOk = typeFilter === "All" || col.type === typeFilter;
+      `${col.collegeName || ""} ${col.cityDistrict || ""} ${col.state || ""} ${col.streamsAvailable || ""} ${col.acceptedEntranceExams || ""}`
+        .toLowerCase()
+        .includes(effectiveQuery);
+    const streamOk = streamFilter === "All" || String(col.streamsAvailable || "").toLowerCase().includes(streamFilter.toLowerCase());
+    const typeOk = typeFilter === "All" || String(col.institutionType || "") === typeFilter;
     return textOk && streamOk && typeOk;
   });
+
+  const filteredOverseas = overseasRows.filter((ov) => {
+    return (
+      !effectiveQuery ||
+      `${ov.universityName || ""} ${ov.country || ""} ${ov.city || ""} ${ov.careerCluster || ""} ${ov.keyCoursesPrograms || ""}`
+        .toLowerCase()
+        .includes(effectiveQuery)
+    );
+  });
+
+  const instTypes = [...new Set(domesticRows.map((d) => d.institutionType).filter(Boolean))];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Explore · College library"
-        title="Colleges, universities & institutes"
-        description="Compare Meghalaya and regional institutions by stream, courses offered, accepted entrance exams and indicative annual fees."
+        eyebrow="Explore · Domestic & overseas college library"
+        title="Colleges, universities & overseas institutions"
+        description="Showing institutions and overseas universities uploaded by Super Admin — compare streams, entrance exams, tuition fees and courses."
       />
 
-      <div className="flex flex-wrap gap-2.5">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search college, course or city…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <Tabs value={tab} onValueChange={(v) => setTab(v as "domestic" | "overseas")} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="domestic" className="gap-1.5">
+            <Landmark className="h-3.5 w-3.5" /> Domestic Colleges ({filteredDomestic.length})
+          </TabsTrigger>
+          <TabsTrigger value="overseas" className="gap-1.5">
+            <Globe className="h-3.5 w-3.5" /> Overseas Universities ({filteredOverseas.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="flex flex-wrap gap-2.5">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search college, university, course, city or country…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          {tab === "domestic" && (
+            <>
+              <select
+                aria-label="Filter by stream"
+                value={streamFilter}
+                onChange={(e) => setStreamFilter(e.target.value)}
+                className="h-10 rounded-md border border-input bg-card px-3 text-sm"
+              >
+                <option value="All">All streams</option>
+                {["Science", "Arts", "Commerce", "Engineering", "Vocational"].map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter by institution type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="h-10 rounded-md border border-input bg-card px-3 text-sm"
+              >
+                <option value="All">All institution types</option>
+                {instTypes.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
-        <select
-          aria-label="Filter by stream"
-          value={streamFilter}
-          onChange={(e) => setStreamFilter(e.target.value)}
-          className="h-10 rounded-md border border-input bg-card px-3 text-sm"
-        >
-          <option value="All">All streams</option>
-          {["Science", "Arts", "Commerce", "Engineering", "Vocational"].map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by institution type"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-10 rounded-md border border-input bg-card px-3 text-sm"
-        >
-          <option value="All">All institution types</option>
-          {["Central University", "Institute of National Importance", "Government", "Government Aided"].map((t) => (
-            <option key={t} value={t}>{t}</option>
-          ))}
-        </select>
-      </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((col) => (
-          <article key={col.id} className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <Badge variant="outline">{col.type}</Badge>
-                <h2 className="mt-2 font-heading text-base font-semibold">{col.name}</h2>
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" /> {col.city}, {col.state}
-                </p>
-              </div>
-              <Landmark className="h-5 w-5 shrink-0 text-primary" />
-            </div>
+        <TabsContent value="domestic">
+          {filteredDomestic.length === 0 ? (
+            <p className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+              No domestic colleges available yet. Ask Super Admin to upload colleges in Content &amp; Questions.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredDomestic.map((col) => (
+                <article key={col.id} className="rounded-2xl border border-border bg-card p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Badge variant="outline">{col.institutionType || "Institution"}</Badge>
+                      <h2 className="mt-2 font-heading text-base font-semibold">
+                        {col.collegeName} {col.abbreviation ? `(${col.abbreviation})` : ""}
+                      </h2>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="h-3.5 w-3.5" /> {col.cityDistrict || "—"}, {col.state || "India"}
+                      </p>
+                    </div>
+                    <Landmark className="h-5 w-5 shrink-0 text-primary" />
+                  </div>
 
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{col.highlights}</p>
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    {col.keyFacilities || col.highlights || `NAAC: ${col.naacGrade || "—"} · NIRF: ${col.nirfRanking || "—"}`}
+                  </p>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {col.courses.map((course) => (
-                <Badge key={course} variant="secondary" className="text-[11px] font-normal">
-                  {course}
-                </Badge>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {String(col.levelsOffered || col.streamsAvailable || "")
+                      .split(/[,;]+/)
+                      .map((c) => c.trim())
+                      .filter(Boolean)
+                      .map((course) => (
+                        <Badge key={course} variant="secondary" className="text-[11px] font-normal">
+                          {course}
+                        </Badge>
+                      ))}
+                  </div>
+
+                  <dl className="mt-4 grid gap-2 border-t border-border/70 pt-3 text-xs sm:grid-cols-2">
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Accepted entrance</dt>
+                      <dd className="mt-0.5 font-medium">{col.acceptedEntranceExams || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Average tuition</dt>
+                      <dd className="mt-0.5 font-medium">{col.averageTuitionFees || "—"}</dd>
+                    </div>
+                  </dl>
+                </article>
               ))}
             </div>
+          )}
+        </TabsContent>
 
-            <dl className="mt-4 grid gap-2 border-t border-border/70 pt-3 text-xs sm:grid-cols-2">
-              <div>
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Accepted entrance</dt>
-                <dd className="mt-0.5 font-medium">{col.entranceAccepted}</dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Annual fee range</dt>
-                <dd className="mt-0.5 font-medium">{col.annualFeeRange}</dd>
-              </div>
-            </dl>
-          </article>
-        ))}
-      </div>
+        <TabsContent value="overseas">
+          {filteredOverseas.length === 0 ? (
+            <p className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+              No overseas universities uploaded yet. Super Admin can add or bulk-upload them in Content &amp; Questions.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredOverseas.map((ov) => (
+                <article key={ov.id} className="rounded-2xl border border-border bg-card p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="outline">{ov.region || "Global"}</Badge>
+                        {ov.qsWorldRank && <Badge variant="secondary">QS Rank #{ov.qsWorldRank}</Badge>}
+                      </div>
+                      <h2 className="mt-2 font-heading text-base font-semibold">{ov.universityName}</h2>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="h-3.5 w-3.5" /> {ov.city || "—"}, {ov.country || "—"} · {ov.careerCluster || ""}
+                      </p>
+                    </div>
+                    <Globe className="h-5 w-5 shrink-0 text-primary" />
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    <strong>Key courses:</strong> {ov.keyCoursesPrograms || "—"}
+                  </p>
+                  <dl className="mt-4 grid gap-2 border-t border-border/70 pt-3 text-xs sm:grid-cols-2">
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Est. Tuition / Cost</dt>
+                      <dd className="mt-0.5 font-medium">{ov.annualTuitionUsd || ov.totalCostPerYearInr || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">English &amp; PSWV</dt>
+                      <dd className="mt-0.5 font-medium">{ov.englishProficiency || "IELTS/TOEFL"} · {ov.postStudyWorkVisa || "—"}</dd>
+                    </div>
+                  </dl>
+                  {ov.collegeWebsite && (
+                    <div className="mt-3 flex justify-end">
+                      <a href={ov.collegeWebsite} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                        University website <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
 
 export function StudentExamsView() {
   const { search: globalSearch } = useStudent();
+  const [rows, setRows] = useState<ContentRow[]>([]);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("All");
 
+  useEffect(() => {
+    setRows(getContentRows("entrance"));
+  }, []);
+
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
-  const filtered = ENTRANCE_EXAMS.filter((ex) => {
+  const filtered = rows.filter((ex) => {
     const textOk =
       !effectiveQuery ||
-      `${ex.name} ${ex.fullName} ${ex.category} ${ex.stream}`.toLowerCase().includes(effectiveQuery);
-    const levelOk = level === "All" || ex.level === level;
+      `${ex.examName || ""} ${ex.fullFormDescription || ""} ${ex.stream || ""} ${ex.conductingBody || ""}`
+        .toLowerCase()
+        .includes(effectiveQuery);
+    const levelOk = level === "All" || String(ex.level || "").toLowerCase().includes(level.toLowerCase());
     return textOk && levelOk;
   });
+
+  const levels = [...new Set(rows.map((r) => r.level).filter(Boolean))];
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Explore · Entrance exams"
         title="Entrance examinations directory"
-        description="Track eligibility, exam pattern and typical application windows for national and North East regional tests."
+        description="Track eligibility, exam pattern and application windows for exams published by Super Admin."
       />
 
       <div className="flex flex-wrap gap-2.5">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search exam name, stream or category…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input className="pl-9" placeholder="Search exam name, stream or conducting body…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <select
           aria-label="Filter by exam level"
@@ -526,95 +661,114 @@ export function StudentExamsView() {
           className="h-10 rounded-md border border-input bg-card px-3 text-sm"
         >
           <option value="All">All levels</option>
-          <option value="National">National</option>
-          <option value="State / Regional">State / Regional</option>
+          {levels.map((lvl) => (
+            <option key={lvl} value={lvl}>{lvl}</option>
+          ))}
         </select>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((ex) => (
-          <article key={ex.id} className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Badge>{ex.level}</Badge>
-                  <Badge variant="outline">{ex.category}</Badge>
+      {filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+          No entrance exams uploaded yet.
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((ex) => (
+            <article key={ex.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge>{ex.level || "UG"}</Badge>
+                    <Badge variant="outline">{ex.state || "National"}</Badge>
+                  </div>
+                  <h2 className="mt-2 font-heading text-base font-semibold">{ex.examName}</h2>
+                  <p className="text-xs text-muted-foreground">{ex.fullFormDescription}</p>
                 </div>
-                <h2 className="mt-2 font-heading text-base font-semibold">{ex.name}</h2>
-                <p className="text-xs text-muted-foreground">{ex.fullName}</p>
+                <ListChecks className="h-5 w-5 shrink-0 text-primary" />
               </div>
-              <ListChecks className="h-5 w-5 shrink-0 text-primary" />
-            </div>
 
-            <dl className="mt-4 space-y-2 rounded-xl bg-secondary/40 p-3 text-xs">
-              <div>
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Eligibility</dt>
-                <dd className="mt-0.5">{ex.eligibility}</dd>
-              </div>
-              <div>
-                <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Exam pattern</dt>
-                <dd className="mt-0.5">{ex.pattern}</dd>
-              </div>
-              <div className="flex flex-wrap justify-between gap-2 pt-1">
-                <span><strong>Window:</strong> {ex.examWindow}</span>
-                <span><strong>Stream:</strong> {ex.stream}</span>
-              </div>
-            </dl>
+              <dl className="mt-4 space-y-2 rounded-xl bg-secondary/40 p-3 text-xs">
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Eligibility</dt>
+                  <dd className="mt-0.5">{ex.minimumEligibilityCriteria || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Exam pattern &amp; duration</dt>
+                  <dd className="mt-0.5">{ex.breakdown || "—"} {ex.marks ? `· ${ex.marks} marks` : ""} · {ex.duration || ""}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-2 pt-1">
+                  <span><strong>Window:</strong> {ex.tentativeExamSchedule || ex.tentativeApplicationSchedule || "—"}</span>
+                  <span><strong>Stream:</strong> {ex.stream || "All"}</span>
+                </div>
+              </dl>
 
-            <div className="mt-3 flex justify-end">
-              <a
-                href={ex.website}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                Official portal <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-          </article>
-        ))}
-      </div>
+              {ex.officialWebsite && (
+                <div className="mt-3 flex justify-end">
+                  <a
+                    href={ex.officialWebsite}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    Official portal <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 export function StudentScholarshipsView() {
   const { search: globalSearch } = useStudent();
+  const [rows, setRows] = useState<ContentRow[]>([]);
   const [query, setQuery] = useState("");
-  const [region, setRegion] = useState("All");
+  const [typeFilter, setTypeFilter] = useState("All");
   const [category, setCategory] = useState("All");
 
+  useEffect(() => {
+    setRows(getContentRows("scholarship"));
+  }, []);
+
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
-  const filtered = SCHOLARSHIPS_LIST.filter((s) => {
-    const textOk = !effectiveQuery || `${s.name} ${s.provider} ${s.eligibility}`.toLowerCase().includes(effectiveQuery);
-    const regionOk = region === "All" || s.region === region;
+  const filtered = rows.filter((s) => {
+    const textOk =
+      !effectiveQuery ||
+      `${s.scholarshipName || ""} ${s.description || ""} ${s.eligibility || ""}`.toLowerCase().includes(effectiveQuery);
+    const typeOk = typeFilter === "All" || s.meritNeedReservation === typeFilter;
     const catOk = category === "All" || s.category === category;
-    return textOk && regionOk && catOk;
+    return textOk && typeOk && catOk;
   });
+
+  const types = [...new Set(rows.map((s) => s.meritNeedReservation).filter(Boolean))];
+  const cats = [...new Set(rows.map((s) => s.category).filter(Boolean))];
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Explore · Financial aid"
         title="Scholarships & student support"
-        description="Discover Meghalaya state, North East Region (Ishan Uday) and National Scholarship Portal opportunities."
+        description="Explore scholarships published by Super Admin for Meghalaya, North East Region and national portals."
       />
 
       <div className="flex flex-wrap gap-2.5">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search scholarship or provider…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input className="pl-9" placeholder="Search scholarship or eligibility…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <select
-          aria-label="Filter by region"
-          value={region}
-          onChange={(e) => setRegion(e.target.value)}
+          aria-label="Filter by type"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
           className="h-10 rounded-md border border-input bg-card px-3 text-sm"
         >
-          <option value="All">All regions</option>
-          <option value="Meghalaya">Meghalaya</option>
-          <option value="North East Region">North East Region</option>
-          <option value="All India">All India</option>
+          <option value="All">All basis</option>
+          {types.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
         </select>
         <select
           aria-label="Filter by scholarship category"
@@ -623,60 +777,74 @@ export function StudentScholarshipsView() {
           className="h-10 rounded-md border border-input bg-card px-3 text-sm"
         >
           <option value="All">All categories</option>
-          <option value="Merit">Merit</option>
-          <option value="Reservation">Reservation</option>
-          <option value="Merit+Need">Merit + Need</option>
-          <option value="Merit+Reservation">Merit + Reservation</option>
+          {cats.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
         </select>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((s) => (
-          <article key={s.id} className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Badge>{s.region}</Badge>
-                  <Badge variant="outline">{s.category}</Badge>
+      {filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+          No scholarships uploaded yet.
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((s) => (
+            <article key={s.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge>{s.meritNeedReservation || "Scholarship"}</Badge>
+                    <Badge variant="outline">{s.category || "All"}</Badge>
+                  </div>
+                  <h2 className="mt-2 font-heading text-base font-semibold">{s.scholarshipName}</h2>
+                  <p className="text-xs text-muted-foreground">{s.description}</p>
                 </div>
-                <h2 className="mt-2 font-heading text-base font-semibold">{s.name}</h2>
-                <p className="text-xs text-muted-foreground">{s.provider}</p>
+                <Banknote className="h-5 w-5 shrink-0 text-primary" />
               </div>
-              <Banknote className="h-5 w-5 shrink-0 text-primary" />
-            </div>
 
-            <p className="mt-3 text-sm font-semibold text-primary">{s.amount}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{s.eligibility}</p>
+              <p className="mt-3 text-sm font-semibold text-primary">{s.amount}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{s.eligibility}</p>
 
-            <div className="mt-3 rounded-xl bg-secondary/40 p-3 text-xs">
-              <p className="font-medium">Typical deadline: {s.deadline}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">Documents: {s.documents.join(", ")}</p>
-            </div>
-          </article>
-        ))}
-      </div>
+              <div className="mt-3 rounded-xl bg-secondary/40 p-3 text-xs">
+                <p className="font-medium">Due date: {s.dueDate || "Check portal"}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Documents: {s.documents || "—"}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 export function StudentResourcesView() {
   const { search: globalSearch } = useStudent();
+  const [rows, setRows] = useState<ContentRow[]>([]);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("All");
 
+  useEffect(() => {
+    setRows(getContentRows("resource"));
+  }, []);
+
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
-  const filtered = SKILL_RESOURCES.filter((r) => {
-    const textOk = !effectiveQuery || `${r.title} ${r.provider} ${r.outcome}`.toLowerCase().includes(effectiveQuery);
+  const filtered = rows.filter((r) => {
+    const textOk =
+      !effectiveQuery ||
+      `${r.title || ""} ${r.description || ""} ${r.category || ""}`.toLowerCase().includes(effectiveQuery);
     const catOk = cat === "All" || r.category === cat;
     return textOk && catOk;
   });
+
+  const cats = [...new Set(rows.map((r) => r.category).filter(Boolean))];
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Explore · Vocational & skill tracks"
         title="Skills & learning resources"
-        description="Explore NSQF vocational training, Meghalaya Skill Mission courses, digital literacy and career preparation guides."
+        description="Explore skill modules and career preparation guides published by Super Admin."
       />
 
       <div className="flex flex-wrap gap-2.5">
@@ -691,33 +859,33 @@ export function StudentResourcesView() {
           className="h-10 rounded-md border border-input bg-card px-3 text-sm"
         >
           <option value="All">All categories</option>
-          <option value="Vocational & NSQF">Vocational & NSQF</option>
-          <option value="Digital & AI Skills">Digital & AI Skills</option>
-          <option value="Healthcare & Community">Healthcare & Community</option>
-          <option value="Entrepreneurship">Entrepreneurship</option>
-          <option value="Career Guides">Career Guides</option>
+          {cats.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
         </select>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((res) => (
-          <article key={res.id} className="rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <Badge variant="outline">{res.category}</Badge>
-                <h2 className="mt-2 font-heading text-base font-semibold">{res.title}</h2>
-                <p className="text-xs text-muted-foreground">{res.provider}</p>
+      {filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+          No skill resources uploaded yet.
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((res) => (
+            <article key={res.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <Badge variant="outline">{res.category || "Resource"}</Badge>
+                  <h2 className="mt-2 font-heading text-base font-semibold">{res.title}</h2>
+                  <p className="text-xs text-muted-foreground">{res.editionLine || "2026 Edition"}</p>
+                </div>
+                <BookOpen className="h-5 w-5 shrink-0 text-primary" />
               </div>
-              <BookOpen className="h-5 w-5 shrink-0 text-primary" />
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{res.outcome}</p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-              <span>{res.duration} · {res.mode}</span>
-              <span>{res.level}</span>
-            </div>
-          </article>
-        ))}
-      </div>
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{res.description}</p>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

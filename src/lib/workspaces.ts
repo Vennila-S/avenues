@@ -146,6 +146,7 @@ export const WORKSPACE_NAV = {
           { label: "User accounts", icon: Users, to: "/super-admin/accounts" },
           { label: "Roles & permissions", icon: ShieldCheck, to: "/super-admin/permissions" },
           { label: "Assignments & modules", icon: GraduationCap, to: "/super-admin/assignments" },
+          { label: "Content & questions", icon: BookOpen, to: "/super-admin/content" },
           { label: "Master data", icon: Database, to: "/super-admin/master" },
           { label: "Programme settings", icon: Settings2, to: "/super-admin/settings" },
           { label: "Audit trail", icon: FileClock, to: "/super-admin/audit" },

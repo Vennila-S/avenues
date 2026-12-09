@@ -51,6 +51,7 @@ export default function SuperAdminAssignmentsView() {
   const [gradeFilter, setGradeFilter] = useState("all");
   const [riasecFilter, setRiasecFilter] = useState("all");
   const [mbtiFilter, setMbtiFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("all");
   const [eligibilityFilter, setEligibilityFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -111,6 +112,11 @@ export default function SuperAdminAssignmentsView() {
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
       const rOk = riasecFilter === "all" || s.interest_cluster === riasecFilter;
       const mOk = mbtiFilter === "all" || s.mbti_type === mbtiFilter;
+      const grpOk =
+        groupFilter === "all" ||
+        (groupFilter === "any_grouped" && s.stuGroups.length > 0) ||
+        (groupFilter === "not_grouped" && s.stuGroups.length === 0) ||
+        s.stuGroups.some((g: any) => g.group_ref === groupFilter);
       const eOk =
         eligibilityFilter === "all" ||
         (eligibilityFilter === "eligible" && s.eligible) ||
@@ -118,9 +124,9 @@ export default function SuperAdminAssignmentsView() {
         (eligibilityFilter === "assigned" && Boolean(s.counsellor_email)) ||
         (eligibilityFilter === "has_report" && s.stuAssessments.length > 0) ||
         (eligibilityFilter === "locked" && !s.eligible);
-      return qOk && dOk && bOk && scOk && gOk && rOk && mOk && eOk;
+      return qOk && dOk && bOk && scOk && gOk && rOk && mOk && grpOk && eOk;
     });
-  }, [enrichedStudents, query, districtFilter, blockFilter, schoolFilter, gradeFilter, riasecFilter, mbtiFilter, eligibilityFilter]);
+  }, [enrichedStudents, query, districtFilter, blockFilter, schoolFilter, gradeFilter, riasecFilter, mbtiFilter, groupFilter, eligibilityFilter]);
 
   const paged = filteredStudents.slice((page - 1) * pageSize, page * pageSize);
   const eligibleOnPageRefs = paged.filter((s) => s.eligible).map((s) => s.student_ref);
@@ -411,6 +417,47 @@ export default function SuperAdminAssignmentsView() {
         </div>
       </SectionCard>
 
+      {/* Counsellor-Formed Profile Groups Sync */}
+      <SectionCard
+        title={`Counsellor-formed profile groups (${groups.length})`}
+        description="Groups created by counsellors from psychometric profiles + district/block/institution. Click any group to load its members below for assignment or reassignment."
+      >
+        {groups.length === 0 ? (
+          <p className="py-3 text-xs text-muted-foreground">No profile-based counselling groups formed yet.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {groups.map((grp: any) => {
+              const active = groupFilter === grp.group_ref;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => {
+                    setGroupFilter(active ? "all" : grp.group_ref);
+                    setPage(1);
+                  }}
+                  className={`rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                    active ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10.5px] font-semibold text-primary">{grp.group_ref}</span>
+                    <Badge variant={grp.status === "completed" ? "default" : "secondary"}>{grp.status}</Badge>
+                  </div>
+                  <p className="mt-1 font-semibold text-foreground">{grp.name}</p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    {grp.profile_theme || "Profile Cohort"} · {grp.institution}
+                  </p>
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    {(grp.member_refs || []).length} student(s) · Coach: {grp.counsellor_name || "Assigned"}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </SectionCard>
+
       {/* Group / Cohort Filter & Bulk Assignment Section */}
       <SectionCard
         title="Group students by profile & assign / reassign counsellor"
@@ -452,6 +499,17 @@ export default function SuperAdminAssignmentsView() {
               { key: "riasec", label: "RIASEC Profile", value: riasecFilter, onChange: (v) => { setRiasecFilter(v); setPage(1); }, options: riasecs.map((r) => ({ value: r, label: r })) },
               { key: "mbti", label: "MBTI", value: mbtiFilter, onChange: (v) => { setMbtiFilter(v); setPage(1); }, options: mbtis.map((m) => ({ value: m, label: m })) },
               {
+                key: "group",
+                label: "Counsellor Group",
+                value: groupFilter,
+                onChange: (v) => { setGroupFilter(v); setPage(1); },
+                options: [
+                  { value: "any_grouped", label: "In a Counsellor Group" },
+                  { value: "not_grouped", label: "Not Yet Grouped" },
+                  ...groups.map((g: any) => ({ value: g.group_ref, label: `${g.group_ref} · ${g.name}` })),
+                ],
+              },
+              {
                 key: "eligibility",
                 label: "Group / Readiness",
                 value: eligibilityFilter,
@@ -473,6 +531,7 @@ export default function SuperAdminAssignmentsView() {
               setGradeFilter("all");
               setRiasecFilter("all");
               setMbtiFilter("all");
+              setGroupFilter("all");
               setEligibilityFilter("all");
               setPage(1);
             }}
