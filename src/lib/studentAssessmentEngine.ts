@@ -657,10 +657,11 @@ export async function downloadSessionReportPdf(
     y,
   );
   y += 5;
+  const individualAttendance = item.attendance || item.student_attendance || "";
   pdf.text(
     kind === "group"
       ? `Venue: ${item.venue || "—"} | Profile Theme: ${item.profile_theme || "—"} | Attendance: ${item.myAttendance || "present"}`
-      : `Mode: ${item.mode === "video" ? "Online" : "In person"} | Status: ${item.status || "completed"}`,
+      : `Mode: ${item.mode === "video" || item.mode === "online" ? "Online" : "In person"} | Status: ${item.status || "completed"}${individualAttendance ? ` | Attendance: ${individualAttendance}` : ""}`,
     14,
     y,
   );
@@ -691,13 +692,27 @@ export async function downloadSessionReportPdf(
   pdf.text(summaryLines, 14, y);
   y += summaryLines.length * 5 + 3;
 
-  const points: string[] = Array.isArray(item.discussion_points) ? item.discussion_points : [];
+  const points: string[] = Array.isArray(item.discussion_points)
+    ? item.discussion_points.map((pt: any) => String(pt || "").trim()).filter(Boolean)
+    : String(item.discussion_points || "")
+        .split(/\r?\n|[;•]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
   points.forEach((pt) => {
     ensureSpace(8);
     const wrapped = pdf.splitTextToSize(`• ${pt}`, pageWidth - 32);
     pdf.text(wrapped, 16, y);
     y += wrapped.length * 4.8 + 1;
   });
+
+  if (kind === "individual" && item.student_reflection) {
+    ensureSpace(14);
+    y += 2;
+    pdf.setTextColor(80, 80, 80);
+    const reflection = pdf.splitTextToSize(`Student reflection: ${item.student_reflection}`, pageWidth - 32);
+    pdf.text(reflection, 16, y);
+    y += reflection.length * 4.8 + 1;
+  }
 
   if (kind === "group" && (item.myParticipationNotes || item.myQuestionsRaised)) {
     ensureSpace(14);
@@ -737,8 +752,25 @@ export async function downloadSessionReportPdf(
   y += 6;
   pdf.setTextColor(45, 45, 45);
   pdf.setFontSize(9.5);
+  const normalizeNextSteps = (raw: unknown) => {
+    if (Array.isArray(raw) && raw.length) {
+      return raw.map((st: any) =>
+        typeof st === "string"
+          ? { task: st, timeline: "Planned", done: false }
+          : { task: st.task || st.step || String(st), timeline: st.timeline || "Planned", done: Boolean(st.done) },
+      );
+    }
+    if (typeof raw === "string" && raw.trim()) {
+      return raw
+        .split(/\r?\n|[;•]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((task) => ({ task, timeline: "2–4 weeks", done: false }));
+    }
+    return null;
+  };
   const nextSteps =
-    (kind === "group" ? item.next_steps_list : item.next_steps) ||
+    normalizeNextSteps(kind === "group" ? item.next_steps_list || item.next_steps : item.next_steps) ||
     guidance?.action_steps?.map((s: any) => ({ task: s.step, timeline: s.timeline, done: s.done })) ||
     [{ task: "Review career shortlist and discuss with parents before follow-up", timeline: "Next 2 weeks", done: false }];
   nextSteps.forEach((st: any, idx: number) => {

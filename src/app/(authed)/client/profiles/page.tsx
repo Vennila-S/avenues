@@ -1,11 +1,5 @@
-import ClientOutOfScopePage from "@/views/client/ClientOutOfScopePage";
-
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "Outside Client scope",
-};
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ClientOutOfScopePage />;
+  redirect("/client");
 }

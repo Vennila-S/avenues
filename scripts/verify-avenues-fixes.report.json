@@ -1,0 +1,260 @@
+{
+  "generatedAt": "2026-12-09T14:58:06.343Z",
+  "passed": 42,
+  "failed": 0,
+  "total": 42,
+  "checks": [
+    {
+      "id": "S1",
+      "title": "Canonical studentFields module exists",
+      "pass": true,
+      "detail": "AGE_BANDS, migrateStudentRow, isProgrammeBase"
+    },
+    {
+      "id": "S2",
+      "title": "Age bands use 13-14 … 22+ scheme",
+      "pass": true,
+      "detail": "Canonical AGE_BANDS present; legacy 13_15 / 19_plus absent"
+    },
+    {
+      "id": "S3",
+      "title": "pending_verification labelled Under review",
+      "pass": true,
+      "detail": "REGISTRATION_LABEL"
+    },
+    {
+      "id": "S4",
+      "title": "Programme Base = registration_status === verified",
+      "pass": true,
+      "detail": "isProgrammeBase"
+    },
+    {
+      "id": "S5",
+      "title": "No live _adminStudents dual list",
+      "pass": true,
+      "detail": "createMockStore comment + delete on load"
+    },
+    {
+      "id": "S6",
+      "title": "Stored _adminStudents migrated away on load",
+      "pass": true,
+      "detail": "load + sync + getMockStore cleanup"
+    },
+    {
+      "id": "S7",
+      "title": "Admin import shares bulkImportByME",
+      "pass": true,
+      "detail": "createUploadBatch → bulkImportByME"
+    },
+    {
+      "id": "S8",
+      "title": "Soft-archive + restore for Admin/SA/M&E",
+      "pass": true,
+      "detail": "student_records_delete gate"
+    },
+    {
+      "id": "S9",
+      "title": "assertWorkspacePermission real gate",
+      "pass": true,
+      "detail": "throws 403 when denied"
+    },
+    {
+      "id": "S10",
+      "title": "Student nav uses My profile & settings",
+      "pass": true,
+      "detail": "WORKSPACE_NAV.student"
+    },
+    {
+      "id": "S11",
+      "title": "Counsellor nav uses Pathway & stream guidance",
+      "pass": true,
+      "detail": "WORKSPACE_NAV.counsellor"
+    },
+    {
+      "id": "S12",
+      "title": "Client workspace nav is populated",
+      "pass": true,
+      "detail": "WORKSPACE_NAV.client"
+    },
+    {
+      "id": "S13",
+      "title": "Counsellor counselling_booking vs counselling_notes split in nav",
+      "pass": true,
+      "detail": "student booking key + counsellor notes keys"
+    },
+    {
+      "id": "S14",
+      "title": "MeQueue age filters use canonical bands",
+      "pass": true,
+      "detail": "no legacy 13_15 filter"
+    },
+    {
+      "id": "S15",
+      "title": "MeQueue has soft-archive + restore UI",
+      "pass": true,
+      "detail": "archive dialog action + archived list"
+    },
+    {
+      "id": "S16",
+      "title": "MeQueue uses institution with school fallback",
+      "pass": true,
+      "detail": "display + filter"
+    },
+    {
+      "id": "S17",
+      "title": "MeProvider excludes archived from active student list",
+      "pass": true,
+      "detail": "counts + list"
+    },
+    {
+      "id": "S18",
+      "title": "GroupBuilder enforces strict geo (institution or same district)",
+      "pass": true,
+      "detail": "geoCheck.ok gate"
+    },
+    {
+      "id": "S19",
+      "title": "SuperAdmin re-verification updates Student.quality (not _adminStudents)",
+      "pass": true,
+      "detail": "single Student list"
+    },
+    {
+      "id": "S20",
+      "title": "StudentProfileForm uses institution + My profile label",
+      "pass": true,
+      "detail": "canonical field"
+    },
+    {
+      "id": "S21",
+      "title": "Admin StudentDrawer soft-archives and restores",
+      "pass": true,
+      "detail": "Archive + Restore controls"
+    },
+    {
+      "id": "S23",
+      "title": "Admin students page can show archived list",
+      "pass": true,
+      "detail": "toggle"
+    },
+    {
+      "id": "S22",
+      "title": "No runtime consumers of _adminStudents outside mockData cleanup",
+      "pass": true,
+      "detail": "clean"
+    },
+    {
+      "id": "R1",
+      "title": "migrateStudentRow maps legacy keys to canonical",
+      "pass": true,
+      "detail": "age=15-16"
+    },
+    {
+      "id": "R2",
+      "title": "ageGroupFromDob bands",
+      "pass": true,
+      "detail": "year-relative bands OK"
+    },
+    {
+      "id": "R3",
+      "title": "isProgrammeBase only when verified",
+      "pass": true,
+      "detail": "label + gate"
+    },
+    {
+      "id": "R4",
+      "title": "Seed store has Student[] and no _adminStudents",
+      "pass": true,
+      "detail": "n=24"
+    },
+    {
+      "id": "R5",
+      "title": "Every seeded student has institution + student_ref",
+      "pass": true,
+      "detail": "canonical fields populated"
+    },
+    {
+      "id": "R6",
+      "title": "M&E soft-archive sets archived flag",
+      "pass": true,
+      "detail": "EKH-2026-001"
+    },
+    {
+      "id": "R7",
+      "title": "M&E restore clears archived flag",
+      "pass": true,
+      "detail": "EKH-2026-001"
+    },
+    {
+      "id": "R8",
+      "title": "Admin has student_records_delete delete permission",
+      "pass": true,
+      "detail": "Permitted"
+    },
+    {
+      "id": "R9",
+      "title": "Counsellor cannot delete/archive students",
+      "pass": true,
+      "detail": "—"
+    },
+    {
+      "id": "R10",
+      "title": "Client cannot import bulk",
+      "pass": true,
+      "detail": "—"
+    },
+    {
+      "id": "R11",
+      "title": "M&E can approve me_verification",
+      "pass": true,
+      "detail": "Approve"
+    },
+    {
+      "id": "R12",
+      "title": "Admin createUploadBatch creates Student via shared import",
+      "pass": true,
+      "detail": "imported=1; status=submitted"
+    },
+    {
+      "id": "R13",
+      "title": "M&E reviewStudentByME promotes to Programme Base",
+      "pass": true,
+      "detail": "EKH-2026-025"
+    },
+    {
+      "id": "R14",
+      "title": "Client soft-archive is denied",
+      "pass": true,
+      "detail": "403 expected"
+    },
+    {
+      "id": "R15",
+      "title": "WORKSPACE_NAV covers all six workspaces",
+      "pass": true,
+      "detail": "6 roles"
+    },
+    {
+      "id": "R16",
+      "title": "Counsellor nav includes guidance + libraries",
+      "pass": true,
+      "detail": "Overview, Assigned students, Profiling, Sessions, Group counselling…"
+    },
+    {
+      "id": "R17",
+      "title": "M&E bulkImportByME returns batch + created students",
+      "pass": true,
+      "detail": "created=1"
+    },
+    {
+      "id": "R18",
+      "title": "discardDuplicateStudent export present",
+      "pass": true,
+      "detail": "hard-delete duplicates path"
+    },
+    {
+      "id": "R19",
+      "title": "Admin saveStudentCorrection runs on live Student",
+      "pass": true,
+      "detail": "EKH-2026-025"
+    }
+  ]
+}

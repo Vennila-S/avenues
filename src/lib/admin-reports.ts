@@ -17,6 +17,11 @@ function groupBy(rows, keyFn) {
 
 const isAssessed = (student) => ["completed", "reviewed"].includes(student.assessment_status);
 const hasGuidance = (student) => !["none", "not_started", ""].includes(student.guidance_status);
+const isProgrammeBase = (student) => student.registration_status === "verified" || Boolean(student.programme_base);
+const studentRefOf = (student) => student.student_ref || student.ref;
+const studentNameOf = (student) => student.full_name || student.name;
+const categoryOf = (student) => student.institution_category || student.category;
+const profileOf = (student) => student.profile || student.interest_cluster;
 
 export const REPORT_CATEGORIES = [
   { key: "registration", label: "Registration & verification" },
@@ -49,25 +54,28 @@ const C = {
   progress: { key: "progress", label: "Verified %", align: "right" },
 };
 
-const studentRow = (student) => ({
-  ref: student.ref,
-  name: student.name,
-  institution: student.institution,
-  district: student.district,
-  block: student.block,
-  category: CATEGORY_LABEL[student.category] || student.category,
-  grade: student.grade,
-  cohort: COHORT_LABEL[student.cohort] || student.cohort,
-  gender: GENDER_LABEL[student.gender] || student.gender,
-  registered: student.registration_date,
-  registration: student.registration_status.replace(/_/g, " "),
-  verification: student.verification_label,
-  verifiedOn: student.verified_on || "—",
-  assessment: student.assessment_status.replace(/_/g, " "),
-  profile: student.profile || "Not recorded",
-  aptitude: student.aptitude_top || "Not recorded",
-  quality: student.quality.status.replace(/_/g, " "),
-});
+const studentRow = (student) => {
+  const category = categoryOf(student);
+  return {
+    ref: studentRefOf(student),
+    name: studentNameOf(student),
+    institution: student.institution,
+    district: student.district,
+    block: student.block,
+    category: CATEGORY_LABEL[category] || category,
+    grade: student.grade,
+    cohort: COHORT_LABEL[student.cohort] || student.cohort,
+    gender: GENDER_LABEL[student.gender] || student.gender,
+    registered: student.registered_on || student.registration_date,
+    registration: String(student.registration_status || "").replace(/_/g, " "),
+    verification: student.verification_label,
+    verifiedOn: student.verified_on || "—",
+    assessment: String(student.assessment_status || "").replace(/_/g, " "),
+    profile: profileOf(student) || "Not recorded",
+    aptitude: student.aptitude_top || "Not recorded",
+    quality: String(student.quality?.status || "").replace(/_/g, " "),
+  };
+};
 
 const countRows = (students, keyFn, key) =>
   [...groupBy(students, keyFn)]
@@ -79,7 +87,7 @@ const institutionRows = (students) =>
     institution: row.institution,
     district: row.district,
     block: row.block,
-    category: CATEGORY_LABEL[row.category] || row.category,
+    category: CATEGORY_LABEL[row.category || row.institution_category] || row.category || row.institution_category,
     registered: row.registered,
     verified: row.verified,
     pending: row.pending,
@@ -124,7 +132,7 @@ export const REPORTS = [
     name: "Programme Base Report",
     description: "Students verified by an authorised M&E user and therefore in the Programme Base.",
     columns: [C.ref, C.name, C.institution, C.grade, C.cohort, C.verifiedOn],
-    rows: (students) => students.filter((student) => student.programme_base).map(studentRow),
+    rows: (students) => students.filter(isProgrammeBase).map(studentRow),
   },
   {
     key: "registration_status",
@@ -132,7 +140,7 @@ export const REPORTS = [
     name: "Registration Status Report",
     description: "Registration records grouped by their current registration status.",
     columns: [{ key: "status", label: "Registration status" }, C.count, C.share],
-    rows: (students) => countRows(students, (student) => student.registration_status.replace(/_/g, " "), "status"),
+    rows: (students) => countRows(students, (student) => String(student.registration_status || "").replace(/_/g, " "), "status"),
   },
   {
     key: "verification_progress",
@@ -150,8 +158,11 @@ export const REPORTS = [
     columns: [C.ref, C.name, C.institution, C.grade, C.quality],
     rows: (students) =>
       students
-        .filter((student) => student.verification === "returned")
-        .map((student) => ({ ...studentRow(student), quality: student.quality.status.replace(/_/g, " ") })),
+        .filter((student) => student.registration_status === "returned")
+        .map((student) => ({
+          ...studentRow(student),
+          quality: String(student.quality?.status || "").replace(/_/g, " "),
+        })),
   },
   {
     key: "institution_wise",
@@ -207,7 +218,8 @@ export const REPORTS = [
     name: "Institution Category Report",
     description: "Registration totals by institution category.",
     columns: [{ key: "category", label: "Institution category" }, C.count, C.share],
-    rows: (students) => countRows(students, (student) => CATEGORY_LABEL[student.category] || student.category, "category"),
+    rows: (students) =>
+      countRows(students, (student) => CATEGORY_LABEL[categoryOf(student)] || categoryOf(student), "category"),
   },
   {
     key: "assessment_completion",
@@ -221,7 +233,7 @@ export const REPORTS = [
       { key: "progress", label: "Completion %", align: "right" },
     ],
     rows: (students) =>
-      [...groupBy(students.filter((student) => student.programme_base), (student) => student.institution)]
+      [...groupBy(students.filter(isProgrammeBase), (student) => student.institution)]
         .map(([institution, rows]) => ({
           institution,
           eligible: rows.length,
@@ -238,8 +250,11 @@ export const REPORTS = [
     columns: [C.ref, C.name, C.institution, C.cohort, C.assessment],
     rows: (students) =>
       students
-        .filter((student) => student.programme_base && !isAssessed(student))
-        .map((student) => ({ ...studentRow(student), assessment: student.assessment_status.replace(/_/g, " ") })),
+        .filter((student) => isProgrammeBase(student) && !isAssessed(student))
+        .map((student) => ({
+          ...studentRow(student),
+          assessment: String(student.assessment_status || "").replace(/_/g, " "),
+        })),
   },
   {
     key: "assessment_analysis",
@@ -247,7 +262,7 @@ export const REPORTS = [
     name: "Assessment Analysis Report",
     description: "Assessment records by status.",
     columns: [{ key: "status", label: "Assessment status" }, C.count, C.share],
-    rows: (students) => countRows(students, (student) => student.assessment_status.replace(/_/g, " "), "status"),
+    rows: (students) => countRows(students, (student) => String(student.assessment_status || "").replace(/_/g, " "), "status"),
   },
   {
     key: "career_category_distribution",
@@ -255,7 +270,7 @@ export const REPORTS = [
     name: "Career Category Distribution",
     description: "Recorded career profiles across the filtered records.",
     columns: [{ key: "profile", label: "Career profile" }, C.count, C.share],
-    rows: (students) => countRows(students, (student) => student.profile, "profile"),
+    rows: (students) => countRows(students, (student) => profileOf(student), "profile"),
   },
   {
     key: "profile_categorisation",
@@ -268,7 +283,7 @@ export const REPORTS = [
       { key: "cohorts", label: "Cohorts represented" },
     ],
     rows: (students) =>
-      [...groupBy(students.filter((student) => student.profile), (student) => student.profile)]
+      [...groupBy(students.filter((student) => profileOf(student)), (student) => profileOf(student))]
         .map(([profile, rows]) => ({
           profile,
           count: rows.length,
@@ -294,8 +309,8 @@ export const REPORTS = [
       students
         .filter((student) => !["none", ""].includes(student.counselling_status))
         .map((student) => ({
-          ref: student.ref,
-          name: student.name,
+          ref: studentRefOf(student),
+          name: studentNameOf(student),
           institution: student.institution,
           status: String(student.counselling_status).replace(/_/g, " "),
         })),
@@ -422,10 +437,21 @@ export const REPORTS = [
       const guided = students.filter(hasGuidance).length;
       return [
         { metric: "Registration Base (submitted registrations)", value: students.length },
-        { metric: "Programme Base (M&E verified)", value: students.filter((student) => student.programme_base).length },
-        { metric: "Pending verification", value: students.filter((student) => ["pending", "under_review"].includes(student.verification)).length },
-        { metric: "Returned for correction", value: students.filter((student) => student.verification === "returned").length },
-        { metric: "Registration exceptions", value: students.filter((student) => student.verification === "exception").length },
+        { metric: "Programme Base (M&E verified)", value: students.filter(isProgrammeBase).length },
+        {
+          metric: "Pending verification",
+          value: students.filter((student) =>
+            ["pending_verification", "submitted", "resubmitted"].includes(student.registration_status),
+          ).length,
+        },
+        {
+          metric: "Returned for correction",
+          value: students.filter((student) => student.registration_status === "returned").length,
+        },
+        {
+          metric: "Registration exceptions",
+          value: students.filter((student) => student.registration_status === "exception").length,
+        },
         { metric: "Assessment completed", value: assessed },
         { metric: "Group counselling completed", value: students.filter((student) => student.group_status === "completed").length },
         { metric: "Guidance records prepared", value: guided },
@@ -452,10 +478,10 @@ export const REPORTS = [
         .map(([institution, rows]) => ({
           institution,
           registered: rows.length,
-          verified: rows.filter((row) => row.programme_base).length,
+          verified: rows.filter(isProgrammeBase).length,
           assessed: rows.filter(isAssessed).length,
           guided: rows.filter(hasGuidance).length,
-          progress: pct(rows.filter((row) => row.programme_base).length, rows.length),
+          progress: pct(rows.filter(isProgrammeBase).length, rows.length),
         }))
         .sort((a, b) => a.institution.localeCompare(b.institution)),
   },
@@ -472,7 +498,7 @@ export const REPORTS = [
     rows: (students) => {
       const stages = [
         ["Registered", () => true],
-        ["Verified by M&E", (student) => student.programme_base],
+        ["Verified by M&E", isProgrammeBase],
         ["Assessment completed", isAssessed],
         ["Group counselling completed", (student) => student.group_status === "completed"],
         ["Guidance record prepared", hasGuidance],
@@ -494,9 +520,9 @@ export const REPORTS = [
     columns: [{ key: "cohort", label: "Cohort" }, { key: "profile", label: "Career profile" }, C.count],
     rows: (students) => {
       const rows = [];
-      groupBy(students.filter((student) => student.profile), (student) => COHORT_LABEL[student.cohort] || student.cohort).forEach(
+      groupBy(students.filter((student) => profileOf(student)), (student) => COHORT_LABEL[student.cohort] || student.cohort).forEach(
         (cohortStudents, cohort) => {
-          groupBy(cohortStudents, (student) => student.profile).forEach((profileStudents, profile) => {
+          groupBy(cohortStudents, (student) => profileOf(student)).forEach((profileStudents, profile) => {
             rows.push({ cohort, profile, count: profileStudents.length });
           });
         },
@@ -540,7 +566,7 @@ export const REPORTS = [
       { key: "total", label: "Total", align: "right" },
     ],
     rows: (students) =>
-      [...groupBy(students.filter((student) => student.profile), (student) => student.profile)]
+      [...groupBy(students.filter((student) => profileOf(student)), (student) => profileOf(student))]
         .map(([profile, rows]) => ({
           profile,
           female: rows.filter((row) => row.gender === "female").length,

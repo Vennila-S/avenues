@@ -134,7 +134,7 @@ export function GroupBuilder({
         ...new Set(
           eligibleCohortStudents
             .filter((student) => (!district || student.district === district) && (!block || student.block === block))
-            .map((student) => student.school)
+            .map((student) => student.institution || student.school)
             .filter(Boolean),
         ),
       ].sort(),
@@ -147,7 +147,7 @@ export function GroupBuilder({
         (student) =>
           (!district || student.district === district) &&
           (!block || student.block === block) &&
-          (!institution || student.school === institution) &&
+          (!institution || (student.institution || student.school) === institution) &&
           (!macro || effectiveMacroOf(student)?.key === macro),
       ),
     [eligibleCohortStudents, district, block, institution, macro],
@@ -168,11 +168,31 @@ export function GroupBuilder({
     () => caseload.filter((student) => memberRefs.includes(student.student_ref || student.id)),
     [caseload, memberRefs],
   );
-  const groupInstitution = institution || selectedStudents[0]?.school || "";
+
+  /** STRICT geo: same institution, or (if institutions differ) same district. Macro/profile is optional. */
+  const geoCheck = useMemo(() => {
+    if (selectedStudents.length === 0) return { ok: true, sameInstitution: true, district: "", institution: "" };
+    const schools = [...new Set(selectedStudents.map((s) => String(s.school || s.institution || "").trim()).filter(Boolean))];
+    const districts = [...new Set(selectedStudents.map((s) => String(s.district || "").trim()).filter(Boolean))];
+    const sameInstitution = schools.length <= 1;
+    const sameDistrict = districts.length === 1;
+    const ok = sameInstitution || sameDistrict;
+    return {
+      ok,
+      sameInstitution,
+      sameDistrict,
+      schools,
+      districts,
+      institution: schools[0] || institution || "",
+      district: districts[0] || district || "",
+    };
+  }, [selectedStudents, institution, district]);
+
+  const groupInstitution = institution || geoCheck.institution || selectedStudents[0]?.institution || selectedStudents[0]?.school || "";
   const context = useMemo(() => {
     const sample = selectedStudents[0] || matched[0];
     return {
-      institution: sample?.school || institution || "",
+      institution: sample?.institution || sample?.school || institution || "",
       district: sample?.district || district || "",
       block: sample?.block || block || "",
       students: matched.length,
@@ -185,6 +205,14 @@ export function GroupBuilder({
     const list = [];
     if (selectedStudents.length === 0) {
       list.push({ key: "empty", tone: "critical", text: "Select at least one matching student before saving." });
+    }
+    if (selectedStudents.length > 0 && !geoCheck.ok) {
+      list.push({
+        key: "geo",
+        tone: "critical",
+        text:
+          "Cannot save: selected students must share the same institution, or (if institutions differ) the same district. Macro/profile matching is optional and does not replace this rule.",
+      });
     }
     if (path === "filters") {
       const matchedIds = new Set(matched.map((student) => student.id));
@@ -240,12 +268,13 @@ export function GroupBuilder({
       });
     }
     return list;
-  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path, form.mode, form.venue]);
+  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path, form.mode, form.venue, geoCheck.ok]);
 
   const groupRef = useMemo(() => nextRef("EKH-GRP", groups, "group_ref"), [groups]);
   const ready = Boolean(
     groupInstitution &&
       memberRefs.length > 0 &&
+      geoCheck.ok &&
       form.date &&
       form.start &&
       form.end &&
@@ -300,7 +329,9 @@ export function GroupBuilder({
   function toggleMember(student) {
     const ref = student.student_ref || student.id;
     const adding = !memberRefs.includes(ref);
-    if (adding && !institution && student.school) setInstitution(student.school);
+    if (adding && !institution && (student.institution || student.school)) {
+      setInstitution(student.institution || student.school);
+    }
     setMemberRefs((prev) => (prev.includes(ref) ? prev.filter((item) => item !== ref) : [...prev, ref]));
   }
 
@@ -327,15 +358,21 @@ export function GroupBuilder({
   }
 
   async function submit(status) {
+    if (!geoCheck.ok) {
+      setSaving(false);
+      onDone(null, new Error("Selected students must share the same institution or the same district."));
+      return;
+    }
     setSaving(true);
     const theme = form.theme.trim() || autoTheme || "Shared assessment profile";
+    const crossInstitution = !geoCheck.sameInstitution && geoCheck.ok;
     const payload = {
       group_ref: groupRef,
       name: form.name.trim() || `${theme} · ${groupInstitution}`,
       profile_theme: theme,
       purpose: form.purpose,
       institution: groupInstitution,
-      district: context.district,
+      district: geoCheck.district || context.district,
       block: context.block,
       cohort,
       class_range: [...new Set(selectedStudents.map((student) => student.grade).filter(Boolean))].join(", "),
@@ -355,8 +392,10 @@ export function GroupBuilder({
       present_refs: [],
       absent_refs: [],
       excused_refs: [],
-      cross_institution: false,
-      cross_institution_reason: "",
+      cross_institution: crossInstitution,
+      cross_institution_reason: crossInstitution
+        ? "Members from different institutions in the same district"
+        : "",
       profiling_group_id: profilingGroupId || "",
       macro_profile_key: macro || "",
       career_cluster_key: "",
@@ -379,7 +418,7 @@ export function GroupBuilder({
             group_ref: groupRef,
             student_ref: ref,
             student_name: student.full_name,
-            institution: student.school || payload.institution,
+            institution: student.institution || student.school || payload.institution,
             class_year: student.grade,
             attendance: "not_confirmed",
           });

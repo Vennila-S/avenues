@@ -1,11 +1,5 @@
-import MeStudentsPage from "@/views/me/MeStudentsPage";
-
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "Student records · M&E",
-};
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <MeStudentsPage />;
+  redirect("/me/queue");
 }

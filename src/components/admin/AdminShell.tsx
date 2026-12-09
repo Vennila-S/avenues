@@ -58,12 +58,11 @@ function adminNavGroups(workspace) {
   const delegated = ADMIN_DELEGATED_NAV.filter(
     (item) => !item.rbacKey || hasRbacPermission(workspace, item.rbacKey, item.minMode || "view"),
   );
-  if (delegated.length > 0) {
-    ops.push({
-      label: "Super Admin powers (Delegated)",
-      items: delegated,
-    });
-  }
+  ops.push({
+    label: "Super Admin powers (Delegated)",
+    items: delegated,
+    emptyHint: "No delegated powers yet — ask Super Admin.",
+  });
   return ops;
 }
 
@@ -93,14 +92,20 @@ function SidebarBody({ pathname, dataset, user, logout, onNavigate, navGroups })
           <div key={group.label}>
             <p className={shellNavGroupLabel}>{group.label}</p>
             <div className="mt-2 space-y-1">
-              {group.items.map((item) => (
-                <NavItem
-                  key={item.to}
-                  item={item}
-                  active={item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)}
-                  onNavigate={onNavigate}
-                />
-              ))}
+              {group.items.length === 0 ? (
+                <p className={cn("px-2 py-1.5 text-[11px] leading-snug", shellSidebarMuted)}>
+                  {group.emptyHint || "No items in this section."}
+                </p>
+              ) : (
+                group.items.map((item) => (
+                  <NavItem
+                    key={item.to}
+                    item={item}
+                    active={item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)}
+                    onNavigate={onNavigate}
+                  />
+                ))
+              )}
             </div>
           </div>
         ))}

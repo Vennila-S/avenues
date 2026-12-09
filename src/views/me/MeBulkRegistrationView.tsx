@@ -62,6 +62,7 @@ export default function MeBulkRegistrationView() {
         gender: raw[colMap.gender] || "",
         date_of_birth: raw[colMap.date_of_birth] || "",
         phone: raw[colMap.phone] || "",
+        paper_submit: raw[colMap.paper_submit] || "no",
       };
       const isDuplicate =
         Boolean(row.email && existingEmails.has(row.email.toLowerCase())) ||
@@ -283,7 +284,7 @@ export default function MeBulkRegistrationView() {
 
       <SectionCard
         title="Register students in bulk (Excel / CSV -> Registration Base)"
-        description="Upload a student roster, verify column mapping, check duplicate/missing validation, and confirm registration. No ID document is required at this step."
+        description="Upload a student roster, map columns (including paper_submit yes/no), check duplicate/missing validation, and confirm registration. Paper-submit students are queued for M&E answer entry after verification."
         action={
           <Button
             size="sm"

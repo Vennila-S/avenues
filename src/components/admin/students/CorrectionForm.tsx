@@ -4,7 +4,8 @@ import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { saveStudentCorrection } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { btn } from "@/components/client/ui";
-import { CATEGORY_LABEL, COHORT_LABEL, GENDER_LABEL } from "@/lib/admin-model";
+import { GENDER_LABEL } from "@/lib/admin-model";
+import { GRADES, STREAMS } from "@/lib/avenues";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
@@ -14,33 +15,37 @@ const inputCls =
   "h-8 w-full rounded-md border border-input bg-background px-2 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30";
 const labelCls = "mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground";
 
+/** Matches M&E queue student-info edit fields. */
 const FIELDS = [
   { key: "full_name", label: "Student name", type: "text", hint: "Fix spelling and naming discrepancies" },
-  { key: "school", label: "Institution", type: "institution", hint: "Must match an authorised institution in scope" },
-  { key: "block", label: "Block", type: "block", hint: "Should match the selected institution" },
-  { key: "grade", label: "Class / year", type: "text" },
-  { key: "cohort", label: "Cohort", type: "select", options: Object.entries(COHORT_LABEL).map(([value, label]) => ({ value, label })) },
-  { key: "gender", label: "Gender", type: "select", options: Object.entries(GENDER_LABEL).map(([value, label]) => ({ value, label })) },
-  {
-    key: "institution_category",
-    label: "Institution category",
-    type: "select",
-    options: Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label })),
-  },
-  { key: "date_of_birth", label: "Date of birth", type: "date" },
   { key: "phone", label: "Phone", type: "text" },
+  { key: "date_of_birth", label: "Date of birth", type: "date" },
+  {
+    key: "gender",
+    label: "Gender",
+    type: "select",
+    options: Object.entries(GENDER_LABEL)
+      .filter(([value]) => value !== "not_recorded")
+      .map(([value, label]) => ({ value, label })),
+  },
+  { key: "institution", label: "Institution", type: "institution", hint: "Block and category update from the selected institution" },
+  { key: "grade", label: "Class", type: "grade" },
+  {
+    key: "stream",
+    label: "Stream",
+    type: "select",
+    options: [...new Set(["General", ...STREAMS])].map((value) => ({ value, label: value })),
+  },
 ];
 
 const originalOf = (student) => ({
-  full_name: student.name || "",
-  school: student.institution || "",
-  block: student.block || "",
-  grade: student.grade || "",
-  cohort: student.cohort || "",
-  gender: student.gender || "",
-  institution_category: student.category || "",
-  date_of_birth: student.dob || "",
+  full_name: student.full_name || student.name || "",
   phone: student.phone || "",
+  date_of_birth: student.date_of_birth || student.dob || "",
+  gender: student.gender || "",
+  institution: student.institution || student.school || "",
+  grade: student.grade || "",
+  stream: student.stream || "General",
 });
 
 function flaggedKeys(student) {
@@ -49,13 +54,13 @@ function flaggedKeys(student) {
     if (/date of birth|dob/i.test(label)) keys.add("date_of_birth");
     if (/phone|mobile/i.test(label)) keys.add("phone");
     if (/name/i.test(label)) keys.add("full_name");
-    if (/institution|school/i.test(label)) keys.add("school");
-    if (/block/i.test(label)) keys.add("block");
+    if (/institution|school/i.test(label)) keys.add("institution");
+    if (/class|grade/i.test(label)) keys.add("grade");
+    if (/stream/i.test(label)) keys.add("stream");
   }
   for (const issue of student.quality?.issues || []) {
     if (issue.code === "block_mismatch") {
-      keys.add("block");
-      keys.add("school");
+      keys.add("institution");
     }
   }
   return keys;
@@ -77,10 +82,13 @@ export function CorrectionForm({ student, onSaved }) {
   }, [student, done]);
 
   const institutions = dataset.options.institutions;
-  const blocks = useMemo(() => [...new Set(institutions.map((item) => item.block).filter(Boolean))].sort(), [institutions]);
+  const classOptions = useMemo(() => {
+    const fromMaster = dataset.options.classes || [];
+    return [...new Set([...fromMaster, ...GRADES].filter(Boolean))].sort();
+  }, [dataset.options.classes]);
   const flagged = useMemo(() => flaggedKeys(student), [student]);
-  const returned = student.verification === "returned" || student.registration_status === "returned";
-  const wasVerified = Boolean(student.programme_base) || student.verification === "verified";
+  const returned = student.registration_status === "returned";
+  const wasVerified = student.registration_status === "verified" || Boolean(student.programme_base);
 
   const changed = useMemo(() => {
     const original = originalOf(student);
@@ -183,8 +191,8 @@ export function CorrectionForm({ student, onSaved }) {
     <form onSubmit={submit} className="space-y-3">
       <div className="space-y-2">
         <p className="rounded-md border border-border bg-secondary/50 px-2.5 py-1.5 text-[10.5px] leading-snug text-muted-foreground">
-          Correct inaccurate entries, spelling errors and data discrepancies only. You cannot create institutions, clear
-          duplicate references, or verify a student into the Programme Base.
+          Correct the same student information M&amp;E can edit: name, phone, date of birth, gender, institution, class and
+          stream. You cannot verify a student into the Programme Base.
         </p>
         {returned ? (
           <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10.5px] text-amber-950">
@@ -197,8 +205,8 @@ export function CorrectionForm({ student, onSaved }) {
         ) : null}
         {wasVerified && !returned ? (
           <p className="rounded-md border border-border bg-card px-2.5 py-1.5 text-[10.5px] leading-snug text-muted-foreground">
-            This student is currently in the Programme Base. Changing institution, block, category, class, cohort or date
-            of birth will flag the record for M&E re-verification.
+            This student is currently in the Programme Base. Changing institution, class or date of birth will flag the
+            record for M&E re-verification.
           </p>
         ) : null}
         {(student.quality?.missing?.length > 0 || student.quality?.issues?.length > 0) && (
@@ -225,14 +233,11 @@ export function CorrectionForm({ student, onSaved }) {
             </span>
             {field.type === "institution" ? (
               <select
-                value={values.school}
+                value={values.institution}
                 onChange={(event) => {
-                  const match = institutions.find((item) => item.name === event.target.value);
                   setValues((current) => ({
                     ...current,
-                    school: event.target.value,
-                    block: match?.block || current.block,
-                    institution_category: match?.category || current.institution_category,
+                    institution: event.target.value,
                   }));
                 }}
                 className={cn(inputCls, flagged.has(field.key) && "border-amber-300")}
@@ -244,16 +249,16 @@ export function CorrectionForm({ student, onSaved }) {
                   </option>
                 ))}
               </select>
-            ) : field.type === "block" ? (
+            ) : field.type === "grade" ? (
               <select
-                value={values.block}
-                onChange={(event) => set("block", event.target.value)}
+                value={values.grade}
+                onChange={(event) => set("grade", event.target.value)}
                 className={cn(inputCls, flagged.has(field.key) && "border-amber-300")}
               >
-                <option value="">Select a block</option>
-                {blocks.map((block) => (
-                  <option key={block} value={block}>
-                    {block}
+                <option value="">Select class</option>
+                {classOptions.map((grade) => (
+                  <option key={grade} value={grade}>
+                    {grade}
                   </option>
                 ))}
               </select>

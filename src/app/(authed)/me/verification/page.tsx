@@ -1,11 +1,5 @@
-import MeVerificationPage from "@/views/me/MeVerificationPage";
-
-export const dynamic = "force-dynamic";
-
-export const metadata = {
-  title: "Verification · M&E",
-};
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <MeVerificationPage />;
+  redirect("/me/queue");
 }

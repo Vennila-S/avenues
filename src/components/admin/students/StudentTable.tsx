@@ -35,6 +35,15 @@ const COLUMNS = [
 const PAGE_SIZE = 20;
 const cell = "border-b border-border/60 px-3 py-2 text-[11.5px] align-middle";
 
+function sortValue(student, key) {
+  if (key === "quality") return student.quality?.status;
+  if (key === "ref") return student.student_ref || student.ref;
+  if (key === "name") return student.full_name || student.name;
+  if (key === "category") return student.institution_category || student.category;
+  if (key === "registration_date") return student.registered_on || student.registration_date;
+  return student[key];
+}
+
 export function StudentTable({ students, onOpen }) {
   const [sort, setSort] = useState({ key: "name", dir: "asc" });
   const [page, setPage] = useState(0);
@@ -47,8 +56,8 @@ export function StudentTable({ students, onOpen }) {
     const rows = [...students];
     const direction = sort.dir === "asc" ? 1 : -1;
     rows.sort((a, b) => {
-      const left = sort.key === "quality" ? a.quality.status : a[sort.key];
-      const right = sort.key === "quality" ? b.quality.status : b[sort.key];
+      const left = sortValue(a, sort.key);
+      const right = sortValue(b, sort.key);
       return String(left || "").localeCompare(String(right || "")) * direction;
     });
     return rows;
@@ -139,10 +148,10 @@ export function StudentTable({ students, onOpen }) {
           <tbody>
             {visible.map((student) => (
               <tr key={student.id} className="transition-colors hover:bg-secondary/40">
-                <td className={cn(cell, "whitespace-nowrap font-medium")}>{student.ref || "—"}</td>
+                <td className={cn(cell, "whitespace-nowrap font-medium")}>{student.student_ref || student.ref || "—"}</td>
                 <td className={cn(cell, "min-w-[170px]")}>
                   <button type="button" onClick={() => onOpen(student)} className="text-left font-medium hover:text-primary">
-                    {student.name || "Unnamed record"}
+                    {student.full_name || student.name || "Unnamed record"}
                   </button>
                   {student.quality.missing.length > 0 && (
                     <p className="text-[10px] text-amber-700">Missing: {student.quality.missing.join(", ")}</p>
@@ -150,12 +159,16 @@ export function StudentTable({ students, onOpen }) {
                 </td>
                 <td className={cn(cell, "min-w-[200px]")}>{student.institution || "—"}</td>
                 <td className={cell}>{student.block || "—"}</td>
-                <td className={cn(cell, "whitespace-nowrap capitalize")}>{String(student.category).replace(/_/g, " ")}</td>
+                <td className={cn(cell, "whitespace-nowrap capitalize")}>
+                  {String(student.institution_category || student.category || "").replace(/_/g, " ") || "—"}
+                </td>
                 <td className={cn(cell, "capitalize")}>{String(student.gender).replace(/_/g, " ")}</td>
                 <td className={cn(cell, "whitespace-nowrap")}>{student.grade || "—"}</td>
                 <td className={cn(cell, "whitespace-nowrap")}>{COHORT_LABEL[student.cohort] || "—"}</td>
                 <td className={cn(cell, "whitespace-nowrap")}>
-                  {student.registration_date ? formatDate(student.registration_date, "d MMM yyyy") : "—"}
+                  {(student.registered_on || student.registration_date)
+                    ? formatDate(student.registered_on || student.registration_date, "d MMM yyyy")
+                    : "—"}
                 </td>
                 <td className={cell}>
                   <Chip tone={REGISTRATION_TONE[student.registration_status] || "neutral"}>

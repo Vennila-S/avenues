@@ -1,5 +1,7 @@
 import { getMockStore, persistMockStore } from "@/lib/mockData";
-import { hasDemoSession } from "@/lib/demoAuth";
+import { hasDemoSession, readDemoSession } from "@/lib/demoAuth";
+import { hasRbacPermission, type RbacActionMode } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 
 function sortItems(items, sort) {
   if (!sort) return items;
@@ -23,6 +25,21 @@ function matchesFilter(row, filter = {}) {
 function ensureCollection(store, name) {
   if (!store[name]) store[name] = [];
   return store[name];
+}
+
+/** Gate Student mutations for demo sessions without blocking list/filter/get. */
+function assertStudentMutationAllowed(mode: RbacActionMode) {
+  if (!hasDemoSession()) return;
+  const demo = readDemoSession();
+  const workspace = workspaceOf(demo);
+  const bookingMode: RbacActionMode = mode === "delete" ? "edit" : mode === "create" ? "create" : "edit";
+  const allowed =
+    hasRbacPermission(workspace, "student_records_correct", mode) ||
+    (workspace === "counsellor" && hasRbacPermission(workspace, "counselling_booking", bookingMode)) ||
+    (workspace === "me" && hasRbacPermission(workspace, "student_records_correct", mode));
+  if (!allowed) {
+    throw Object.assign(new Error(`You do not have permission to ${mode} student records.`), { status: 403 });
+  }
 }
 
 function createEntityApi(name) {
@@ -57,6 +74,7 @@ function createEntityApi(name) {
     },
 
     async create(payload = {}) {
+      if (name === "Student") assertStudentMutationAllowed("create");
       const store = getMockStore();
       const rows = ensureCollection(store, name);
       const record = {
@@ -71,6 +89,7 @@ function createEntityApi(name) {
     },
 
     async update(id, patch = {}) {
+      if (name === "Student") assertStudentMutationAllowed("edit");
       const store = getMockStore();
       const rows = ensureCollection(store, name);
       const index = rows.findIndex((row) => row.id === id);
@@ -78,6 +97,17 @@ function createEntityApi(name) {
       rows[index] = { ...rows[index], ...patch, updated_date: new Date().toISOString() };
       persistMockStore(store);
       return rows[index];
+    },
+
+    async delete(id) {
+      if (name === "Student") assertStudentMutationAllowed("delete");
+      const store = getMockStore();
+      const rows = ensureCollection(store, name);
+      const index = rows.findIndex((row) => row.id === id);
+      if (index < 0) throw Object.assign(new Error(`${name} not found`), { status: 404 });
+      const [removed] = rows.splice(index, 1);
+      persistMockStore(store);
+      return removed;
     },
 
     async bulkCreate(items = []) {
