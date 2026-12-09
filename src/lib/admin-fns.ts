@@ -275,6 +275,21 @@ export async function saveStudentCorrection(payload = {}) {
     });
   }
 
+  if (needsReverification && raw && !Array.isArray(store._notifications)) {
+    store._notifications = [];
+  }
+  if (needsReverification && raw && Array.isArray(store._notifications)) {
+    store._notifications.unshift({
+      id: `not-${Date.now()}-rev`,
+      student_ref: student.ref,
+      title: "Eligibility details updated — M&E re-verification pending",
+      message: `${demo?.full_name || "Admin"} updated eligibility details (${changed.map((c) => c.label).join(", ")}). M&E will re-verify your profile.`,
+      type: "verification",
+      read: false,
+      timestamp: at,
+    });
+  }
+
   if (store._superAdmin?.auditTrail) {
     store._superAdmin.auditTrail.unshift({
       id: `aud-${Date.now()}`,
@@ -458,6 +473,18 @@ export async function createUploadBatch(payload = {}) {
     const { raw, admin } = studentFromImportRow(row, index);
     store.Student.unshift(raw);
     store._adminStudents.unshift(admin);
+    const emailLower = String(raw.email || "").toLowerCase();
+    if (store._superAdmin?.accounts && emailLower && !store._superAdmin.accounts.some((a) => String(a.email || "").toLowerCase() === emailLower)) {
+      store._superAdmin.accounts.unshift({
+        id: `acc-${Date.now()}-${index}`,
+        full_name: raw.full_name,
+        email: raw.email,
+        workspace: "student",
+        scope: `${raw.district} · ${raw.school}`,
+        active: true,
+        last_login: "Bulk imported",
+      });
+    }
     existing.add(key);
     importedRefs.push(ref);
     imported += 1;
@@ -491,6 +518,21 @@ export async function createUploadBatch(payload = {}) {
     imported_refs: importedRefs,
   };
   store._batches.unshift(batch);
+  if (store._superAdmin?.auditTrail) {
+    store._superAdmin.auditTrail.unshift({
+      id: `aud-${Date.now()}-adm-imp`,
+      actor: batch.uploaded_by,
+      role: demo?.workspace === "super_admin" ? "Super Admin" : "Admin",
+      action: "Admin bulk student import",
+      action_type: "bulk_upload",
+      target: batch.batch_id,
+      district: "East Khasi Hills",
+      institution: "Multiple institutions",
+      status: batch.status,
+      detail: `${imported} student(s) imported into Registration Base (${skipped} skipped, ${failed} failed)`,
+      timestamp: batch.uploaded_at,
+    });
+  }
   persistMockStore(store);
   return { batch, imported: batch.imported, skipped: batch.skipped, failed: batch.failed };
 }

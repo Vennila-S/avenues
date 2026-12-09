@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Eye, FileCheck2, FilePlus2, History, Pencil, RefreshCw, ShieldAlert, UserPlus, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Eye, FileCheck2, FilePlus2, FileSpreadsheet, FileText, History, Pencil, RefreshCw, ShieldAlert, UserPlus, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSearch } from "@/lib/router";
 import { useMe } from "@/components/me/MeProvider";
@@ -21,6 +21,7 @@ import { registerStudentRecord, reviewStudentByME, updateStudentByME } from "@/l
 import { hasRbacPermission } from "@/lib/rbac";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
+import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 
 const STATUS_LABEL: Record<string, string> = {
   submitted: "Submitted (Pending)",
@@ -366,6 +367,80 @@ export default function MeQueueView() {
     toast.success(`Registered ${created.full_name} (${created.student_ref}) into Registration Base.`);
   }
 
+  const exportColumns: ExportColumn[] = [
+    { key: "student_ref", label: "Reg Reference" },
+    { key: "full_name", label: "Student Name" },
+    { key: "email", label: "Email" },
+    { key: "phone", label: "Phone" },
+    { key: "district", label: "District" },
+    { key: "block", label: "Block" },
+    { key: "school", label: "Institution" },
+    { key: "institution_category", label: "Category" },
+    { key: "grade", label: "Class" },
+    { key: "gender", label: "Gender" },
+    { key: "date_of_birth", label: "Date of Birth" },
+    { key: "status_label", label: "Verification Status" },
+    { key: "programme_base", label: "Programme Base" },
+    { key: "id_doc", label: "ID Document" },
+    { key: "test_code", label: "Test Code" },
+    { key: "registered_on", label: "Registered On" },
+    { key: "verified_on", label: "Verified On" },
+    { key: "verification_note", label: "M&E Remarks" },
+  ];
+
+  function handleExportFiltered(kind: "csv" | "excel" | "pdf") {
+    const rows = visible.map((s) => ({
+      student_ref: s.student_ref,
+      full_name: s.full_name,
+      email: s.email || "—",
+      phone: s.phone || "—",
+      district: s.district || "—",
+      block: s.block || "—",
+      school: s.school || "—",
+      institution_category: String(s.institution_category || "").replaceAll("_", " ") || "—",
+      grade: s.grade || "—",
+      gender: s.gender || "—",
+      date_of_birth: s.date_of_birth || "—",
+      status_label: STATUS_LABEL[s.registration_status] || s.registration_status,
+      programme_base: s.registration_status === "verified" ? "Yes" : "No",
+      id_doc: s.id_document ? `${s.id_document.type}: ${s.id_document.name}` : "Not uploaded",
+      test_code: s.test_code || "—",
+      registered_on: s.registered_on || "—",
+      verified_on: s.verified_on || "—",
+      verification_note: s.verification_note || "—",
+    }));
+    const meta: Array<[string, string]> = [
+      ["Verification Status", statusFilter === "all" ? "All statuses" : STATUS_LABEL[statusFilter] || statusFilter],
+      ["District", districtFilter],
+      ["Block", blockFilter],
+      ["Institution", schoolFilter],
+      ["Class", gradeFilter],
+      ["Gender", genderFilter],
+      ["Age Group", ageGroupFilter],
+      ["Date Range", dateFrom || dateTo ? `${dateFrom || "..."} to ${dateTo || "..."}` : "All dates"],
+      ["Search Query", query || "None"],
+      ["Exported Records", String(rows.length)],
+    ];
+    const slug = `avenues-me-students-${statusFilter === "all" ? "filtered" : statusFilter}`;
+    if (kind === "csv") {
+      downloadTableCsv(slug, exportColumns, rows, meta);
+      toast.success(`Downloaded ${rows.length} filtered student(s) as CSV.`);
+    } else if (kind === "excel") {
+      downloadTableExcel(slug, "M&E Filtered Student Report", exportColumns, rows, meta);
+      toast.success(`Downloaded ${rows.length} filtered student(s) as Excel (.xls).`);
+    } else {
+      downloadTablePdf(
+        slug,
+        "M&E Student Registration & Verification Report",
+        "Filtered export from M&E Registration Queue reflecting exact active filters",
+        exportColumns.slice(0, 10),
+        rows,
+        meta,
+      );
+      toast.success(`Downloaded ${rows.length} filtered student(s) as PDF.`);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -373,11 +448,22 @@ export default function MeQueueView() {
         title="Student registrations & verification"
         description={`Registration Base: ${counts.registrationBase} submitted · Programme Base: ${counts.programmeBase} M&E verified. Only M&E uploads/replaces ID proofs and issues assessment codes.`}
         actions={
-          canCreateStudent ? (
-            <Button onClick={() => setNewOpen(true)}>
-              <UserPlus className="mr-1.5 h-4 w-4" /> Register student on behalf
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("csv")}>
+              <Download className="mr-1.5 h-3.5 w-3.5" /> Filtered CSV
             </Button>
-          ) : null
+            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("excel")}>
+              <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Filtered Excel (.xls)
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("pdf")}>
+              <FileText className="mr-1.5 h-3.5 w-3.5" /> Filtered PDF
+            </Button>
+            {canCreateStudent ? (
+              <Button onClick={() => setNewOpen(true)}>
+                <UserPlus className="mr-1.5 h-4 w-4" /> Register student on behalf
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
