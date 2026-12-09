@@ -37,23 +37,29 @@ function distinctLocations(students: any[], field: "district" | "block" | "schoo
 }
 
 /**
- * Group formation must stay geographically coherent: same macro alone is not enough.
- * Returns an error message when district / block / institution disagree across the selection.
+ * Profiling groups can be formed on any one shared filter alone:
+ * same macro, or same district, or same block, or same institution, or same cohort.
+ * Macro sameness is optional when grouping by location (and the reverse).
  */
-function geographyGroupError(picked: any[]) {
-  const districts = distinctLocations(picked, "district");
-  const blocks = distinctLocations(picked, "block");
-  const schools = distinctLocations(picked, "school");
-  if (districts.length > 1) {
-    return "Selected students span more than one district — filter by district (or pick one location) before grouping";
+function sharedMacroKey(picked: any[], drafts: Record<string, MacroProfileKey>) {
+  const macros = [
+    ...new Set(picked.map((s) => effectiveMacroOf(s)?.key || drafts[s.id]).filter(Boolean)),
+  ] as MacroProfileKey[];
+  return macros.length === 1 ? macros[0] : null;
+}
+
+function groupSaveError(picked: any[], drafts: Record<string, MacroProfileKey>) {
+  if (picked.length < 2) {
+    return "Select at least 2 students to save a profiling group";
   }
-  if (blocks.length > 1) {
-    return "Selected students span more than one block — filter by block (or pick one location) before grouping";
-  }
-  if (schools.length > 1) {
-    return "Selected students span more than one institution — filter by institution (or pick one school) before grouping";
-  }
-  return null;
+  const sameMacro = Boolean(sharedMacroKey(picked, drafts));
+  const sameDistrict = distinctLocations(picked, "district").length === 1;
+  const sameBlock = distinctLocations(picked, "block").length === 1;
+  const sameInstitution = distinctLocations(picked, "school").length === 1;
+  const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
+  const sameCohort = cohorts.length === 1;
+  if (sameMacro || sameDistrict || sameBlock || sameInstitution || sameCohort) return null;
+  return "Selected students must share at least one filter — same macro, district, block, institution or cohort";
 }
 
 export function MacroProfilingBoard({ user, students, loading, onChanged, onGroupSaved }: Props) {
@@ -190,58 +196,59 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
     void saveMacro(student, suggested.key);
   }
 
+  const selectedStudents = useMemo(
+    () => assessed.filter((s) => selected.includes(s.id)),
+    [assessed, selected],
+  );
+
+  const groupBlockReason = useMemo(
+    () => (selectedStudents.length < 2 ? null : groupSaveError(selectedStudents, drafts)),
+    [drafts, selectedStudents],
+  );
+
   function openSaveGroup() {
-    const picked = assessed.filter((s) => selected.includes(s.id));
-    if (picked.length < 2) {
-      toast.error("Select at least 2 students who share macro and location");
+    const picked = selectedStudents;
+    const err = groupSaveError(picked, drafts);
+    if (err) {
+      toast.error(err);
       return;
     }
-    const macros = new Set(picked.map((s) => effectiveMacroOf(s)?.key || drafts[s.id]).filter(Boolean));
-    if (macros.size !== 1) {
-      toast.error("Selected students must share one macro profile — filter first, then select");
-      return;
-    }
-    const geoError = geographyGroupError(picked);
-    if (geoError) {
-      toast.error(geoError);
-      return;
-    }
-    const macroKey = [...macros][0] as MacroProfileKey;
-    const macro = MACRO_PROFILES.find((m) => m.key === macroKey);
+    const macroKey = sharedMacroKey(picked, drafts);
+    const macro = macroKey ? MACRO_PROFILES.find((m) => m.key === macroKey) : null;
     const place =
       distinctLocations(picked, "school")[0] ||
       distinctLocations(picked, "block")[0] ||
       distinctLocations(picked, "district")[0] ||
       "";
     const placeShort = place ? place.replace(/ Higher Secondary School$/i, "").replace(/ Secondary School$/i, "") : "";
+    const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
     setGroupName(
-      macro
-        ? placeShort
-          ? `${placeShort} · ${macro.shortLabel}`
-          : `${macro.shortLabel} group`
-        : "Profiling group",
+      macro && placeShort
+        ? `${placeShort} · ${macro.shortLabel}`
+        : macro
+          ? `${macro.shortLabel} group`
+          : placeShort
+            ? `${placeShort} group`
+            : cohorts.length === 1
+              ? `${cohorts[0]} group`
+              : "Profiling group",
     );
     setNamingOpen(true);
   }
 
   async function saveProfilingGroup() {
-    const picked = assessed.filter((s) => selected.includes(s.id));
-    const macros = new Set(picked.map((s) => effectiveMacroOf(s)?.key || drafts[s.id]).filter(Boolean));
-    const macroKey = [...macros][0] as MacroProfileKey;
+    const picked = selectedStudents;
     const name = groupName.trim();
     if (!name) {
       toast.error("Give this profiling group a name");
       return;
     }
-    if (picked.length < 2 || macros.size !== 1) {
-      toast.error("Selected students must share one macro profile");
+    const err = groupSaveError(picked, drafts);
+    if (err) {
+      toast.error(err);
       return;
     }
-    const geoError = geographyGroupError(picked);
-    if (geoError) {
-      toast.error(geoError);
-      return;
-    }
+    const macroKey = sharedMacroKey(picked, drafts) || "";
     setSavingGroup(true);
     try {
       const existing = await base44.entities.ProfilingGroup.list({ sort: "-created_date", limit: 200 });
@@ -249,16 +256,17 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       const schools = distinctLocations(picked, "school");
       const groupDistricts = distinctLocations(picked, "district");
       const groupBlocks = distinctLocations(picked, "block");
+      const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
       await base44.entities.ProfilingGroup.create({
         group_ref: groupRef,
         name,
         macro_profile_key: macroKey,
         member_refs: picked.map((s) => s.student_ref || s.id),
         member_count: picked.length,
-        district: groupDistricts[0] || "",
-        block: groupBlocks[0] || "",
-        institution: schools[0] || "",
-        cohort: picked[0]?.cohort || "",
+        district: groupDistricts.length === 1 ? groupDistricts[0] : "",
+        block: groupBlocks.length === 1 ? groupBlocks[0] : "",
+        institution: schools.length === 1 ? schools[0] : "",
+        cohort: cohorts.length === 1 ? cohorts[0] : "",
         counsellor_email: user?.email || "",
         counsellor_name: user?.full_name || "Career counsellor",
         status: "active",
@@ -305,7 +313,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
 
       <Panel
         title="Profile assessed students"
-        description="Confirm or change macro, then filter by district, block and institution (any combination, or All). Groups must share macro and location — not macro alone."
+        description="Use any filter on its own — macro only, district only, block, institution or cohort. Confirm macros as needed; same macro is not required when grouping by location."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Chip tone="neutral">{assessed.length} assessed</Chip>
@@ -425,19 +433,24 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
 
       <Panel
         title={`${rows.length} student${rows.length === 1 ? "" : "s"}`}
-        description="Suggested macro comes from the top assessment cluster. Group only students who share the same macro and the same district, block and institution."
+        description="Suggested macro comes from the top assessment cluster. Group when students share any one filter — macro, district, block, institution or cohort."
         action={
           <div className="flex flex-wrap gap-2">
             <Btn variant="outline" onClick={toggleAllVisible}>
               {rows.every((r) => selected.includes(r.student.id)) && rows.length ? "Clear selection" : "Select visible"}
             </Btn>
-            <Btn onClick={openSaveGroup} disabled={selected.length < 2}>
+            <Btn onClick={openSaveGroup} disabled={selected.length < 2 || Boolean(groupBlockReason)}>
               <Save className="mr-1.5 h-3.5 w-3.5" />
               Save as group ({selected.length})
             </Btn>
           </div>
         }
       >
+        {groupBlockReason ? (
+          <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
+            {groupBlockReason}
+          </div>
+        ) : null}
         {rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             No assessed students match these filters. Complete assessments first, or clear a filter.
@@ -572,8 +585,8 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
               Name this profiling group
             </p>
             <p className="mt-1 text-[12px] text-muted-foreground">
-              Members share one macro and the same district, block and institution. It appears under Groups for
-              export or a counselling session.
+              Members share at least one filter (macro and/or location). The group appears under Groups for export
+              or a counselling session.
             </p>
             <label className="mt-4 block">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -610,8 +623,8 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
           </li>
           <li>You confirm or change the macro here.</li>
           <li>
-            Filter by district, block and/or institution (or leave All), select students who share the same macro
-            and location → save a named profiling group under Groups.
+            Filter by macro, district, block, institution or cohort — each can stand alone. Select students who
+            share any one of those → save a named profiling group under Groups.
           </li>
           <li>From Groups or Group counselling, turn a profiling group into a session.</li>
         </ol>
