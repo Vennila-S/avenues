@@ -120,7 +120,8 @@ export function registerStudentRecord(payload: {
       : /XI|XII/i.test(payload.grade)
         ? "xi_xii"
         : "college";
-  const matchedSchool = SCHOOLS.find((s) => s.name === payload.school);
+  const masterSchools = store._superAdmin?.masterData?.institutions || SCHOOLS;
+  const matchedSchool = masterSchools.find((s: any) => s.name === payload.school);
   const emailLower = payload.email.trim().toLowerCase();
   const duplicate = (store.Student || []).find((s: any) => String(s.email || "").toLowerCase() === emailLower);
 
@@ -427,10 +428,10 @@ export function discardDuplicateStudent(studentId: string, actorName = "M&E Coor
   return true;
 }
 
-/** M&E bulk document upload: matches file names against student_ref or email. */
+/** M&E bulk document upload: auto-matches file names against student_ref, email, or name. */
 export function bulkMatchDocumentsToStudents(fileNames: string[], docType: string, reviewerName = "M&E Coordinator") {
   const store = getMockStore();
-  let matchedCount = 0;
+  const assignments: Array<{ studentId: string; fileName: string; docType: string }> = [];
   const unmatched: string[] = [];
 
   fileNames.forEach((fname) => {
@@ -438,57 +439,114 @@ export function bulkMatchDocumentsToStudents(fileNames: string[], docType: strin
     const stu = (store.Student || []).find((s: any) => {
       const refLower = String(s.student_ref || "").toLowerCase();
       const emailPrefix = String(s.email || "").toLowerCase().split("@")[0];
-      return (refLower && lower.includes(refLower)) || (emailPrefix && lower.includes(emailPrefix));
+      return (refLower && lower.includes(refLower)) || (emailPrefix && emailPrefix.length >= 3 && lower.includes(emailPrefix));
     });
     if (stu) {
-      if (!Array.isArray(stu.documents)) {
-        stu.documents = stu.id_document ? [{ id: `doc-${stu.id}`, ...stu.id_document }] : [];
-      }
-      const docEntry = {
-        id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        name: fname,
-        type: docType || "School ID Card",
-        uploaded_by: reviewerName,
-        uploaded_at: today(),
-      };
-      stu.documents.unshift(docEntry);
-      stu.id_document = {
-        name: docEntry.name,
-        type: docEntry.type,
-        uploaded_by: reviewerName,
-        uploaded_at: docEntry.uploaded_at,
-      };
-      stu.updated_date = nowIso();
-      appendMeAudit(
-        store,
-        stu.student_ref,
-        stu.full_name,
-        "Matched bulk ID document",
-        fname,
-        `Matched ${docType} to ${stu.student_ref}`,
-        reviewerName,
-        stu.registration_status,
-      );
-      matchedCount += 1;
+      assignments.push({ studentId: stu.id, fileName: fname, docType: docType || "School ID Card" });
     } else {
       unmatched.push(fname);
     }
   });
 
-  syncAdminStudentsFromStudents(store);
-  if (matchedCount > 0) {
+  const res = applyBulkDocumentAssignments(assignments, reviewerName, "keep");
+  return { matchedCount: res.attachedCount, unmatched };
+}
+
+/** Attach multiple uploaded ID documents to specific registered students (supports auto & manual matches). */
+export function applyBulkDocumentAssignments(
+  assignments: Array<{ studentId: string; fileName: string; docType?: string }>,
+  reviewerName = "M&E Coordinator",
+  postAttachAction: "keep" | "pending_verification" | "verified" = "keep",
+) {
+  const store = getMockStore();
+  let attachedCount = 0;
+  let transitionedCount = 0;
+
+  assignments.forEach((item) => {
+    const fname = String(item.fileName || "").trim();
+    if (!fname || !item.studentId) return;
+    const stu = (store.Student || []).find((s: any) => s.id === item.studentId || s.student_ref === item.studentId);
+    if (!stu) return;
+
+    if (!Array.isArray(stu.documents)) {
+      stu.documents = stu.id_document ? [{ id: `doc-${stu.id}`, ...stu.id_document }] : [];
+    }
+    const docEntry = {
+      id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      name: fname,
+      type: item.docType || "School ID Card",
+      uploaded_by: reviewerName,
+      uploaded_at: today(),
+    };
+    stu.documents.unshift(docEntry);
+    stu.id_document = {
+      name: docEntry.name,
+      type: docEntry.type,
+      uploaded_by: reviewerName,
+      uploaded_at: docEntry.uploaded_at,
+    };
+
+    const eligibleForReviewOrVerify = ["submitted", "pending_verification", "resubmitted", "returned"].includes(
+      stu.registration_status,
+    );
+    if (postAttachAction === "pending_verification" && (stu.registration_status === "submitted" || stu.registration_status === "resubmitted")) {
+      stu.registration_status = "pending_verification";
+      stu.verification_note = `ID proof (${fname}) attached in bulk batch; under M&E verification review.`;
+      transitionedCount += 1;
+    } else if (postAttachAction === "verified" && eligibleForReviewOrVerify) {
+      stu.registration_status = "verified";
+      stu.verified_on = stu.verified_on || today();
+      stu.duplicate_of = "";
+      stu.verification_note = `Verified in Programme Base via M&E bulk ID upload (${fname}).`;
+      const autoAssign = store._superAdmin?.assessmentModules?.[0]?.autoAssignVerified !== false;
+      if (autoAssign && (!stu.assessment_status || stu.assessment_status === "not_assigned")) {
+        stu.assessment_status = "assigned";
+        stu.journey_stage = "assessment_assigned";
+      }
+      if (!stu.test_code || stu.code_status === "not_issued") {
+        stu.test_code = generateUniqueTestCode(stu.student_ref);
+        stu.code_status = "available";
+      }
+      transitionedCount += 1;
+    }
+
+    stu.updated_date = nowIso();
+    appendMeAudit(
+      store,
+      stu.student_ref,
+      stu.full_name,
+      postAttachAction === "verified" ? "Bulk ID attached & verified" : "Attached bulk ID document",
+      fname,
+      `${docEntry.type} attached for ${stu.student_ref} (${stu.school})`,
+      reviewerName,
+      stu.registration_status,
+    );
+    pushStudentNotification(
+      store,
+      stu.student_ref,
+      postAttachAction === "verified" ? "ID Document Verified — Programme Base" : "ID Document Uploaded by M&E",
+      postAttachAction === "verified"
+        ? `M&E attached ${docEntry.type} (${fname}) and verified your registration. Assessment code ${stu.test_code} is ready.`
+        : `M&E uploaded ${docEntry.type} (${fname}) to your registration profile for verification.`,
+      "verification",
+    );
+    attachedCount += 1;
+  });
+
+  if (attachedCount > 0) {
+    syncAdminStudentsFromStudents(store);
     appendAudit(
       store,
       reviewerName,
       "M&E",
-      "Bulk document matching",
-      `${matchedCount} document(s)`,
-      `Matched ${matchedCount} file(s); ${unmatched.length} unmatched`,
-      { status: "applied", action_type: "bulk_upload" },
+      postAttachAction === "verified" ? "Bulk ID document upload & verify" : "Bulk ID document upload",
+      `${attachedCount} student document(s)`,
+      `Attached ${attachedCount} ID document(s) to registered students${transitionedCount ? ` (${transitionedCount} status updated to ${postAttachAction})` : ""}`,
+      { status: postAttachAction === "keep" ? "applied" : postAttachAction, action_type: "bulk_upload" },
     );
+    persistMockStore(store);
   }
-  persistMockStore(store);
-  return { matchedCount, unmatched };
+  return { attachedCount, transitionedCount };
 }
 
 /** Student updates profile details and resubmits returned/exception registrations back to M&E. */
@@ -678,7 +736,7 @@ export function toggleStudentActionStep(guidanceId: string, stepIndex: number) {
   persistMockStore(store);
 }
 
-/** M&E bulk upload with duplicate detection and discrepancy flagging. */
+/** M&E bulk upload with duplicate prevention, validation error reporting, optional ID file attachment & cross-role account sync. */
 export function bulkImportByME(
   rows: Array<{
     full_name: string;
@@ -686,34 +744,46 @@ export function bulkImportByME(
     school: string;
     district: string;
     block?: string;
+    institution_category?: string;
     grade: string;
+    stream?: string;
     phone?: string;
     gender?: string;
     date_of_birth?: string;
+    doc_name?: string;
+    doc_type?: string;
   }>,
   fileName: string,
   reviewerName = "M&E Coordinator",
 ) {
   const store = getMockStore();
+  const masterSchools = store._superAdmin?.masterData?.institutions || SCHOOLS;
   const existingEmails = new Set((store.Student || []).map((s: any) => String(s.email || "").toLowerCase()));
   const existingPhones = new Set((store.Student || []).map((s: any) => String(s.phone || "").trim()).filter(Boolean));
+  const existingAccEmails = new Set(
+    (store._superAdmin?.accounts || []).map((a: any) => String(a.email || "").toLowerCase()),
+  );
 
   let imported = 0;
+  let skipped = 0;
   let duplicates = 0;
-  let discrepancies = 0;
+  let failed = 0;
   const created: any[] = [];
-
   const failedRecords: any[] = [];
+
   rows.forEach((raw, idx) => {
     const emailLower = String(raw.email || "").trim().toLowerCase();
     const phoneTrim = String(raw.phone || "").trim();
-    const isDuplicate = Boolean(emailLower && existingEmails.has(emailLower)) || Boolean(phoneTrim && existingPhones.has(phoneTrim));
-    const missingSchool = !raw.school?.trim() || !raw.grade?.trim() || !raw.full_name?.trim() || !emailLower;
-    const hasDiscrepancy = isDuplicate || missingSchool;
+    const isDuplicate =
+      Boolean(emailLower && existingEmails.has(emailLower)) || Boolean(phoneTrim && existingPhones.has(phoneTrim));
+    const missingRequired =
+      !raw.full_name?.trim() || !emailLower || !raw.school?.trim() || !raw.grade?.trim();
+    const badEmail = Boolean(emailLower) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
 
-    if (isDuplicate) duplicates += 1;
-    if (missingSchool) discrepancies += 1;
-    if (hasDiscrepancy) {
+    if (isDuplicate || missingRequired || badEmail) {
+      if (isDuplicate) duplicates += 1;
+      else failed += 1;
+      skipped += 1;
       failedRecords.push({
         row_number: idx + 1,
         full_name: raw.full_name || "—",
@@ -721,16 +791,38 @@ export function bulkImportByME(
         school: raw.school || "—",
         district: raw.district || "East Khasi Hills",
         grade: raw.grade || "—",
-        reason: isDuplicate ? "Duplicate email/phone detected" : "Missing required field(s)",
+        reason: isDuplicate
+          ? "Duplicate email or phone already exists in Registration Base (skipped)"
+          : badEmail
+            ? "Invalid email format"
+            : "Missing required field(s): Name, Email, Institution or Class",
       });
+      return;
     }
-    imported += 1;
 
+    imported += 1;
     const nextIndex = (store.Student?.length || 0) + 1;
     const studentRef = `EKH-2026-${String(nextIndex).padStart(3, "0")}`;
-    const matchedSchool = SCHOOLS.find((s) => s.name.toLowerCase() === String(raw.school || "").trim().toLowerCase());
-    const grade = raw.grade || "Class X";
-    const cohort = /IX|X\b/i.test(grade) && !/XI/i.test(grade) ? "ix_x" : /XI|XII/i.test(grade) ? "xi_xii" : "college";
+    const matchedSchool = masterSchools.find(
+      (s: any) => s.name.toLowerCase() === String(raw.school || "").trim().toLowerCase(),
+    );
+    const grade = raw.grade.trim();
+    const cohort =
+      /IX|X\b/i.test(grade) && !/XI/i.test(grade)
+        ? "ix_x"
+        : /XI|XII/i.test(grade)
+          ? "xi_xii"
+          : "college";
+    const docFile = String(raw.doc_name || "").trim();
+    const docEntry = docFile
+      ? {
+          id: `doc-${Date.now()}-${idx}`,
+          name: docFile,
+          type: String(raw.doc_type || "School ID Card").trim() || "School ID Card",
+          uploaded_by: reviewerName,
+          uploaded_at: today(),
+        }
+      : null;
 
     const row = {
       id: `stu-csv-${Date.now().toString(36)}-${idx}`,
@@ -738,26 +830,31 @@ export function bulkImportByME(
       full_name: raw.full_name.trim(),
       email: raw.email.trim(),
       phone: phoneTrim,
-      school: raw.school?.trim() || "Pending institution mapping",
-      district: raw.district?.trim() || "East Khasi Hills",
+      school: raw.school.trim(),
+      district: raw.district?.trim() || matchedSchool?.district || "East Khasi Hills",
       block: raw.block?.trim() || matchedSchool?.block || "Shillong Urban",
-      institution_category: matchedSchool?.category || "government",
+      institution_category: raw.institution_category?.trim().toLowerCase() || matchedSchool?.category || "government",
       grade,
       cohort,
-      stream: "Undecided",
-      gender: raw.gender || "female",
-      date_of_birth: raw.date_of_birth || "2008-06-15",
+      stream: raw.stream?.trim() || (cohort === "ix_x" ? "General" : "Undecided"),
+      gender: (raw.gender || "female").trim().toLowerCase(),
+      date_of_birth: raw.date_of_birth?.trim() || "2008-06-15",
       goals: "",
-      registration_status: hasDiscrepancy ? "exception" : "submitted",
+      registration_status: "submitted",
       registered_on: today(),
       verified_on: "",
-      id_document: null,
-      verification_note: isDuplicate
-        ? "Duplicate email or phone detected during M&E CSV import"
-        : missingSchool
-          ? "Missing institution or class in CSV import"
-          : "",
-      duplicate_of: isDuplicate ? "Existing student record" : "",
+      id_document: docEntry
+        ? {
+            name: docEntry.name,
+            type: docEntry.type,
+            uploaded_by: reviewerName,
+            uploaded_at: docEntry.uploaded_at,
+          }
+        : null,
+      verification_note: docEntry
+        ? `Bulk registered by M&E with ID file ${docEntry.name}; ready for verification.`
+        : "Bulk registered by M&E; awaiting ID proof upload & verification.",
+      duplicate_of: "",
       status: "active",
       assessment_status: "not_assigned",
       group_status: "not_assigned",
@@ -769,7 +866,7 @@ export function bulkImportByME(
       counsellor_name: "",
       test_code: "",
       code_status: "not_issued",
-      documents: [],
+      documents: docEntry ? [docEntry] : [],
       interest_cluster: "",
       mbti_type: "",
       learning_style: "",
@@ -782,10 +879,23 @@ export function bulkImportByME(
       updated_date: nowIso(),
     };
 
-    if (emailLower) existingEmails.add(emailLower);
+    existingEmails.add(emailLower);
     if (phoneTrim) existingPhones.add(phoneTrim);
     store.Student.unshift(row);
     created.push(row);
+
+    if (store._superAdmin?.accounts && !existingAccEmails.has(emailLower)) {
+      store._superAdmin.accounts.unshift({
+        id: `acc-${Date.now()}-${idx}`,
+        full_name: row.full_name,
+        email: row.email,
+        workspace: "student",
+        scope: `${row.district} · ${row.school}`,
+        active: true,
+        last_login: "Bulk registered",
+      });
+      existingAccEmails.add(emailLower);
+    }
   });
 
   syncAdminStudentsFromStudents(store);
@@ -800,12 +910,12 @@ export function bulkImportByME(
     uploaded_at: nowIso(),
     total: rows.length,
     imported,
-    skipped: 0,
-    failed: discrepancies,
+    skipped,
+    failed,
     duplicates,
-    review: duplicates + discrepancies,
-    status: duplicates || discrepancies ? "processed_with_errors" : "processed",
-    notes: `${imported} added to Registration Base · ${duplicates} duplicate(s) flagged`,
+    review: duplicates + failed,
+    status: duplicates || failed ? "processed_with_errors" : "processed",
+    notes: `${imported} added to Registration Base · ${duplicates} duplicate(s) skipped · ${failed} failed row(s)`,
     error_summary: JSON.stringify(failedRecords),
   };
   store._batches.unshift(batch);
@@ -814,21 +924,23 @@ export function bulkImportByME(
     store,
     batch.batch_id,
     `${rows.length} rows (${fileName})`,
-    "Bulk CSV import",
+    "Bulk student registration import",
     fileName,
-    `${imported} imported to Registration Base · ${duplicates} duplicates flagged`,
+    `${imported} registered into Registration Base · ${duplicates} duplicate(s) skipped · ${failed} invalid row(s)`,
     reviewerName,
+    imported > 0 ? "submitted" : "processed_with_errors",
   );
   appendAudit(
     store,
     reviewerName,
     "M&E",
-    "Bulk student CSV import",
+    "Bulk student registration import",
     batch.batch_id,
-    `${rows.length} records processed from ${fileName} (${duplicates} duplicates flagged)`,
+    `${imported}/${rows.length} imported from ${fileName} (${duplicates} duplicates skipped, ${failed} failed)`,
+    { status: batch.status, action_type: "bulk_upload" },
   );
   persistMockStore(store);
-  return { batch, created, duplicates, discrepancies };
+  return { batch, created, duplicates, discrepancies: failed };
 }
 
 /** Validate student assessment test code and transition Available -> In Use (reusable if paused/relogged). */

@@ -16,6 +16,7 @@ type ReportType =
   | "registration"
   | "verification"
   | "programme_base"
+  | "under_review"
   | "pending"
   | "retakes"
   | "district"
@@ -28,7 +29,8 @@ const REPORT_DEFS: Array<{ key: ReportType; label: string; desc: string }> = [
   { key: "registration", label: "Registration Base Report", desc: "All submitted registrations matching active filters" },
   { key: "verification", label: "Verification Status Report", desc: "Verification decisions, ID docs attached and reviewer notes" },
   { key: "programme_base", label: "Programme Base (Verified) Report", desc: "Only M&E-verified students cleared into Programme Base" },
-  { key: "pending", label: "Pending & Returned Report", desc: "Pending, resubmitted & returned records awaiting clearance" },
+  { key: "under_review", label: "Under M&E Review Report", desc: "Records currently marked Under M&E Review or Resubmitted" },
+  { key: "pending", label: "Pending & Returned Report", desc: "Submitted, under review, resubmitted & returned records" },
   { key: "retakes", label: "Retake Requests Report", desc: "Student assessment retake requests, M&E remarks & issued codes" },
   { key: "district", label: "District-wise Summary Report", desc: "Aggregated Registration Base vs Programme Base per district" },
   { key: "institution", label: "Institution-wise Summary Report", desc: "Aggregated verification coverage per school/college" },
@@ -42,6 +44,7 @@ export default function MeCoverageView() {
   const [reportType, setReportType] = useState<ReportType>("registration");
   const [query, setQuery] = useState("");
   const [districtFilter, setDistrictFilter] = useState("all");
+  const [blockFilter, setBlockFilter] = useState("all");
   const [schoolFilter, setSchoolFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [gradeFilter, setGradeFilter] = useState("all");
@@ -52,6 +55,7 @@ export default function MeCoverageView() {
   const [pageSize, setPageSize] = useState(10);
 
   const districts = [...new Set(students.map((s) => s.district).filter(Boolean))].sort();
+  const blocks = [...new Set(students.map((s) => s.block).filter(Boolean))].sort();
   const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
   const categories = [...new Set(students.map((s) => s.institution_category).filter(Boolean))].sort();
   const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
@@ -60,17 +64,18 @@ export default function MeCoverageView() {
     const q = query.trim().toLowerCase();
     return students.filter((s) => {
       const targetDate = String(statusFilter === "verified" ? s.verified_on || s.registered_on : s.registered_on || "").slice(0, 10);
-      const qOk = !q || `${s.full_name} ${s.student_ref} ${s.email} ${s.school} ${s.district}`.toLowerCase().includes(q);
+      const qOk = !q || `${s.full_name} ${s.student_ref} ${s.email} ${s.school} ${s.district} ${s.block}`.toLowerCase().includes(q);
       const dOk = districtFilter === "all" || s.district === districtFilter;
+      const bOk = blockFilter === "all" || s.block === blockFilter;
       const scOk = schoolFilter === "all" || s.school === schoolFilter;
       const catOk = categoryFilter === "all" || s.institution_category === categoryFilter;
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
       const stOk = statusFilter === "all" || s.registration_status === statusFilter;
       const fOk = !dateFrom || targetDate >= dateFrom;
       const tOk = !dateTo || targetDate <= dateTo;
-      return qOk && dOk && scOk && catOk && gOk && stOk && fOk && tOk;
+      return qOk && dOk && bOk && scOk && catOk && gOk && stOk && fOk && tOk;
     });
-  }, [students, query, districtFilter, schoolFilter, categoryFilter, gradeFilter, statusFilter, dateFrom, dateTo]);
+  }, [students, query, districtFilter, blockFilter, schoolFilter, categoryFilter, gradeFilter, statusFilter, dateFrom, dateTo]);
 
   const reportDataset = useMemo<{ columns: ExportColumn[]; rows: Record<string, any>[] }>(() => {
     const buildGrouped = (key: "district" | "school" | "grade", label: string) => {
@@ -160,6 +165,7 @@ export default function MeCoverageView() {
 
     const baseStudentRows = filteredStudents.filter((s) => {
       if (reportType === "programme_base") return s.registration_status === "verified";
+      if (reportType === "under_review") return s.registration_status === "pending_verification" || s.registration_status === "resubmitted";
       if (reportType === "pending") return s.registration_status !== "verified";
       if (reportType === "duplicates") return s.registration_status === "exception" || s.registration_status === "returned" || Boolean(s.duplicate_of);
       return true;
@@ -195,6 +201,7 @@ export default function MeCoverageView() {
   const exportMeta: Array<[string, string]> = [
     ["Report Type", currentDef.label],
     ["District Filter", districtFilter],
+    ["Block Filter", blockFilter],
     ["Institution Filter", schoolFilter],
     ["Class Filter", gradeFilter],
     ["Status Filter", statusFilter],
@@ -283,6 +290,13 @@ export default function MeCoverageView() {
                 options: districts.map((d) => ({ value: d, label: d })),
               },
               {
+                key: "block",
+                label: "Block",
+                value: blockFilter,
+                onChange: (v) => { setBlockFilter(v); setPage(1); },
+                options: blocks.map((b) => ({ value: b, label: b })),
+              },
+              {
                 key: "school",
                 label: "Institution",
                 value: schoolFilter,
@@ -329,6 +343,7 @@ export default function MeCoverageView() {
             onClearAll={() => {
               setQuery("");
               setDistrictFilter("all");
+              setBlockFilter("all");
               setSchoolFilter("all");
               setCategoryFilter("all");
               setGradeFilter("all");

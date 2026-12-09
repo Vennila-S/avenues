@@ -10,17 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { bulkImportByME, bulkMatchDocumentsToStudents, discardDuplicateStudent, reviewStudentByME } from "@/lib/demoStoreOps";
+import { applyBulkDocumentAssignments, bulkImportByME, discardDuplicateStudent, reviewStudentByME } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore } from "@/lib/mockData";
 import { formatDate, formatDateTime } from "@/lib/format";
 
-const SAMPLE_CSV = `student_name,email_address,institution,district_name,block_name,class_grade,mobile
-Kyrshanlang Marwein,kyrshan.marwein@student.demo,Mylliem Higher Secondary School,East Khasi Hills,Mylliem,Class XI,9863011223
-Banri Khongwir,student@demo.avenues.local,Government Girls Higher Secondary School Shillong,East Khasi Hills,Shillong Urban,Class X,9810000001
-Nida Warjri,nida.warjri@student.demo,Mawphlang Secondary School,East Khasi Hills,Mawphlang,Class X,9863044556`;
+const SAMPLE_CSV = `student_name,email_address,institution,district_name,block_name,institution_category,class_grade,stream,gender,date_of_birth,mobile,id_doc_filename
+Kyrshanlang Marwein,kyrshan.marwein@student.demo,Mylliem Higher Secondary School,East Khasi Hills,Mylliem,government,Class XI,Science,male,2008-03-19,9863011223,kyrshan-school-id.pdf
+Banri Khongwir,student@demo.avenues.local,Government Girls Higher Secondary School Shillong,East Khasi Hills,Shillong Urban,government,Class X,General,female,2009-07-12,9810000001,
+Nida Warjri,nida.warjri@student.demo,Mawphlang Secondary School,East Khasi Hills,Mawphlang,government_aided,Class X,General,female,2009-09-04,9863044556,nida-bonafide.pdf`;
 
 const TARGET_FIELDS = [
   { key: "full_name", label: "Full Name *" },
@@ -28,8 +28,13 @@ const TARGET_FIELDS = [
   { key: "school", label: "Institution *" },
   { key: "district", label: "District *" },
   { key: "block", label: "Block" },
+  { key: "institution_category", label: "Inst. Category" },
   { key: "grade", label: "Class / Grade *" },
+  { key: "stream", label: "Stream" },
+  { key: "gender", label: "Gender" },
+  { key: "date_of_birth", label: "Date of Birth" },
   { key: "phone", label: "Phone" },
+  { key: "doc_name", label: "ID Doc Filename (Optional)" },
 ] as const;
 
 export default function MeUploadsView() {
@@ -40,7 +45,11 @@ export default function MeUploadsView() {
   const [colMap, setColMap] = useState<Record<string, string>>({});
   const [fileName, setFileName] = useState("");
   const [bulkDocType, setBulkDocType] = useState("School ID Card");
-  const [docMatchResult, setDocMatchResult] = useState<{ matchedCount: number; unmatched: string[] } | null>(null);
+  const [postDocAction, setPostDocAction] = useState<"keep" | "pending_verification" | "verified">("keep");
+  const [stagedDocs, setStagedDocs] = useState<
+    Array<{ id: string; fileName: string; docType: string; studentId: string; autoMatched: boolean }>
+  >([]);
+  const [docAttachSummary, setDocAttachSummary] = useState<{ attachedCount: number; transitionedCount: number } | null>(null);
   const canImport = hasRbacPermission("me", "bulk_import", "import");
   const canDeleteDup = hasRbacPermission("me", "student_records_delete", "delete");
   const canUploadDocs = hasRbacPermission("me", "me_verification", "upload");
@@ -49,6 +58,21 @@ export default function MeUploadsView() {
     () => new Set(students.map((s) => String(s.email || "").toLowerCase())),
     [students],
   );
+
+  const studentsMissingDocs = useMemo(
+    () => students.filter((s) => !(s.documents?.length || s.id_document)),
+    [students],
+  );
+
+  const orderedStudentOptions = useMemo(() => {
+    const missingIds = new Set(studentsMissingDocs.map((s) => s.id));
+    return [...students].sort((a, b) => {
+      const aMissing = missingIds.has(a.id) ? 0 : 1;
+      const bMissing = missingIds.has(b.id) ? 0 : 1;
+      if (aMissing !== bMissing) return aMissing - bMissing;
+      return String(a.full_name || "").localeCompare(String(b.full_name || ""));
+    });
+  }, [students, studentsMissingDocs]);
 
   const mappedPreview = useMemo(() => {
     return rawRows.map((raw, idx) => {
@@ -59,8 +83,14 @@ export default function MeUploadsView() {
         school: raw[colMap.school] || "",
         district: raw[colMap.district] || "East Khasi Hills",
         block: raw[colMap.block] || "",
+        institution_category: raw[colMap.institution_category] || "",
         grade: raw[colMap.grade] || "",
+        stream: raw[colMap.stream] || "",
+        gender: raw[colMap.gender] || "",
+        date_of_birth: raw[colMap.date_of_birth] || "",
         phone: raw[colMap.phone] || "",
+        doc_name: raw[colMap.doc_name] || "",
+        doc_type: "School ID Card",
       };
       const isDuplicate = Boolean(row.email && existingEmails.has(row.email.toLowerCase()));
       const missingField = !row.full_name || !row.email || !row.school || !row.grade;
@@ -108,8 +138,13 @@ export default function MeUploadsView() {
       school: findCol(["school", "institution"]),
       district: findCol(["district"]),
       block: findCol(["block"]),
+      institution_category: findCol(["category", "inst_cat"]),
       grade: findCol(["grade", "class"]),
+      stream: findCol(["stream"]),
+      gender: findCol(["gender", "sex"]),
+      date_of_birth: findCol(["dob", "birth", "date_of_birth"]),
       phone: findCol(["phone", "mobile"]),
+      doc_name: findCol(["doc", "id_doc", "proof", "file"]),
     };
   }
 
@@ -313,7 +348,7 @@ export default function MeUploadsView() {
     setRawRows([]);
     setFileName("");
     toast.success(
-      `Imported ${result.created.length} records into Registration Base (${result.duplicates} duplicate / ${result.discrepancies} discrepancy flagged).`,
+      `Imported ${result.created.length} valid student(s) into Registration Base (${result.duplicates} duplicate skipped, ${result.discrepancies} failed row(s)).`,
     );
   }
 
@@ -397,20 +432,62 @@ export default function MeUploadsView() {
     toast.success(`Discarded duplicate entry ${student.student_ref} so Registration Base stays accurate.`);
   }
 
-  function handleBulkDocumentFiles(fileNames: string[]) {
+  function stageBulkDocumentFiles(fileNames: string[], preferredStudentId = "") {
     if (!canUploadDocs) {
       toast.error("ID document uploads are restricted for M&E in Super Admin RBAC Permissions.");
       return;
     }
     if (!fileNames.length) return;
-    const res = bulkMatchDocumentsToStudents(
-      fileNames,
-      bulkDocType,
-      (user as { full_name?: string })?.full_name || "M&E Coordinator",
+    const nextItems = fileNames.map((fname, idx) => {
+      const lower = fname.toLowerCase();
+      const auto = preferredStudentId
+        ? students.find((s) => s.id === preferredStudentId)
+        : students.find((s) => {
+            const refLower = String(s.student_ref || "").toLowerCase();
+            const emailPrefix = String(s.email || "").toLowerCase().split("@")[0];
+            const firstToken = String(s.full_name || "").trim().toLowerCase().split(/\s+/)[0];
+            return (
+              (refLower && lower.includes(refLower)) ||
+              (emailPrefix && emailPrefix.length >= 3 && lower.includes(emailPrefix)) ||
+              (firstToken && firstToken.length >= 4 && lower.includes(firstToken))
+            );
+          });
+      return {
+        id: `stdoc-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+        fileName: fname,
+        docType: bulkDocType,
+        studentId: auto?.id || "",
+        autoMatched: Boolean(auto && !preferredStudentId),
+      };
+    });
+    setStagedDocs((prev) => [...prev, ...nextItems]);
+    setDocAttachSummary(null);
+    const matchedNow = nextItems.filter((x) => x.studentId).length;
+    toast.info(
+      `Staged ${nextItems.length} file(s): ${matchedNow} auto-matched, ${nextItems.length - matchedNow} ready for student selection.`,
     );
-    setDocMatchResult(res);
+  }
+
+  function commitStagedDocuments() {
+    const ready = stagedDocs.filter((d) => d.studentId && d.fileName);
+    if (!ready.length) {
+      toast.error("Assign at least one uploaded file to a registered student before attaching.");
+      return;
+    }
+    const res = applyBulkDocumentAssignments(
+      ready.map((d) => ({ studentId: d.studentId, fileName: d.fileName, docType: d.docType })),
+      (user as { full_name?: string })?.full_name || "M&E Coordinator",
+      postDocAction,
+    );
+    const remaining = stagedDocs.filter((d) => !d.studentId);
+    setStagedDocs(remaining);
+    setDocAttachSummary(res);
     refresh();
-    toast.success(`Matched ${res.matchedCount} ID document(s) against student records.`);
+    toast.success(
+      `Attached ${res.attachedCount} ID document(s) to registered students${
+        res.transitionedCount ? ` and updated ${res.transitionedCount} status(es)` : ""
+      }.`,
+    );
   }
 
   const templateCols = [
@@ -419,8 +496,13 @@ export default function MeUploadsView() {
     { key: "institution", label: "institution" },
     { key: "district_name", label: "district_name" },
     { key: "block_name", label: "block_name" },
+    { key: "institution_category", label: "institution_category" },
     { key: "class_grade", label: "class_grade" },
+    { key: "stream", label: "stream" },
+    { key: "gender", label: "gender" },
+    { key: "date_of_birth", label: "date_of_birth" },
     { key: "mobile", label: "mobile" },
+    { key: "id_doc_filename", label: "id_doc_filename" },
   ];
   const templateSampleRows = [
     {
@@ -429,8 +511,13 @@ export default function MeUploadsView() {
       institution: "Mylliem Higher Secondary School",
       district_name: "East Khasi Hills",
       block_name: "Mylliem",
+      institution_category: "government",
       class_grade: "Class XI",
+      stream: "Science",
+      gender: "male",
+      date_of_birth: "2008-03-19",
       mobile: "9863011223",
+      id_doc_filename: "kyrshan-school-id.pdf",
     },
   ];
 
@@ -567,46 +654,194 @@ export default function MeUploadsView() {
       {/* Bulk ID Document Matching */}
       <SectionCard
         title="2. Bulk identification document upload & student matching"
-        description="Upload multiple student ID documents; files named with a student reference (e.g. ekh-2026-001-id.pdf) automatically match to the correct student."
+        description="Upload ID proofs for newly bulk-registered OR already-registered students. Files named with a student reference/name auto-match; assign unmatched files manually before attaching."
         action={
           <Button
             size="sm"
             variant="outline"
             disabled={!canUploadDocs}
-            onClick={() => handleBulkDocumentFiles(["ekh-2026-001-school-id.pdf", "ekh-2026-006-bonafide.pdf", "unmatched-scan.jpg"])}
+            onClick={() => stageBulkDocumentFiles(["ekh-2026-001-school-id.pdf", "ekh-2026-006-bonafide.pdf", "unmatched-scan.jpg"])}
           >
-            <FileCheck2 className="mr-1.5 h-3.5 w-3.5" /> Demo sample 3-file match
+            <FileCheck2 className="mr-1.5 h-3.5 w-3.5" /> Load sample 3-file batch
           </Button>
         }
       >
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <select
-            aria-label="Bulk document type"
-            disabled={!canUploadDocs}
-            value={bulkDocType}
-            onChange={(e) => setBulkDocType(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-2.5"
-          >
-            <option value="School ID Card">School ID Card</option>
-            <option value="Aadhaar / Govt ID">Aadhaar / Govt ID</option>
-            <option value="Institution Bonafide Letter">Institution Bonafide Letter</option>
-          </select>
-          <Input
-            type="file"
-            multiple
-            disabled={!canUploadDocs}
-            accept=".pdf,.png,.jpg,.jpeg"
-            onChange={(e) => {
-              const names = Array.from(e.target.files || []).map((f) => f.name);
-              handleBulkDocumentFiles(names);
-            }}
-            className="max-w-sm"
-          />
-          {docMatchResult && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="default">Matched: {docMatchResult.matchedCount}</Badge>
-              {docMatchResult.unmatched.length > 0 && (
-                <Badge variant="destructive">Unmatched: {docMatchResult.unmatched.join(", ")}</Badge>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <select
+              aria-label="Default bulk document type"
+              disabled={!canUploadDocs}
+              value={bulkDocType}
+              onChange={(e) => setBulkDocType(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-2.5"
+            >
+              <option value="School ID Card">School ID Card</option>
+              <option value="Aadhaar / Govt ID">Aadhaar / Govt ID</option>
+              <option value="Institution Bonafide Letter">Institution Bonafide Letter</option>
+              <option value="Transfer / Marks Certificate">Transfer / Marks Certificate</option>
+            </select>
+            <Input
+              type="file"
+              multiple
+              disabled={!canUploadDocs}
+              accept=".pdf,.png,.jpg,.jpeg"
+              onChange={(e) => {
+                const names = Array.from(e.target.files || []).map((f) => f.name);
+                stageBulkDocumentFiles(names);
+                e.target.value = "";
+              }}
+              className="max-w-sm"
+            />
+            <span className="text-muted-foreground">
+              {studentsMissingDocs.length} registered student(s) missing ID document
+            </span>
+          </div>
+
+          {studentsMissingDocs.length > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs">
+              <p className="font-semibold text-amber-950">
+                Registered students awaiting ID document ({studentsMissingDocs.length})
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {studentsMissingDocs.slice(0, 8).map((stu) => (
+                  <button
+                    key={stu.id}
+                    type="button"
+                    disabled={!canUploadDocs}
+                    onClick={() => stageBulkDocumentFiles([`${stu.student_ref.toLowerCase()}-id-proof.pdf`], stu.id)}
+                    className="rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+                    title="Stage a sample ID attachment for this student"
+                  >
+                    + Stage doc for {stu.student_ref} · {stu.full_name}
+                  </button>
+                ))}
+                {studentsMissingDocs.length > 8 && (
+                  <span className="self-center text-[11px] text-amber-800">
+                    +{studentsMissingDocs.length - 8} more selectable in dropdown below
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {stagedDocs.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-border bg-secondary/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold">
+                  Staged document matching queue ({stagedDocs.filter((d) => d.studentId).length} matched ·{" "}
+                  <span className="text-destructive">
+                    {stagedDocs.filter((d) => !d.studentId).length} unassigned
+                  </span>
+                  )
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    aria-label="Status update after document attach"
+                    value={postDocAction}
+                    onChange={(e) => setPostDocAction(e.target.value as "keep" | "pending_verification" | "verified")}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    <option value="keep">Attach ID doc only (keep status)</option>
+                    <option value="pending_verification">Attach & move Pending → Under Review</option>
+                    <option value="verified">Attach & Verify into Programme Base (+ issue test code)</option>
+                  </select>
+                  <Button size="sm" variant="ghost" onClick={() => setStagedDocs([])}>
+                    Clear queue
+                  </Button>
+                  <Button size="sm" onClick={commitStagedDocuments}>
+                    <FileUp className="mr-1.5 h-3.5 w-3.5" /> Attach {stagedDocs.filter((d) => d.studentId).length} matched ID(s)
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="py-2">Uploaded ID File</th>
+                      <th>Document Type</th>
+                      <th>Match to Registered Student</th>
+                      <th>Match Status</th>
+                      <th className="text-right">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stagedDocs.map((item) => (
+                      <tr key={item.id} className="border-b last:border-0">
+                        <td className="py-2 font-mono font-medium">{item.fileName}</td>
+                        <td>
+                          <select
+                            aria-label={`Document type for ${item.fileName}`}
+                            value={item.docType}
+                            onChange={(e) =>
+                              setStagedDocs((prev) =>
+                                prev.map((d) => (d.id === item.id ? { ...d, docType: e.target.value } : d)),
+                              )
+                            }
+                            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                          >
+                            <option value="School ID Card">School ID Card</option>
+                            <option value="Aadhaar / Govt ID">Aadhaar / Govt ID</option>
+                            <option value="Institution Bonafide Letter">Institution Bonafide Letter</option>
+                            <option value="Transfer / Marks Certificate">Transfer / Marks Certificate</option>
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`Assign student for ${item.fileName}`}
+                            value={item.studentId}
+                            onChange={(e) =>
+                              setStagedDocs((prev) =>
+                                prev.map((d) =>
+                                  d.id === item.id ? { ...d, studentId: e.target.value, autoMatched: false } : d,
+                                ),
+                              )
+                            }
+                            className="h-8 w-full max-w-xs rounded-md border border-input bg-background px-2 text-xs"
+                          >
+                            <option value="">-- Select registered student --</option>
+                            {orderedStudentOptions.map((s) => {
+                              const hasDoc = Boolean(s.documents?.length || s.id_document);
+                              return (
+                                <option key={s.id} value={s.id}>
+                                  {s.student_ref} · {s.full_name} ({s.registration_status}
+                                  {hasDoc ? " · has ID" : " · NO ID"})
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </td>
+                        <td>
+                          {item.studentId ? (
+                            <Badge variant={item.autoMatched ? "default" : "secondary"}>
+                              {item.autoMatched ? "Auto-matched" : "Manual match"}
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive">Select student</Badge>
+                          )}
+                        </td>
+                        <td className="text-right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setStagedDocs((prev) => prev.filter((d) => d.id !== item.id))}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {docAttachSummary && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="default">Attached to students: {docAttachSummary.attachedCount}</Badge>
+              {docAttachSummary.transitionedCount > 0 && (
+                <Badge variant="secondary">Status updated: {docAttachSummary.transitionedCount}</Badge>
               )}
             </div>
           )}
