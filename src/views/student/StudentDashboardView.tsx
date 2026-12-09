@@ -110,21 +110,21 @@ export default function StudentDashboardView() {
         actions={
           <>
             {!verified ? (
-              <Button asChild variant="outline" className="rounded-xl">
+              <Button asChild variant="outline" className="w-full rounded-xl sm:w-auto">
                 <Link to="/student/profile">
                   <ShieldCheck className="mr-1.5 h-4 w-4" />
                   Awaiting M&amp;E verification
                 </Link>
               </Button>
             ) : canStartWithCode ? (
-              <Button asChild className="rounded-xl">
+              <Button asChild className="w-full rounded-xl sm:w-auto">
                 <Link to="/student/assessments">
                   <KeyRound className="mr-1.5 h-4 w-4" />
                   {codeStatus === "in_use" ? "Resume test (In Use)" : "Enter code & start test"}
                 </Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" className="rounded-xl">
+              <Button asChild variant="outline" className="w-full rounded-xl sm:w-auto">
                 <Link to="/student/assessments">
                   <Sparkles className="mr-1.5 h-4 w-4" />
                   {pendingRetake ? "Retake pending approval" : "Assessments & retake"}
@@ -132,14 +132,14 @@ export default function StudentDashboardView() {
               </Button>
             )}
             {assignedCounsellor ? (
-              <Button asChild className="rounded-xl">
+              <Button asChild className="w-full rounded-xl sm:w-auto">
                 <Link to="/student/counselling">
                   <CalendarClock className="mr-1.5 h-4 w-4" />
                   Counselling hub
                 </Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" className="rounded-xl">
+              <Button asChild variant="outline" className="w-full rounded-xl sm:w-auto">
                 <Link to="/student/reports">
                   <FileText className="mr-1.5 h-4 w-4" />
                   View reports
@@ -188,17 +188,17 @@ export default function StudentDashboardView() {
             <span className="text-muted-foreground">{completedSteps} of {journeySteps.length} milestones ({progressPct}%)</span>
           </div>
           <Progress value={progressPct} className="h-2" />
-          <div className="mt-3 grid gap-2 sm:grid-cols-5">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             {journeySteps.map((step, i) => (
               <div
                 key={step.label}
                 className={`rounded-lg border px-2.5 py-2 text-[11px] ${step.done ? "border-primary/30 bg-primary/5" : "border-border bg-background/60"}`}
               >
-                <p className="flex items-center gap-1 font-medium">
-                  {step.done ? <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> : <span className="text-muted-foreground">{i + 1}.</span>}
-                  <span className="truncate">{step.label}</span>
+                <p className="flex items-start gap-1 font-medium">
+                  {step.done ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> : <span className="shrink-0 text-muted-foreground">{i + 1}.</span>}
+                  <span className="leading-snug">{step.label}</span>
                 </p>
-                <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{step.detail}</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{step.detail}</p>
               </div>
             ))}
           </div>

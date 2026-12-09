@@ -7,7 +7,7 @@ import { SessionForm } from "@/components/counsellor/groups/SessionForm";
 import { Btn, Chip, EmptyRow, Panel, Segmented } from "@/components/counsellor/ui";
 import { buildAssessmentIndex, profileFor } from "@/lib/assessmentFilters";
 import { addDaysISO, cohortObjective, cohortShort, fmtDate, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
-import { appendCounsellorAudit } from "@/lib/demoStoreOps";
+import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import {
   MACRO_PROFILE_BY_KEY,
   type MacroProfileKey,

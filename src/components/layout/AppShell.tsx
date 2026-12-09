@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { Link, useRouterState } from "@/lib/router";
 import { Bell, LogOut, Search } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/AuthContext";
-import { WORKSPACES, homePathFor, navGroupsFor, workspaceOf, workspaceSubtitle } from "@/lib/workspaces";
+import { WORKSPACES, homePathFor, navGroupsFor, workspaceOf } from "@/lib/workspaces";
 import { WorkspaceSearchProvider, useWorkspaceSearch } from "@/lib/workspaceSearch";
 import { cn } from "@/lib/utils";
 import {
@@ -15,7 +15,6 @@ import {
   shellNavLink,
   shellSidebarAction,
   shellSidebarMuted,
-  shellWorkspaceLabel,
 } from "@/lib/shellStyles";
 
 function initialsOf(user) {
@@ -96,10 +95,11 @@ function Shell({ children }) {
     <div className="flex min-h-screen bg-background">
       <aside className={cn("sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col justify-between overflow-y-auto lg:flex", shellAside, shellAsidePad)}>
         <div>
-          <Link to={homePathFor(user)} className="inline-flex text-sidebar-foreground">
-            <Logo size={28} />
-          </Link>
-          <p className={shellWorkspaceLabel}>{workspaceSubtitle(user)}</p>
+          <div className="flex justify-center px-1">
+            <Link to={homePathFor(user)} className="inline-flex">
+              <Logo height={56} />
+            </Link>
+          </div>
 
           {groups.map((group) => (
             <div key={group.label} className="mt-7">
@@ -138,7 +138,7 @@ function Shell({ children }) {
         <header className={shellHeader}>
           <div className="flex items-center gap-3 px-4 py-3.5 sm:px-8">
             <Link to={homePathFor(user)} className="text-foreground lg:hidden">
-              <Logo size={26} wordmark={false} />
+              <Logo height={48} />
             </Link>
 
             <div className="relative hidden max-w-sm min-w-0 flex-1 sm:block">

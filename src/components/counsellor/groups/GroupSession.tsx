@@ -8,7 +8,7 @@ import { useSync } from "@/components/counsellor/SyncStatus";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { exportGroupSessionSummary, type ExportFormat } from "@/lib/counsellorReportExports";
 import { cohortShort, fmtDate, journeyIndex, todayISO } from "@/lib/counsellor";
-import { appendCounsellorAudit } from "@/lib/demoStoreOps";
+import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
 
 const ATTENDANCE_OPTIONS = [
