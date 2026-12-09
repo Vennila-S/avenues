@@ -5,8 +5,6 @@ import { Link, useRouterState } from "@/lib/router";
 import {
   Bell,
   CheckCircle2,
-  ChevronDown,
-  LogOut,
   Menu,
   RotateCcw,
   Search,
@@ -14,7 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Emblem } from "@/components/brand/Emblem";
 import { Logo } from "@/components/brand/Logo";
+import { ShellAccount } from "@/components/brand/ShellAccount";
 import { MeProvider, useMe } from "@/components/me/MeProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
@@ -32,22 +32,20 @@ import {
   shellSidebarAction,
   shellSidebarCard,
   shellSidebarMuted,
-  shellWorkspaceLabel,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.me.groups;
 
 function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const { counts, refresh } = useMe();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-1">
-        <Link to="/me" onClick={onNavigate} className="inline-flex text-sidebar-foreground">
-          <Logo size={28} />
+      <div className="flex justify-center px-1">
+        <Link to="/me" onClick={onNavigate} className="inline-flex">
+          <Logo height={56} />
         </Link>
-        <p className={shellWorkspaceLabel}>M&amp;E verification</p>
       </div>
 
       <div className={cn("mt-4", shellSidebarCard)}>
@@ -105,9 +103,15 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
         </button>
-        <button type="button" onClick={() => logout()} className={shellSidebarAction}>
-          <LogOut className="h-4 w-4" aria-hidden="true" /> Switch role / Sign out
-        </button>
+        <ShellAccount
+          name={(user as { full_name?: string })?.full_name}
+          email={(user as { email?: string })?.email}
+          roleLabel="M&E Coordinator"
+          detail="Verification Lead"
+          onSignOut={() => logout()}
+          signOutLabel="Switch role / Sign out"
+          className="mt-0 border-t-0 pt-2"
+        />
       </div>
     </div>
   );
@@ -118,7 +122,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
-  const [panel, setPanel] = useState<"alerts" | "profile" | null>(null);
+  const [panel, setPanel] = useState<"alerts" | null>(null);
 
   if (!allowed) {
     return (
@@ -152,7 +156,7 @@ function Frame({ children }: { children: ReactNode }) {
             onClick={() => setMobileNav(false)}
             className="absolute inset-0 bg-foreground/30"
           />
-          <div className={cn(shellMobileDrawer, "w-[282px]", shellAsidePad)}>
+          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", shellAsidePad)}>
             <button
               type="button"
               onClick={() => setMobileNav(false)}
@@ -176,20 +180,17 @@ function Frame({ children }: { children: ReactNode }) {
               className="fixed inset-0 z-40 cursor-default"
             />
           )}
-          <div className="relative z-50 flex flex-wrap items-center gap-2.5 px-4 py-2.5 sm:px-6">
+          <div className="shell-header-row">
             <button
               type="button"
               onClick={() => setMobileNav(true)}
               aria-label="Open navigation"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground sm:h-8 sm:w-8 lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             <div className="hidden min-w-0 items-center gap-2 md:flex">
-              <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-primary">
-                Avenues
-              </span>
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[11px] font-medium">EKH-IYEP · M&amp;E</p>
                 <p className="truncate text-[9.5px] text-muted-foreground">Registration Base &amp; Verification Authority</p>
@@ -226,13 +227,13 @@ function Frame({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
                   aria-label="M&E alerts"
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground sm:h-8 sm:w-8"
                 >
                   <Bell className="h-3.5 w-3.5" />
                   {counts.pending > 0 && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />}
                 </button>
                 {panel === "alerts" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[280px] rounded-xl border border-border bg-card p-3 shadow-lg">
+                  <div className="shell-dropdown">
                     <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                       Verification queue
                     </p>
@@ -248,42 +249,12 @@ function Frame({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setPanel(panel === "profile" ? null : "profile")}
-                  className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
-                    ME
-                  </span>
-                  <span className="hidden text-left leading-tight sm:block">
-                    <span className="block max-w-[120px] truncate text-[11px] font-medium">
-                      {(user as { full_name?: string })?.full_name || "M&E Coordinator"}
-                    </span>
-                    <span className="block text-[9.5px] text-muted-foreground">Verification Lead</span>
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-                {panel === "profile" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[240px] rounded-xl border border-border bg-card p-3 shadow-lg">
-                    <p className="text-[12px] font-medium">{(user as { full_name?: string })?.full_name || "M&E Coordinator"}</p>
-                    <p className="truncate text-[10.5px] text-muted-foreground">{(user as { email?: string })?.email}</p>
-                    <button
-                      type="button"
-                      onClick={() => logout()}
-                      className="mt-2.5 flex w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-                    >
-                      <LogOut className="h-3.5 w-3.5" /> Switch role / Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
+              <Emblem height={58} />
             </div>
           </div>
         </header>
 
-        <main className="avenues-page mx-auto w-full max-w-[1220px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-8">
+        <main className="avenues-page mx-auto w-full max-w-[1220px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

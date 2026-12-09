@@ -5,13 +5,11 @@ import { Link, useLocation, useNavigate } from "@/lib/router";
 import {
   Bell,
   Building2,
-  ChevronDown,
   ClipboardCheck,
   FileDown,
   Globe2,
   HeartHandshake,
   LayoutDashboard,
-  LogOut,
   MapPinned,
   Menu,
   RefreshCw,
@@ -19,9 +17,11 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UserRound,
   X,
 } from "lucide-react";
+import { Emblem } from "@/components/brand/Emblem";
+import { Logo } from "@/components/brand/Logo";
+import { ShellAccount } from "@/components/brand/ShellAccount";
 import { canView } from "@/lib/client-permissions";
 import { useAuth } from "@/lib/AuthContext";
 import { useClient } from "@/components/client/ClientProvider";
@@ -36,7 +36,6 @@ import {
   shellMobileDrawer,
   shellNavGroupLabel,
   shellNavLink,
-  shellSidebarAction,
   shellSidebarCard,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
@@ -67,26 +66,11 @@ const PAGES = {
   "/client/profile": { title: "Client Profile & Access", crumb: "Profile & access" },
 };
 
-function Mark({ size = 30 }) {
+function BootBrand() {
   return (
-    <span
-      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[9px]"
-      style={{ width: size, height: size }}
-    >
-      <span className="absolute inset-0 bg-gradient-to-br from-primary to-ink" />
-      <span className="relative h-[40%] w-[40%] rotate-45 rounded-[3px] border border-white/80" />
-    </span>
-  );
-}
-
-function Brand() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <Mark />
-      <div className="min-w-0">
-        <p className="font-heading text-[14px] font-medium leading-none tracking-tight">Avenues</p>
-        <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.2em] text-muted-foreground">EKH-IYEP</p>
-      </div>
+    <div className="flex flex-col items-center gap-2">
+      <Logo height={56} />
+      <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-muted-foreground">EKH-IYEP</p>
     </div>
   );
 }
@@ -102,16 +86,10 @@ function SidebarBody({ pathname, onNavigate }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-1 pb-4 pt-1">
-        <div className="flex items-center gap-2.5">
-          <Mark />
-          <div className="min-w-0">
-            <p className="font-heading text-[14px] font-medium leading-none tracking-tight text-sidebar-foreground">
-              Avenues
-            </p>
-            <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground/85">EKH-IYEP</p>
-          </div>
-        </div>
+      <div className="flex justify-center px-1">
+        <Link to="/client" onClick={onNavigate} className="inline-flex">
+          <Logo height={56} />
+        </Link>
       </div>
 
       <div className={cn("mt-4", shellSidebarCard)}>
@@ -143,29 +121,13 @@ function SidebarBody({ pathname, onNavigate }) {
       </nav>
 
 
-      <div className="border-t border-white/25 px-1 py-3">
-        <Link
-          to="/client/profile"
-          onClick={onNavigate}
-          className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/15"
-        >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/20 text-[11px] font-medium text-sidebar-foreground">
-            {(user?.full_name || "CP").slice(0, 2).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12px] font-medium text-sidebar-foreground">
-              {user?.full_name || "Programme representative"}
-            </span>
-            <span className={cn("block truncate text-[11px] font-normal", shellSidebarMuted)}>
-              {user?.data?.designation || user?.data?.organisation || "Avenues · Client"}
-            </span>
-          </span>
-        </Link>
-        <button type="button" onClick={() => logout()} className={cn("mt-2", shellSidebarAction)}>
-          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          Sign out
-        </button>
-      </div>
+      <ShellAccount
+        name={user?.full_name}
+        email={user?.email}
+        roleLabel="Client"
+        detail={user?.data?.designation || user?.data?.organisation || "Avenues · Client"}
+        onSignOut={() => logout()}
+      />
     </div>
   );
 }
@@ -218,7 +180,7 @@ function SearchBox() {
         className="h-9 w-full rounded-xl border border-border bg-card pl-8 pr-2 text-sm font-normal text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
       />
       {open && results.length > 0 && (
-        <div className="absolute left-0 right-0 top-9 z-50 overflow-hidden rounded-lg border border-border bg-card shadow-xl">
+        <div className="absolute left-0 right-0 top-9 z-50 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-card shadow-xl">
           {results.map((row) => (
             <button
               key={`${row.kind}-${row.value}`}
@@ -238,7 +200,6 @@ function SearchBox() {
 
 function TopBar({ pathname, onMenu }) {
   const { model, refresh, status } = useClient();
-  const { user, logout } = useAuth();
   const [panel, setPanel] = useState(null);
 
   const page = PAGES[pathname] || { title: "Client portal", crumb: "Programme" };
@@ -287,11 +248,11 @@ function TopBar({ pathname, onMenu }) {
       {panel && (
         <button type="button" aria-label="Close menu" onClick={() => setPanel(null)} className="fixed inset-0 z-40 cursor-default" />
       )}
-      <div className="relative z-50 mx-auto flex w-full max-w-[1320px] flex-wrap items-center gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="shell-header-row mx-auto w-full max-w-[1320px] lg:px-8">
         <button
           type="button"
           onClick={onMenu}
-          className="rounded-md border border-border p-1.5 text-muted-foreground lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground sm:h-8 sm:w-8 lg:hidden"
           aria-label="Open navigation"
         >
           <Menu className="h-4 w-4" aria-hidden="true" />
@@ -327,34 +288,25 @@ function TopBar({ pathname, onMenu }) {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
-          className="relative rounded-md border border-border bg-card p-1.5 text-muted-foreground hover:text-foreground"
-          aria-label="Programme alerts"
-        >
-          <Bell className="h-4 w-4" aria-hidden="true" />
-          {alerts.length > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-medium text-primary-foreground">
-              {alerts.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setPanel(panel === "profile" ? null : "profile")}
-          className="flex items-center gap-1.5 rounded-md border border-border bg-card px-1.5 py-1 hover:border-primary/40"
-          aria-label="Client profile"
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-secondary text-[9px] font-medium">
-            {(user?.full_name || "CP").slice(0, 2).toUpperCase()}
-          </span>
-          <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
+            className="relative flex h-10 w-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground sm:h-8 sm:w-8"
+            aria-label="Programme alerts"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {alerts.length > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-medium text-primary-foreground">
+                {alerts.length}
+              </span>
+            )}
+          </button>
+          <Emblem height={58} />
+        </div>
 
         {panel === "alerts" && (
-          <div className="absolute right-4 top-[52px] w-[330px] overflow-hidden rounded-xl border border-border bg-card shadow-xl sm:right-6 lg:right-8">
+          <div className="shell-dropdown right-3 top-full mt-1 overflow-hidden p-0 shadow-xl sm:right-6 lg:right-8">
             <div className="border-b border-border px-3.5 py-2.5">
               <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Programme alerts</p>
             </div>
@@ -378,42 +330,6 @@ function TopBar({ pathname, onMenu }) {
           </div>
         )}
 
-        {panel === "profile" && (
-          <div className="absolute right-4 top-[52px] w-[250px] overflow-hidden rounded-xl border border-border bg-card shadow-xl sm:right-6 lg:right-8">
-            <div className="border-b border-border px-3.5 py-3">
-              <p className="text-[12px] font-medium">{user?.full_name || "Programme representative"}</p>
-              <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground">{user?.email || "—"}</p>
-              <div className="mt-2 flex flex-wrap gap-1">
-                <Chip tone="positive">Read-only</Chip>
-                <Chip tone="neutral">Client</Chip>
-              </div>
-            </div>
-            <Link
-              to="/client/profile"
-              onClick={() => setPanel(null)}
-              className="flex items-center gap-2 px-3.5 py-2.5 text-[11.5px] hover:bg-secondary/60"
-            >
-              <UserRound className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              Profile & access information
-            </Link>
-            <Link
-              to="/client/reports"
-              onClick={() => setPanel(null)}
-              className="flex items-center gap-2 px-3.5 py-2.5 text-[11.5px] hover:bg-secondary/60"
-            >
-              <FileDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              Reports & downloads
-            </Link>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="flex w-full items-center gap-2 border-t border-border px-3.5 py-2.5 text-left text-[11.5px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign out
-            </button>
-          </div>
-        )}
       </div>
     </header>
   );
@@ -422,7 +338,7 @@ function TopBar({ pathname, onMenu }) {
 function BootScreen({ label }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-6">
-      <Brand />
+      <BootBrand />
       <LoadingBlock label={label} />
     </div>
   );
@@ -431,7 +347,7 @@ function BootScreen({ label }) {
 function StateScreen({ children }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6">
-      <Brand />
+      <BootBrand />
       {children}
     </div>
   );
@@ -486,7 +402,7 @@ export function ClientShell({ children }) {
       {mobileNav && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close navigation" onClick={() => setMobileNav(false)} className="absolute inset-0 bg-ink/40" />
-          <div className={cn(shellMobileDrawer, "w-[272px]", "px-4 py-5")}>
+          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", "px-4 py-5")}>
             <div className="flex items-center justify-between pb-2">
               <span className={shellNavGroupLabel}>Navigation</span>
               <button
@@ -505,8 +421,8 @@ export function ClientShell({ children }) {
       <div className="print:pl-0 lg:pl-[264px]">
         <TopBar pathname={location.pathname} onMenu={() => setMobileNav(true)} />
         <FilterBar />
-        <main className="avenues-page mx-auto w-full max-w-[1320px] px-4 py-6 print:px-0 print:py-0 sm:px-6 lg:px-8">{children}</main>
-        <footer className="mx-auto w-full max-w-[1320px] px-4 pb-8 text-[10.5px] leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
+        <main className="avenues-page mx-auto w-full max-w-[1320px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8">{children}</main>
+        <footer className="mx-auto w-full max-w-[1320px] px-3 pb-8 text-[10.5px] leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
             <span>
               Avenues · {`EKH-IYEP`} client monitoring · Read-only access

@@ -213,13 +213,17 @@ export function RestrictedBlock({ title = "This information is restricted", mess
 
 export function PageTitle({ eyebrow, title, description, actions }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-6">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-3 border-b border-border/70 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
+      <div className="min-w-0 flex-1">
         {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.26em] text-primary">{eyebrow}</p>}
-        <h1 className="mt-1.5 font-heading text-[22px] font-semibold tracking-tight sm:text-[26px]">{title}</h1>
-        {description && <p className="mt-2 max-w-3xl text-[12.5px] leading-relaxed text-muted-foreground">{description}</p>}
+        <h1 className="mt-1.5 break-words font-heading text-[22px] font-semibold tracking-tight sm:text-[26px]">{title}</h1>
+        {description && (
+          <p className="mt-2 max-w-3xl break-words text-[12.5px] leading-relaxed text-muted-foreground">{description}</p>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">{actions}</div>
+      )}
     </div>
   );
 }

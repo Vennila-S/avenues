@@ -4,9 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@/lib/router";
 import {
   Bell,
-  ChevronDown,
   Crown,
-  LogOut,
   Menu,
   RotateCcw,
   Search,
@@ -14,7 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Emblem } from "@/components/brand/Emblem";
 import { Logo } from "@/components/brand/Logo";
+import { ShellAccount } from "@/components/brand/ShellAccount";
 import { SuperAdminProvider, useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
@@ -33,23 +33,21 @@ import {
   shellSidebarCard,
   shellSidebarCardStrong,
   shellSidebarMuted,
-  shellWorkspaceLabel,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.super_admin.groups;
 
 function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const { sa, students, refresh } = useSuperAdmin();
-  const { logout } = useAuth();
+  const { sa, students, refresh, actorName } = useSuperAdmin();
+  const { user, logout } = useAuth();
   const activeAccounts = (sa.accounts || []).filter((a: any) => a.active).length;
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-1">
-        <Link to="/super-admin" onClick={onNavigate} className="inline-flex text-sidebar-foreground">
-          <Logo size={28} />
+      <div className="flex justify-center px-1">
+        <Link to="/super-admin" onClick={onNavigate} className="inline-flex">
+          <Logo height={56} />
         </Link>
-        <p className={shellWorkspaceLabel}>Super admin</p>
       </div>
 
       <div className={cn("mt-4", shellSidebarCardStrong)}>
@@ -101,20 +99,25 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
         </button>
-        <button type="button" onClick={() => logout()} className={shellSidebarAction}>
-          <LogOut className="h-4 w-4" aria-hidden="true" /> Switch role / Sign out
-        </button>
+        <ShellAccount
+          name={actorName || user?.full_name}
+          email={user?.email}
+          roleLabel="Super Admin"
+          onSignOut={() => logout()}
+          signOutLabel="Switch role / Sign out"
+          className="mt-0 border-t-0 pt-2"
+        />
       </div>
     </div>
   );
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { allowed, actorName, sa, search, setSearch } = useSuperAdmin();
+  const { allowed, sa, search, setSearch } = useSuperAdmin();
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
-  const [panel, setPanel] = useState<"alerts" | "profile" | null>(null);
+  const [panel, setPanel] = useState<"alerts" | null>(null);
 
   if (!allowed) {
     return (
@@ -151,7 +154,7 @@ function Frame({ children }: { children: ReactNode }) {
             onClick={() => setMobileNav(false)}
             className="absolute inset-0 bg-foreground/30"
           />
-          <div className={cn(shellMobileDrawer, "w-[286px]", shellAsidePad)}>
+          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", shellAsidePad)}>
             <button
               type="button"
               onClick={() => setMobileNav(false)}
@@ -175,20 +178,17 @@ function Frame({ children }: { children: ReactNode }) {
               className="fixed inset-0 z-40 cursor-default"
             />
           )}
-          <div className="relative z-50 flex flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6">
+          <div className="shell-header-row">
             <button
               type="button"
               onClick={() => setMobileNav(true)}
               aria-label="Open navigation"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-foreground lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground sm:h-8 sm:w-8 lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             <div className="hidden min-w-0 items-center gap-2 md:flex">
-              <span className="rounded-md border border-primary/20 bg-primary/8 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-primary">
-                Avenues
-              </span>
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[13px] font-medium text-foreground">EKH-IYEP · Super Admin</p>
                 <p className="truncate text-[11px] font-normal text-muted-foreground">Unrestricted governance + all Admin operations</p>
@@ -227,13 +227,13 @@ function Frame({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setPanel(panel === "alerts" ? null : "alerts")}
                   aria-label="Platform alerts"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary sm:h-8 sm:w-8"
                 >
                   <Bell className="h-4 w-4" />
                   {pendingApprovals > 0 && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />}
                 </button>
                 {panel === "alerts" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[300px] rounded-2xl border border-border bg-card p-3.5 shadow-lg">
+                  <div className="shell-dropdown rounded-2xl p-3.5">
                     <p className="type-label">
                       Governance queue
                     </p>
@@ -249,40 +249,12 @@ function Frame({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setPanel(panel === "profile" ? null : "profile")}
-                  className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2.5"
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
-                    SA
-                  </span>
-                  <span className="hidden text-left leading-tight sm:block">
-                    <span className="block max-w-[140px] truncate text-sm font-medium text-foreground">{actorName}</span>
-                    <span className="block text-xs font-normal text-muted-foreground">Super Admin</span>
-                  </span>
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
-                {panel === "profile" && (
-                  <div className="absolute right-0 z-50 mt-2 w-[260px] rounded-2xl border border-border bg-card p-3.5 shadow-lg">
-                    <p className="text-sm font-medium text-foreground">{actorName}</p>
-                    <p className="truncate text-xs font-normal text-muted-foreground">{(user as { email?: string })?.email}</p>
-                    <button
-                      type="button"
-                      onClick={() => logout()}
-                      className="mt-3 flex w-full items-center gap-2 rounded-xl border border-border px-2.5 py-2 text-sm font-normal text-foreground hover:bg-secondary"
-                    >
-                      <LogOut className="h-3.5 w-3.5" /> Switch role / Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
+              <Emblem height={58} />
             </div>
           </div>
         </header>
 
-        <main className="avenues-page mx-auto w-full max-w-[1240px] px-4 py-7 print:px-0 print:py-0 sm:px-6 lg:px-8 lg:py-9">
+        <main className="avenues-page mx-auto w-full max-w-[1240px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
           {children}
         </main>
       </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -6,6 +6,14 @@ export const metadata: Metadata = {
   title: "Avenues · Learning and career guidance",
   description:
     "Psychometric assessment, one-on-one counselling and live programme insight — one shared record for every student across Meghalaya.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#E87722",
 };
 
 export const dynamic = "force-dynamic";
