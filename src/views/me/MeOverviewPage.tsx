@@ -82,8 +82,8 @@ function MeOverviewPage() {
       <div className="grid gap-2 sm:grid-cols-3">
         {[
           { to: "/me/verification", icon: FileCheck2, label: "Open verification queue", detail: "Verify or return registrations" },
-          { to: "/me/uploads", icon: UploadCloud, label: "Bulk upload students", detail: "Excel / CSV templates" },
-          { to: "/me/students", icon: Users, label: "Review student records", detail: "Attach ID documents" },
+          { to: "/me/bulk-registration", icon: UploadCloud, label: "Bulk register students", detail: "Excel / CSV templates" },
+          { to: "/me/uploads", icon: Users, label: "Bulk ID docs & quality", detail: "Attach & match ID documents" },
         ].map((item) => {
           const Icon = item.icon;
           return (
