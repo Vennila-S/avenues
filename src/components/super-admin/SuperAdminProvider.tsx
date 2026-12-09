@@ -12,9 +12,11 @@ type SuperAdminContextValue = {
   sa: any;
   students: any[];
   assessments: any[];
+  retakeRequests: any[];
   requests: any[];
   sessions: any[];
   groups: any[];
+  guidance: any[];
   followUps: any[];
   pathways: any[];
   corrections: any[];
@@ -51,9 +53,11 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
       sa: store._superAdmin || {},
       students: store.Student || [],
       assessments: store.Assessment || [],
+      retakeRequests: store.RetakeRequest || [],
       requests: store.CounsellingRequest || [],
       sessions: store.Session || [],
       groups: store.CounsellingGroup || [],
+      guidance: store.GuidanceRecord || [],
       followUps: store.FollowUp || [],
       pathways: store.Pathway || [],
       corrections: store._corrections || [],

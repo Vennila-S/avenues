@@ -11,6 +11,7 @@ import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
 import { Btn, Chip, Detail, EmptyRow, Field, Panel, inputCls, selectCls } from "@/components/counsellor/ui";
 import { SessionRecord } from "@/components/counsellor/counselling/SessionRecord";
+import { syncRequestToStudentSession } from "@/lib/demoStoreOps";
 import {
   addDaysISO,
   cohortLabel,
@@ -33,6 +34,7 @@ function CounsellorCounsellingDetailPage() {
     end_time: "10:45",
     mode: "in_person",
     objective: "",
+    venue_or_link: "",
   });
 
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
@@ -72,6 +74,7 @@ function CounsellorCounsellingDetailPage() {
     setSaving(true);
     try {
       await base44.entities.CounsellingRequest.update(request.id, patch);
+      syncRequestToStudentSession(request, patch);
       if (message) toast.success(message);
       requestsQ.refresh();
     } catch (error) {
@@ -86,6 +89,7 @@ function CounsellorCounsellingDetailPage() {
       toast.error("Add a date and start time for the appointment");
       return;
     }
+    const loc = appointment.venue_or_link.trim();
     await update(
       {
         appointment_date: appointment.appointment_date,
@@ -93,9 +97,12 @@ function CounsellorCounsellingDetailPage() {
         end_time: appointment.end_time,
         mode: appointment.mode,
         objective: appointment.objective,
+        ...(appointment.mode === "video"
+          ? { meeting_link: loc || `https://meet.avenues.demo/${String(request.request_ref || "session").toLowerCase()}` }
+          : { venue: loc || "District Career Cell, Shillong" }),
         status: "scheduled",
       },
-      "Appointment scheduled",
+      "Appointment scheduled & synced to Student portal",
     );
     if (student?.id) {
       await base44.entities.Student.update(student.id, { referral_status: "scheduled" });
@@ -236,6 +243,14 @@ function CounsellorCounsellingDetailPage() {
                   value={appointment.objective}
                   onChange={(event) => setAppointment({ ...appointment, objective: event.target.value })}
                   placeholder="What this session should resolve or explore"
+                  className={inputCls}
+                />
+              </Field>
+              <Field label={appointment.mode === "video" ? "Meeting link" : "Venue / location"} className="sm:col-span-2">
+                <input
+                  value={appointment.venue_or_link}
+                  onChange={(event) => setAppointment({ ...appointment, venue_or_link: event.target.value })}
+                  placeholder={appointment.mode === "video" ? "https://meet.avenues.demo/room" : "School room or District Career Cell"}
                   className={inputCls}
                 />
               </Field>

@@ -33,10 +33,13 @@ function CounsellorCounsellingPage() {
   const ticketsQ = useCollection(() => base44.entities.SupportTicket.list({ sort: "-received_date", limit: 100 }), []);
 
   const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
+  const caseloadRefs = useMemo(() => new Set(caseload.map((s) => s.student_ref)), [caseload]);
   const requests = useMemo(() => {
     const isAdmin = user?.role === "admin";
-    return requestsQ.items.filter((row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email);
-  }, [requestsQ.items, user]);
+    return requestsQ.items.filter(
+      (row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email || caseloadRefs.has(row.student_ref),
+    );
+  }, [requestsQ.items, user, caseloadRefs]);
 
   const counts = useMemo(
     () => ({

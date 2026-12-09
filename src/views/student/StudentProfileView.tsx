@@ -17,7 +17,13 @@ import { SCHOOLS } from "@/lib/mockData";
 import { formatDateTime } from "@/lib/format";
 
 export default function StudentProfileView() {
-  const { student, assignedCounsellor, correctionHistory, updateProfile } = useStudent();
+  const { student, assignedCounsellor, masterData, correctionHistory, updateProfile } = useStudent();
+  const activeSchools = (masterData?.institutions || []).filter((i: any) => i.active !== false);
+  const schoolOptions = activeSchools.length ? activeSchools : SCHOOLS;
+  const activeDistricts = (masterData?.districts || []).filter((d: any) => d.active !== false).map((d: any) => d.name);
+  const districtOptions = activeDistricts.length ? activeDistricts : DISTRICTS;
+  const blockOptions = (masterData?.blocks || []).map((b: any) => b.name);
+  const classOptions = (masterData?.classes || []).length ? masterData.classes : GRADES;
   const [form, setForm] = useState({
     full_name: "",
     phone: "",
@@ -59,7 +65,8 @@ export default function StudentProfileView() {
   if (!student) return null;
 
   const verified = student.registration_status === "verified";
-  const underReview = student.registration_status === "pending_verification";
+  const underReview =
+    student.registration_status === "pending_verification" || student.registration_status === "resubmitted";
   const returned = student.registration_status === "returned" || student.registration_status === "exception";
 
   function handleSave(e: React.FormEvent, resubmit = false) {
@@ -203,19 +210,41 @@ export default function StudentProfileView() {
               <Input id="sp-dob" type="date" value={form.date_of_birth} onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })} />
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="sp-gender">Gender</Label>
+              <select
+                id="sp-gender"
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="sp-school">Institution / School</Label>
               <select
                 id="sp-school"
                 value={form.school}
-                onChange={(e) => setForm({ ...form, school: e.target.value })}
+                onChange={(e) => {
+                  const schoolName = e.target.value;
+                  const matched = schoolOptions.find((s: any) => s.name === schoolName);
+                  setForm({
+                    ...form,
+                    school: schoolName,
+                    district: matched?.district || form.district,
+                    block: matched?.block || form.block,
+                  });
+                }}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
-                {SCHOOLS.map((s) => (
+                {schoolOptions.map((s: any) => (
                   <option key={s.name} value={s.name}>
                     {s.name}
                   </option>
                 ))}
-                {!SCHOOLS.some((s) => s.name === form.school) && form.school && (
+                {!schoolOptions.some((s: any) => s.name === form.school) && form.school && (
                   <option value={form.school}>{form.school}</option>
                 )}
               </select>
@@ -228,12 +257,32 @@ export default function StudentProfileView() {
                 onChange={(e) => setForm({ ...form, district: e.target.value })}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
-                {DISTRICTS.map((d) => (
+                {districtOptions.map((d: string) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sp-block">Block</Label>
+              {blockOptions.length > 0 ? (
+                <select
+                  id="sp-block"
+                  value={form.block}
+                  onChange={(e) => setForm({ ...form, block: e.target.value })}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {blockOptions.map((b: string) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                  {form.block && !blockOptions.includes(form.block) && (
+                    <option value={form.block}>{form.block}</option>
+                  )}
+                </select>
+              ) : (
+                <Input id="sp-block" value={form.block} onChange={(e) => setForm({ ...form, block: e.target.value })} />
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sp-grade">Class / Year</Label>
@@ -243,7 +292,7 @@ export default function StudentProfileView() {
                 onChange={(e) => setForm({ ...form, grade: e.target.value })}
                 className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
-                {GRADES.map((g) => (
+                {classOptions.map((g: string) => (
                   <option key={g} value={g}>
                     {g}
                   </option>
@@ -304,18 +353,24 @@ export default function StudentProfileView() {
         </SectionCard>
 
         <div className="space-y-5">
-          <SectionCard title="Assigned career coach" description="Your linked counsellor across sessions & follow-ups">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <UserRound className="h-5 w-5" />
-              </span>
-              <div className="text-xs">
-                <p className="text-sm font-semibold">{assignedCounsellor.name}</p>
-                <p className="text-muted-foreground">{assignedCounsellor.email}</p>
-                <p className="mt-2 text-muted-foreground">{assignedCounsellor.cell}</p>
-                <p className="mt-1 text-muted-foreground">Modes: {assignedCounsellor.mode}</p>
+          <SectionCard title="Assigned career coach" description="Counsellor assigned after assessment & psychometric profiling">
+            {assignedCounsellor ? (
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <UserRound className="h-5 w-5" />
+                </span>
+                <div className="text-xs">
+                  <p className="text-sm font-semibold">{assignedCounsellor.name}</p>
+                  <p className="text-muted-foreground">{assignedCounsellor.email}</p>
+                  <p className="mt-2 text-muted-foreground">{assignedCounsellor.cell}</p>
+                  <p className="mt-1 text-muted-foreground">Modes: {assignedCounsellor.mode}</p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                No counsellor assigned yet. Under AVENUES rules, a career coach is assigned after M&amp;E verification, assessment completion, and psychometric profiling.
+              </p>
+            )}
             <p className="mt-4 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
               Even if a Super Admin reassigns you to another counsellor, your assessment and counselling history stays linked to your profile.
             </p>

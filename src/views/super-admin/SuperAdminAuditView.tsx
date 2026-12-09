@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileClock, FileSpreadsheet, FileText } from "lucide-react";
+import { Download, FileClock, FileSpreadsheet, FileText, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -9,29 +9,33 @@ import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
+import { downloadMultiSheetExcel, downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 import { formatDateTime } from "@/lib/format";
 
 type GovernanceReportKey =
+  | "impact_report"
   | "audit_logs"
   | "user_activity"
   | "permission_changes"
   | "programme_report"
   | "assessment_report"
+  | "retake_report"
   | "admin_activity";
 
 const GOV_REPORTS: Array<{ key: GovernanceReportKey; label: string; desc: string }> = [
+  { key: "impact_report", label: "Overall Programme Impact Report", desc: "Executive KPIs + underlying annexure sheets across cohorts" },
   { key: "audit_logs", label: "Platform Audit Logs", desc: "Complete filtered audit trail across all roles" },
   { key: "user_activity", label: "User Activity Report", desc: "Account status, assigned roles and recent activity" },
   { key: "permission_changes", label: "Role & Permission History", desc: "RBAC updates and role reassignments" },
   { key: "programme_report", label: "Programme Summary Report", desc: "Registration Base vs Programme Base by student" },
-  { key: "assessment_report", label: "Assessment Statistics Report", desc: "106-question test scores, MBTI & RIASEC profiles" },
+  { key: "assessment_report", label: "Assessment Statistics Report", desc: "106-question attempts, MBTI & RIASEC profiles" },
+  { key: "retake_report", label: "Retake Requests Report", desc: "Retake requests, M&E remarks and reissued codes" },
   { key: "admin_activity", label: "Administrative Activity Report", desc: "Super Admin & Admin configuration & data actions" },
 ];
 
 export default function SuperAdminAuditView() {
-  const { sa, students, assessments, search: globalSearch } = useSuperAdmin();
-  const [reportKey, setReportKey] = useState<GovernanceReportKey>("audit_logs");
+  const { sa, students, assessments, sessions, retakeRequests, search: globalSearch, mutate } = useSuperAdmin();
+  const [reportKey, setReportKey] = useState<GovernanceReportKey>("impact_report");
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [actionTypeFilter, setActionTypeFilter] = useState("all");
@@ -42,6 +46,8 @@ export default function SuperAdminAuditView() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [reportPage, setReportPage] = useState(1);
+  const [reportPageSize, setReportPageSize] = useState(10);
 
   const auditTrail = sa.auditTrail || [];
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
@@ -75,7 +81,116 @@ export default function SuperAdminAuditView() {
 
   const pagedAudit = filteredAudit.slice((page - 1) * pageSize, page * pageSize);
 
-  function buildReportExport(): { title: string; columns: ExportColumn[]; rows: Record<string, any>[] } {
+  const filteredScopeData = useMemo(() => {
+    const filteredStudents = students.filter((s) => {
+      const regDate = String(s.registered_on || "").slice(0, 10);
+      const qOk =
+        !effectiveQuery ||
+        `${s.full_name} ${s.student_ref} ${s.school} ${s.district} ${s.grade} ${s.counsellor_name || ""}`
+          .toLowerCase()
+          .includes(effectiveQuery);
+      const dOk = districtFilter === "all" || s.district === districtFilter;
+      const iOk = instFilter === "all" || s.school === instFilter;
+      const fOk = !dateFrom || !regDate || regDate >= dateFrom;
+      const tOk = !dateTo || !regDate || regDate <= dateTo;
+      return qOk && dOk && iOk && fOk && tOk;
+    });
+    const scopedStudentsForNonDate = students.filter(
+      (s) => (districtFilter === "all" || s.district === districtFilter) && (instFilter === "all" || s.school === instFilter),
+    );
+    const filteredRefs = new Set(filteredStudents.map((s) => s.student_ref));
+    const scopeRefs = new Set(scopedStudentsForNonDate.map((s) => s.student_ref));
+
+    const filteredAssessments = assessments.filter((a) => {
+      const compDate = String(a.completed_on || a.taken_date || "").slice(0, 10);
+      const qOk =
+        !effectiveQuery ||
+        `${a.student_ref} ${a.title} ${a.mbti_type || ""} ${a.interest_primary || ""}`.toLowerCase().includes(effectiveQuery);
+      const fOk = !dateFrom || !compDate || compDate >= dateFrom;
+      const tOk = !dateTo || !compDate || compDate <= dateTo;
+      return scopeRefs.has(a.student_ref) && qOk && fOk && tOk;
+    });
+
+    const filteredSessions = (sessions || []).filter((sess: any) => {
+      const sDate = String(sess.scheduled_for || sess.scheduled_date || "").slice(0, 10);
+      const fOk = !dateFrom || !sDate || sDate >= dateFrom;
+      const tOk = !dateTo || !sDate || sDate <= dateTo;
+      return (!sess.student_ref || filteredRefs.has(sess.student_ref)) && fOk && tOk;
+    });
+
+    const filteredRetakes = (retakeRequests || []).filter((r: any) => {
+      const rDate = String(r.requested_at || r.reviewed_at || "").slice(0, 10);
+      const qOk =
+        !effectiveQuery ||
+        `${r.request_ref || ""} ${r.student_ref} ${r.student_name} ${r.reason || ""} ${r.remarks || ""}`
+          .toLowerCase()
+          .includes(effectiveQuery);
+      const fOk = !dateFrom || !rDate || rDate >= dateFrom;
+      const tOk = !dateTo || !rDate || rDate <= dateTo;
+      return scopeRefs.has(r.student_ref) && qOk && fOk && tOk;
+    });
+
+    const filteredAccounts = (sa.accounts || []).filter((a: any) => {
+      const qOk =
+        !effectiveQuery ||
+        `${a.full_name} ${a.email} ${a.workspace} ${a.scope || ""}`.toLowerCase().includes(effectiveQuery);
+      const rOk = roleFilter === "all" || a.workspace.toLowerCase() === roleFilter.toLowerCase() || (roleFilter === "M&E" && a.workspace === "me") || (roleFilter === "Super Admin" && a.workspace === "super_admin");
+      const dOk = districtFilter === "all" || String(a.scope || "").includes(districtFilter) || String(a.scope || "").toLowerCase().includes("all");
+      return qOk && rOk && dOk;
+    });
+
+    return { filteredStudents, filteredAssessments, filteredSessions, filteredRetakes, filteredAccounts };
+  }, [students, assessments, sessions, retakeRequests, sa.accounts, effectiveQuery, roleFilter, districtFilter, instFilter, dateFrom, dateTo]);
+
+  const activeReportDef = GOV_REPORTS.find((g) => g.key === reportKey) || GOV_REPORTS[0];
+
+  const activeReportData = useMemo<{ title: string; columns: ExportColumn[]; rows: Record<string, any>[] }>(() => {
+    const { filteredStudents, filteredAssessments, filteredSessions, filteredRetakes, filteredAccounts } = filteredScopeData;
+
+    if (reportKey === "impact_report") {
+      const regBase = filteredStudents.length;
+      const progBase = filteredStudents.filter((s) => s.registration_status === "verified").length;
+      const assessedCount = filteredStudents.filter((s) => s.assessment_status === "completed").length;
+      const coachAssigned = filteredStudents.filter((s) => Boolean(s.counsellor_email)).length;
+      const periodLabel = dateFrom || dateTo ? `${dateFrom || "Start"} to ${dateTo || "Today"}` : "All dates";
+      return {
+        title: "Super Admin — Overall Programme Impact Report",
+        columns: [
+          { key: "metric", label: "Programme Indicator" },
+          { key: "value", label: "Value" },
+          { key: "scope", label: "Filter Scope & Period" },
+        ],
+        rows: [
+          { metric: "Registration Base (All Submitted)", value: regBase, scope: `${districtFilter} / ${instFilter} · ${periodLabel}` },
+          { metric: "Programme Base (M&E Verified)", value: progBase, scope: `${districtFilter} / ${instFilter} · ${periodLabel}` },
+          { metric: "Verification Rate (%)", value: regBase ? `${Math.round((progBase / regBase) * 100)}%` : "0%", scope: "Verified / Registration Base" },
+          { metric: "106-Question Assessments Completed", value: assessedCount, scope: `${filteredAssessments.length} report attempt(s) in window` },
+          { metric: "Retake Requests Logged", value: filteredRetakes.length, scope: `${filteredRetakes.filter((r: any) => r.status === "pending_approval" || r.status === "pending").length} pending` },
+          { metric: "Counsellors Assigned", value: coachAssigned, scope: `${filteredSessions.length} 1-on-1 session(s) in scope` },
+        ],
+      };
+    }
+    if (reportKey === "retake_report") {
+      return {
+        title: "Super Admin — Assessment Retake Requests Report",
+        columns: [
+          { key: "request_ref", label: "Request Ref" },
+          { key: "student_ref", label: "Student Ref" },
+          { key: "student_name", label: "Student" },
+          { key: "previous_attempt", label: "Prior Attempt #" },
+          { key: "reason", label: "Student Reason" },
+          { key: "status", label: "Decision" },
+          { key: "issued_code", label: "Issued Code" },
+          { key: "remarks", label: "M&E Remarks" },
+        ],
+        rows: filteredRetakes.map((r: any) => ({
+          ...r,
+          request_ref: r.request_ref || r.id,
+          issued_code: r.issued_code || r.reissued_code || "—",
+          remarks: r.remarks || r.me_remarks || "—",
+        })),
+      };
+    }
     if (reportKey === "user_activity") {
       return {
         title: "Super Admin — User Activity Report",
@@ -87,7 +202,7 @@ export default function SuperAdminAuditView() {
           { key: "status", label: "Account Status" },
           { key: "last_login", label: "Last Activity" },
         ],
-        rows: (sa.accounts || []).map((a: any) => ({
+        rows: filteredAccounts.map((a: any) => ({
           ...a,
           status: a.active ? "Active" : "Deactivated",
         })),
@@ -110,9 +225,6 @@ export default function SuperAdminAuditView() {
       };
     }
     if (reportKey === "programme_report") {
-      const rows = students.filter(
-        (s) => (districtFilter === "all" || s.district === districtFilter) && (instFilter === "all" || s.school === instFilter),
-      );
       return {
         title: "Super Admin — Programme Base Summary Report",
         columns: [
@@ -123,8 +235,12 @@ export default function SuperAdminAuditView() {
           { key: "grade", label: "Class" },
           { key: "registration_status", label: "Verification Status" },
           { key: "assessment_status", label: "Assessment Status" },
+          { key: "counsellor_name", label: "Assigned Counsellor" },
         ],
-        rows,
+        rows: filteredStudents.map((s) => ({
+          ...s,
+          counsellor_name: s.counsellor_name || "Unassigned",
+        })),
       };
     }
     if (reportKey === "assessment_report") {
@@ -132,13 +248,16 @@ export default function SuperAdminAuditView() {
         title: "Super Admin — Assessment Statistics Report",
         columns: [
           { key: "student_ref", label: "Student Ref" },
+          { key: "attempt_number", label: "Attempt #" },
           { key: "title", label: "Module" },
           { key: "completed_on", label: "Date" },
-          { key: "score", label: "Readiness Score" },
-          { key: "mbti_type", label: "MBTI" },
-          { key: "interest_primary", label: "Primary RIASEC" },
+          { key: "mbti_type", label: "MBTI Profile" },
+          { key: "interest_primary", label: "Primary Profile Cluster" },
         ],
-        rows: assessments,
+        rows: filteredAssessments.map((a) => ({
+          ...a,
+          attempt_number: a.attempt_number || 1,
+        })),
       };
     }
     if (reportKey === "admin_activity") {
@@ -173,16 +292,23 @@ export default function SuperAdminAuditView() {
         status: r.status || "recorded",
       })),
     };
-  }
+  }, [reportKey, filteredScopeData, filteredAudit, districtFilter, instFilter, dateFrom, dateTo]);
+
+  const pagedReportRows = activeReportData.rows.slice(
+    (reportPage - 1) * reportPageSize,
+    reportPage * reportPageSize,
+  );
 
   function handleExport(kind: "csv" | "excel" | "pdf") {
-    const { title, columns, rows } = buildReportExport();
+    const { title, columns, rows } = activeReportData;
     const slug = `avenues-super-admin-${reportKey}`;
     const meta: Array<[string, string]> = [
       ["Report", title],
       ["Role Filter", roleFilter],
       ["Action Type Filter", actionTypeFilter],
       ["District Filter", districtFilter],
+      ["Institution Filter", instFilter],
+      ["Date Window", dateFrom || dateTo ? `${dateFrom || "start"} to ${dateTo || "today"}` : "All dates"],
       ["Total Records", String(rows.length)],
     ];
     if (kind === "csv") {
@@ -195,6 +321,146 @@ export default function SuperAdminAuditView() {
       downloadTablePdf(slug, title, "Generated with active Super Admin governance filters", columns, rows, meta);
       toast.success(`Exported ${title} (PDF)`);
     }
+    mutate(
+      `Exported governance report (${kind.toUpperCase()})`,
+      title,
+      `${rows.length} record(s) · District: ${districtFilter} · Inst: ${instFilter}`,
+      () => {},
+    );
+  }
+
+  function handleExportAnnexures() {
+    const { filteredStudents, filteredAssessments, filteredSessions, filteredRetakes } = filteredScopeData;
+
+    const meta: Array<[string, string]> = [
+      ["Report", "Overall Programme Impact Report — Supporting Annexures"],
+      ["District Filter", districtFilter],
+      ["Institution Filter", instFilter],
+      ["Date Window", dateFrom || dateTo ? `${dateFrom || "start"} to ${dateTo || "today"}` : "All dates"],
+    ];
+
+    const profileCounts = new Map<string, number>();
+    filteredAssessments.forEach((a) => {
+      const k = `${a.mbti_type || "—"} (${a.interest_primary || "General"})`;
+      profileCounts.set(k, (profileCounts.get(k) || 0) + 1);
+    });
+
+    downloadMultiSheetExcel("avenues-programme-impact-annexures", [
+      {
+        sheetName: "Executive Summary",
+        meta,
+        columns: [
+          { key: "indicator", label: "Indicator" },
+          { key: "value", label: "Value" },
+        ],
+        rows: [
+          { indicator: "Registration Base", value: filteredStudents.length },
+          { indicator: "Programme Base (Verified)", value: filteredStudents.filter((s) => s.registration_status === "verified").length },
+          { indicator: "Pending / Returned", value: filteredStudents.filter((s) => s.registration_status !== "verified").length },
+          { indicator: "106Q Assessments Completed", value: filteredStudents.filter((s) => s.assessment_status === "completed").length },
+          { indicator: "Counselling Sessions Logged", value: filteredSessions.length },
+        ],
+      },
+      {
+        sheetName: "Student Roster & Base",
+        meta,
+        columns: [
+          { key: "student_ref", label: "Reg Ref" },
+          { key: "full_name", label: "Student Name" },
+          { key: "district", label: "District" },
+          { key: "block", label: "Block" },
+          { key: "school", label: "Institution" },
+          { key: "grade", label: "Class" },
+          { key: "registration_status", label: "Verification Status" },
+          { key: "code_status", label: "Test Code Status" },
+          { key: "counsellor_name", label: "Assigned Counsellor" },
+        ],
+        rows: filteredStudents.map((s) => ({ ...s, counsellor_name: s.counsellor_name || "Unassigned" })),
+      },
+      {
+        sheetName: "Assessment Analytics",
+        meta,
+        columns: [
+          { key: "student_ref", label: "Student Ref" },
+          { key: "attempt_number", label: "Attempt #" },
+          { key: "completed_on", label: "Completion Date" },
+          { key: "mbti_type", label: "MBTI Profile" },
+          { key: "interest_primary", label: "Primary Interest" },
+        ],
+        rows: filteredAssessments.map((a) => ({ ...a, attempt_number: a.attempt_number || 1 })),
+      },
+      {
+        sheetName: "Psychometric Profiles",
+        meta,
+        columns: [
+          { key: "profile", label: "Psychometric & RIASEC Profile" },
+          { key: "count", label: "Student Count" },
+        ],
+        rows: [...profileCounts.entries()].map(([profile, count]) => ({ profile, count })),
+      },
+      {
+        sheetName: "Retake Requests",
+        meta,
+        columns: [
+          { key: "request_ref", label: "Request Ref" },
+          { key: "student_ref", label: "Student Ref" },
+          { key: "student_name", label: "Student" },
+          { key: "status", label: "Status" },
+          { key: "reason", label: "Reason" },
+          { key: "issued_code", label: "Issued Code" },
+          { key: "remarks", label: "M&E Remarks" },
+        ],
+        rows: filteredRetakes.map((r: any) => ({
+          ...r,
+          request_ref: r.request_ref || r.id,
+          issued_code: r.issued_code || r.reissued_code || "—",
+          remarks: r.remarks || r.me_remarks || "—",
+        })),
+      },
+      {
+        sheetName: "Counselling Activity",
+        meta,
+        columns: [
+          { key: "student_ref", label: "Student Ref" },
+          { key: "title", label: "Session Topic / Focus" },
+          { key: "session_type", label: "Mode" },
+          { key: "scheduled_date", label: "Date" },
+          { key: "status", label: "Status" },
+        ],
+        rows: filteredSessions.map((sess: any) => ({
+          student_ref: sess.student_ref || "—",
+          title: sess.focus || sess.title || "1-on-1 Counselling Session",
+          session_type: sess.mode === "video" || sess.mode === "online" ? "Online 1-on-1" : "In-person 1-on-1",
+          scheduled_date: String(sess.scheduled_for || sess.scheduled_date || "").slice(0, 10) || "—",
+          status: sess.status || "recorded",
+        })),
+      },
+      {
+        sheetName: "Audit Trail",
+        meta,
+        columns: [
+          { key: "timestamp", label: "Date & Time" },
+          { key: "actor", label: "Performed By" },
+          { key: "role", label: "Role" },
+          { key: "action", label: "Action" },
+          { key: "target", label: "Record Ref" },
+          { key: "status", label: "Status" },
+          { key: "detail", label: "Detail" },
+        ],
+        rows: filteredAudit.map((r: any) => ({
+          ...r,
+          timestamp: formatDateTime(r.timestamp),
+          status: r.status || "recorded",
+        })),
+      },
+    ]);
+    mutate(
+      "Exported Programme Impact Annexures (.xls)",
+      "Overall Programme Impact Annexures (7 sheets)",
+      `${filteredStudents.length} students · District: ${districtFilter} · Inst: ${instFilter}`,
+      () => {},
+    );
+    toast.success("Downloaded Overall Programme Impact Annexures (.xls, 7 sheets)");
   }
 
   return (
@@ -211,6 +477,9 @@ export default function SuperAdminAuditView() {
             <Button size="sm" variant="outline" onClick={() => handleExport("excel")}>
               <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
             </Button>
+            <Button size="sm" variant="outline" onClick={handleExportAnnexures}>
+              <Layers className="mr-1 h-3.5 w-3.5" /> Impact Annexures (.xls)
+            </Button>
             <Button size="sm" onClick={() => handleExport("pdf")}>
               <FileText className="mr-1 h-3.5 w-3.5" /> PDF
             </Button>
@@ -218,15 +487,81 @@ export default function SuperAdminAuditView() {
         }
       />
 
+      {/* Shared Governance & Report Filters */}
+      <FilterBar
+        searchValue={query}
+        onSearchChange={(v) => { setQuery(v); setPage(1); setReportPage(1); }}
+        searchPlaceholder="Search actor, student, ref, institution or change detail…"
+        selects={[
+          {
+            key: "role",
+            label: "Role",
+            value: roleFilter,
+            onChange: (v) => { setRoleFilter(v); setPage(1); setReportPage(1); },
+            options: roles.map((r) => ({ value: r, label: r })),
+          },
+          {
+            key: "action_type",
+            label: "Action Type",
+            value: actionTypeFilter,
+            onChange: (v) => { setActionTypeFilter(v); setPage(1); setReportPage(1); },
+            options: actionTypes.map((a) => ({ value: a, label: a.replaceAll("_", " ") })),
+          },
+          {
+            key: "district",
+            label: "District",
+            value: districtFilter,
+            onChange: (v) => { setDistrictFilter(v); setPage(1); setReportPage(1); },
+            options: districts.map((d) => ({ value: d, label: d })),
+          },
+          {
+            key: "institution",
+            label: "Institution",
+            value: instFilter,
+            onChange: (v) => { setInstFilter(v); setPage(1); setReportPage(1); },
+            options: institutions.map((i) => ({ value: i, label: i })),
+          },
+        ]}
+        dateRange={{
+          from: dateFrom,
+          to: dateTo,
+          onFromChange: (v) => { setDateFrom(v); setPage(1); setReportPage(1); },
+          onToChange: (v) => { setDateTo(v); setPage(1); setReportPage(1); },
+        }}
+        sort={{
+          value: "timestamp",
+          dir: sortDir,
+          options: [{ value: "timestamp", label: "Activity date" }],
+          onChange: () => {},
+          onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
+        }}
+        onClearAll={() => {
+          setQuery("");
+          setRoleFilter("all");
+          setActionTypeFilter("all");
+          setDistrictFilter("all");
+          setInstFilter("all");
+          setDateFrom("");
+          setDateTo("");
+          setPage(1);
+          setReportPage(1);
+        }}
+        filteredCount={activeReportData.rows.length}
+        totalCount={auditTrail.length}
+      />
+
       {/* Governance Report Selector */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {GOV_REPORTS.map((rep) => {
           const active = rep.key === reportKey;
           return (
             <button
               key={rep.key}
               type="button"
-              onClick={() => setReportKey(rep.key)}
+              onClick={() => {
+                setReportKey(rep.key);
+                setReportPage(1);
+              }}
               className={`rounded-xl border p-3 text-left text-xs transition-colors ${
                 active ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border bg-card hover:border-primary/40"
               }`}
@@ -238,72 +573,74 @@ export default function SuperAdminAuditView() {
         })}
       </div>
 
+      {/* Live Selected Report Preview Table */}
       <SectionCard
-        title={`Audit entries (${filteredAudit.length})`}
-        description="Captures Student, M&E, Counsellor, Admin and Super Admin mutations with date, actor, action, status & details"
+        title={`${activeReportDef.label} (${activeReportData.rows.length})`}
+        description={`${activeReportDef.desc} — updates live with the filters above and matches your CSV/Excel/PDF exports.`}
+        action={
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="sm" variant="outline" onClick={() => handleExport("csv")}>CSV</Button>
+            <Button size="sm" variant="outline" onClick={() => handleExport("excel")}>Excel</Button>
+            <Button size="sm" onClick={() => handleExport("pdf")}>PDF</Button>
+          </div>
+        }
       >
         <div className="space-y-4">
-          <FilterBar
-            searchValue={query}
-            onSearchChange={(v) => { setQuery(v); setPage(1); }}
-            searchPlaceholder="Search actor, action, student ref or change detail…"
-            selects={[
-              {
-                key: "role",
-                label: "Role",
-                value: roleFilter,
-                onChange: (v) => { setRoleFilter(v); setPage(1); },
-                options: roles.map((r) => ({ value: r, label: r })),
-              },
-              {
-                key: "action_type",
-                label: "Action Type",
-                value: actionTypeFilter,
-                onChange: (v) => { setActionTypeFilter(v); setPage(1); },
-                options: actionTypes.map((a) => ({ value: a, label: a.replaceAll("_", " ") })),
-              },
-              {
-                key: "district",
-                label: "District",
-                value: districtFilter,
-                onChange: (v) => { setDistrictFilter(v); setPage(1); },
-                options: districts.map((d) => ({ value: d, label: d })),
-              },
-              {
-                key: "institution",
-                label: "Institution",
-                value: instFilter,
-                onChange: (v) => { setInstFilter(v); setPage(1); },
-                options: institutions.map((i) => ({ value: i, label: i })),
-              },
-            ]}
-            dateRange={{
-              from: dateFrom,
-              to: dateTo,
-              onFromChange: (v) => { setDateFrom(v); setPage(1); },
-              onToChange: (v) => { setDateTo(v); setPage(1); },
-            }}
-            sort={{
-              value: "timestamp",
-              dir: sortDir,
-              options: [{ value: "timestamp", label: "Activity date" }],
-              onChange: () => {},
-              onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
-            }}
-            onClearAll={() => {
-              setQuery("");
-              setRoleFilter("all");
-              setActionTypeFilter("all");
-              setDistrictFilter("all");
-              setInstFilter("all");
-              setDateFrom("");
-              setDateTo("");
-              setPage(1);
-            }}
-            filteredCount={filteredAudit.length}
-            totalCount={auditTrail.length}
-          />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  {activeReportData.columns.map((c) => (
+                    <th key={c.key} className="py-2.5 pr-3">{c.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {pagedReportRows.map((row, idx) => (
+                  <tr key={idx} className="border-b last:border-0">
+                    {activeReportData.columns.map((c) => (
+                      <td key={c.key} className="py-2.5 pr-3">
+                        {c.key === "status" || c.key === "registration_status" || c.key === "assessment_status" ? (
+                          <Badge variant={row[c.key] === "verified" || row[c.key] === "Active" || row[c.key] === "completed" || row[c.key] === "approved" ? "default" : "secondary"}>
+                            {String(row[c.key] ?? "—").replaceAll("_", " ")}
+                          </Badge>
+                        ) : (
+                          String(row[c.key] ?? "—")
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                {pagedReportRows.length === 0 && (
+                  <tr>
+                    <td colSpan={activeReportData.columns.length} className="py-6 text-center text-muted-foreground">
+                      No matching records for the active report and filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
 
+          <PaginationBar
+            page={reportPage}
+            pageSize={reportPageSize}
+            total={activeReportData.rows.length}
+            onPageChange={setReportPage}
+            onPageSizeChange={(sz) => {
+              setReportPageSize(sz);
+              setReportPage(1);
+            }}
+          />
+        </div>
+      </SectionCard>
+
+      {/* Live Multi-Role Audit Trail */}
+      <SectionCard
+        title={`Live audit trail (${filteredAudit.length} of ${auditTrail.length})`}
+        description="Chronological log of Student, M&E, Counsellor, Admin and Super Admin mutations across the platform"
+      >
+        <div className="space-y-4">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-left text-xs">
               <thead>
@@ -331,6 +668,13 @@ export default function SuperAdminAuditView() {
                     <td className="text-muted-foreground">{entry.detail}</td>
                   </tr>
                 ))}
+                {pagedAudit.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-muted-foreground">
+                      No audit entries match the active filters.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -340,7 +684,10 @@ export default function SuperAdminAuditView() {
             pageSize={pageSize}
             total={filteredAudit.length}
             onPageChange={setPage}
-            onPageSizeChange={setPageSize}
+            onPageSizeChange={(sz) => {
+              setPageSize(sz);
+              setPage(1);
+            }}
           />
         </div>
       </SectionCard>

@@ -668,10 +668,12 @@ export function resolveStudentCareerReport(student?: {
 }
 
 export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_10"): StudentCareerReport {
+  const clusterShiftBySeed = [0, 6, 7, 10, 13, 3, 4][Math.abs(seed) % 7] || 0;
   const clusterScores = CAREER_CLUSTERS.map((cluster, index) => {
-    // Sameera-like descending spread from the shared report screenshots.
-    const base = [78, 75, 75, 75, 75, 74, 73, 72, 70, 70, 68, 67, 66, 64, 61, 60, 60, 60, 60, 59, 55][index] || 55;
-    const wobble = ((seed + index * 3) % 5) - 2;
+    // Sameera-like descending spread when seed = 0, rotated across diverse primary clusters for cohort analytics.
+    const shiftedRank = (index + CAREER_CLUSTERS.length - clusterShiftBySeed) % CAREER_CLUSTERS.length;
+    const base = [81, 75, 74, 74, 73, 73, 72, 71, 70, 70, 68, 67, 66, 64, 61, 60, 60, 60, 60, 59, 55][shiftedRank] || 55;
+    const wobble = ((seed + shiftedRank * 3) % 5) - 2;
     return {
       key: cluster.key,
       label: cluster.label,

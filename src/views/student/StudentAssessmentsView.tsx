@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Download, Lock, PlayCircle, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Download, KeyRound, Lock, PauseCircle, PlayCircle, RefreshCw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -10,10 +10,15 @@ import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import { ASSESSMENT_QUESTIONS, scoreAssessmentAnswers } from "@/lib/studentAssessmentEngine";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
-import { saveStudentAssessment } from "@/lib/demoStoreOps";
+import { requestAssessmentRetake, saveStudentAssessment, startAssessmentWithCode } from "@/lib/demoStoreOps";
+import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 
 const SECTIONS = [
@@ -23,13 +28,16 @@ const SECTIONS = [
 ] as const;
 
 export default function StudentAssessmentsView() {
-  const { student, assessments, assessmentModules, programmeSettings, refresh } = useStudent();
+  const { student, assessments, retakeRequests, assessmentModules, programmeSettings, refresh } = useStudent();
   const [running, setRunning] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [completedId, setCompletedId] = useState<string | null>(null);
+  const [enteredCode, setEnteredCode] = useState("");
+  const [retakeOpen, setRetakeOpen] = useState(false);
+  const [retakeReason, setRetakeReason] = useState("");
+
   const [histQuery, setHistQuery] = useState("");
-  const [bandFilter, setBandFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortBy, setSortBy] = useState("date");
@@ -42,31 +50,63 @@ export default function StudentAssessmentsView() {
         const d = String(row.completed_on || row.taken_date || "").slice(0, 10);
         const textOk =
           !q ||
-          `${row.title} ${row.mbti_type} ${row.interest_primary} ${row.interest_secondary} ${row.learning_style}`
+          `${row.title} ${row.mbti_type} ${row.interest_primary} ${row.interest_secondary} ${row.learning_style} ${row.test_code || ""}`
             .toLowerCase()
             .includes(q);
-        const bandOk = bandFilter === "all" || (row.band || "proficient") === bandFilter;
         const fromOk = !dateFrom || d >= dateFrom;
         const toOk = !dateTo || d <= dateTo;
-        return textOk && bandOk && fromOk && toOk;
+        return textOk && fromOk && toOk;
       })
       .sort((a, b) => {
         const factor = sortDir === "asc" ? 1 : -1;
-        if (sortBy === "score") return ((a.score || 0) - (b.score || 0)) * factor;
+        if (sortBy === "attempt") return ((a.attempt_number || 1) - (b.attempt_number || 1)) * factor;
         return String(a.completed_on || a.taken_date || "").localeCompare(String(b.completed_on || b.taken_date || "")) * factor;
       });
-  }, [assessments, histQuery, bandFilter, dateFrom, dateTo, sortBy, sortDir]);
+  }, [assessments, histQuery, dateFrom, dateTo, sortBy, sortDir]);
 
   if (!student) return null;
 
   const isVerified = student.registration_status === "verified";
-  const accessEnabled = programmeSettings.assessmentAccessEnabled !== false && isVerified;
   const primaryModule = assessmentModules.find((m) => m.enabled) || assessmentModules[0];
+  const accessEnabled =
+    programmeSettings.assessmentAccessEnabled !== false &&
+    (!primaryModule || primaryModule.enabled) &&
+    isVerified &&
+    hasRbacPermission("student", "assessments_manage", "view");
+
+  const codeStatus: string = student.code_status || (assessments.length > 0 ? "expired" : isVerified ? "available" : "not_issued");
+  const canStartWithCode = accessEnabled && (codeStatus === "available" || codeStatus === "in_use");
+  const pendingRetake = retakeRequests.find((r) => r.status === "pending_approval");
+  const latestRetake = retakeRequests[0];
+
   const currentQ = ASSESSMENT_QUESTIONS[stepIndex];
   const answeredCount = Object.keys(answers).length;
-  const totalCount = ASSESSMENT_QUESTIONS.length; // 106 questions
+  const totalCount = ASSESSMENT_QUESTIONS.length;
   const pctDone = Math.round((answeredCount / totalCount) * 100);
-  const doneAlready = isVerified && assessments.length > 0;
+  const canExport = hasRbacPermission("student", "programme_settings", "export");
+
+  function handleBeginWithCode(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    try {
+      const codeToUse = enteredCode.trim() || student.test_code || "";
+      startAssessmentWithCode(student.id, codeToUse);
+      refresh();
+      // Always start from Question 1 if resuming after pause/logout without expiring the code
+      setAnswers({});
+      setStepIndex(0);
+      setCompletedId(null);
+      setRunning(true);
+      toast.success(`Test code ${codeToUse} validated (${codeStatus === "in_use" ? "Resumed from Q1" : "In Use"}).`);
+    } catch (err: any) {
+      toast.error(err?.message || "Invalid or expired test code");
+    }
+  }
+
+  function handlePauseAndExit() {
+    // Do NOT expire code when pausing or logging out — stays "in_use"
+    setRunning(false);
+    toast.info(`Assessment paused. Code ${student.test_code} remains active (In Use) — return anytime to restart from Q1.`);
+  }
 
   function selectOption(qId: number, optionIdx: number) {
     setAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
@@ -77,7 +117,6 @@ export default function StudentAssessmentsView() {
       const next = { ...prev };
       ASSESSMENT_QUESTIONS.forEach((q, idx) => {
         if (next[q.id] === undefined) {
-          // Pick deterministic varied demo answers across all 106 questions
           next[q.id] = idx % q.options.length;
         }
       });
@@ -91,36 +130,45 @@ export default function StudentAssessmentsView() {
     const saved = saveStudentAssessment(student, scored);
     refresh();
     setRunning(false);
+    setEnteredCode("");
     setCompletedId(saved.id);
-    toast.success("106-question assessment completed! Your report is ready.");
+    toast.success(`Attempt #${saved.attempt_number} submitted! Report generated and test code ${saved.test_code} is now expired.`);
+  }
+
+  function handleSubmitRetakeRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!retakeReason.trim()) {
+      toast.error("Please enter your reason for requesting another assessment attempt.");
+      return;
+    }
+    try {
+      requestAssessmentRetake(student, retakeReason);
+      refresh();
+      setRetakeOpen(false);
+      setRetakeReason("");
+      toast.success("Retake request sent to M&E for approval.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not submit retake request");
+    }
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Psychometric assessment · 106 questions"
-        title="Comprehensive psychometric assessment"
-        description="One unified 106-question assessment covering Multi-Dimensional Personality & Learning Style (Q1–30), RIASEC Interests (Q31–66) and 8 Aptitude Abilities (Q67–106)."
-        actions={
-          accessEnabled && !running ? (
-            <Button onClick={() => { setAnswers({}); setStepIndex(0); setCompletedId(null); setRunning(true); }}>
-              <PlayCircle className="mr-1.5 h-4 w-4" />
-              {doneAlready ? "Retake 106-question assessment" : "Start 106-question assessment"}
-            </Button>
-          ) : null
-        }
+        eyebrow="Psychometric assessment · Test-code lifecycle"
+        title="Comprehensive psychometric assessment (106 questions)"
+        description="Verified students receive a single-completion assessment test code. You may pause and resume from Question 1 with the same code; upon report generation, the code expires and retakes require M&E approval."
       />
 
-      {!isVerified ? (
+      {!isVerified && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
           <div className="flex items-start gap-3">
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
-              <p className="font-semibold">M&amp;E verification required before taking the assessment</p>
+              <p className="font-semibold">M&amp;E verification required before receiving an assessment code</p>
               <p className="mt-0.5 text-amber-900">
                 Your registration (<span className="font-semibold">{student.student_ref}</span>) is currently{" "}
                 <span className="font-semibold">{student.registration_status.replaceAll("_", " ")}</span> in the Registration Base.
-                Once an authorised M&amp;E user uploads your ID document and verifies your record into the Programme Base, this 106-question assessment unlocks automatically.
               </p>
             </div>
           </div>
@@ -128,13 +176,13 @@ export default function StudentAssessmentsView() {
             <Link to="/student/profile">View verification tracker</Link>
           </Button>
         </div>
-      ) : (
-        programmeSettings.assessmentAccessEnabled === false && (
-          <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-            <Lock className="h-4 w-4 shrink-0" />
-            <span>Assessment access is currently paused by the Super Admin in Programme Settings.</span>
-          </div>
-        )
+      )}
+
+      {isVerified && !accessEnabled && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <Lock className="h-4 w-4 shrink-0" />
+          <span>Assessment access is currently restricted by the Super Admin.</span>
+        </div>
       )}
 
       {completedId && (
@@ -142,32 +190,138 @@ export default function StudentAssessmentsView() {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-700" />
             <div>
-              <p className="text-sm font-semibold text-emerald-950">All 106 questions scored &amp; saved to your shared record</p>
+              <p className="text-sm font-semibold text-emerald-950">Assessment completed &amp; report retained in history</p>
               <p className="mt-0.5 text-xs text-emerald-800">
-                Your Career DNA report and 1-on-1 counselling eligibility are now unlocked.
+                Your used test code is now expired. Your Career DNA report and psychometric profile are ready.
               </p>
             </div>
           </div>
           <Button asChild size="sm">
             <Link to="/student/reports">
-              View &amp; download report <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              View &amp; download PDF report <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
             </Link>
           </Button>
         </div>
       )}
 
+      {/* Test Code Status & Entry Card */}
+      {isVerified && !running && (
+        <SectionCard
+          title="Assessment test-code lifecycle"
+          description="One valid code is issued upon M&E verification (or after M&E approves a retake request)"
+          action={
+            <Badge
+              variant={
+                codeStatus === "available"
+                  ? "default"
+                  : codeStatus === "in_use"
+                    ? "secondary"
+                    : "outline"
+              }
+            >
+              Code Status: {codeStatus === "in_use" ? "In Use (Paused / Active)" : codeStatus.replaceAll("_", " ")}
+            </Badge>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl border bg-secondary/30 p-3.5">
+                <p className="text-[10px] font-semibold uppercase text-muted-foreground">Assigned Test Code</p>
+                <p className="mt-1 flex items-center gap-1.5 font-mono text-base font-bold text-primary">
+                  <KeyRound className="h-4 w-4" />
+                  {student.test_code || "Pending issuance"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {codeStatus === "available"
+                    ? "Available — enter below to start"
+                    : codeStatus === "in_use"
+                      ? "In Use — restarts from Q1 on re-entry"
+                      : "Expired after report generation"}
+                </p>
+              </div>
+              <div className="rounded-xl border bg-background p-3.5">
+                <p className="text-[10px] font-semibold uppercase text-muted-foreground">Completed Attempts</p>
+                <p className="mt-1 font-heading text-base font-bold">{assessments.length}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">All historical reports preserved</p>
+              </div>
+              <div className="rounded-xl border bg-background p-3.5">
+                <p className="text-[10px] font-semibold uppercase text-muted-foreground">Retake Approval Status</p>
+                <p className="mt-1 font-heading text-sm font-semibold capitalize">
+                  {latestRetake ? latestRetake.status.replaceAll("_", " ") : "No retake requested"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {pendingRetake ? "Awaiting M&E coordinator decision" : latestRetake?.remarks || "Requires M&E approval"}
+                </p>
+              </div>
+            </div>
+
+            {canStartWithCode ? (
+              <form onSubmit={handleBeginWithCode} className="flex flex-wrap items-end gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+                <div className="min-w-[220px] flex-1 space-y-1.5">
+                  <Label htmlFor="test-code-input" className="text-xs font-semibold">
+                    Enter your assessment test code to {codeStatus === "in_use" ? "restart from Q1" : "begin"}
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="test-code-input"
+                      placeholder={student.test_code || "AVN-EKH-..."}
+                      value={enteredCode}
+                      onChange={(e) => setEnteredCode(e.target.value.toUpperCase())}
+                      className="bg-background font-mono uppercase"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEnteredCode(student.test_code || "")}
+                    >
+                      Auto-fill code
+                    </Button>
+                  </div>
+                </div>
+                <Button type="submit" disabled={!accessEnabled}>
+                  <PlayCircle className="mr-1.5 h-4 w-4" />
+                  {codeStatus === "in_use" ? "Resume assessment (from Q1)" : "Validate & Start 106-Q Test"}
+                </Button>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-xs">
+                <div>
+                  <p className="font-semibold">
+                    {pendingRetake
+                      ? `Retake request (${pendingRetake.request_ref}) is Pending M&E Approval`
+                      : "Your assessment test code is expired after report generation."}
+                  </p>
+                  <p className="mt-0.5 text-muted-foreground">
+                    {pendingRetake
+                      ? "An M&E coordinator will review your previous report and reason before issuing a new test code."
+                      : programmeSettings.retakeAllowed === false
+                        ? "Retakes are currently disabled in Super Admin Programme Settings."
+                        : "Submit a retake request to M&E if you need another assessment attempt."}
+                  </p>
+                </div>
+                {!pendingRetake && programmeSettings.retakeAllowed !== false && (
+                  <Button variant="outline" onClick={() => setRetakeOpen(true)}>
+                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Request retake from M&amp;E
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
       {/* Unified 106-Question Assessment Runner */}
       {running && currentQ && (
         <SectionCard
-          title="Comprehensive Psychometric & Career Readiness Assessment"
-          description={`Question ${currentQ.id} of ${totalCount} · ${currentQ.sectionLabel}`}
+          title="Comprehensive Psychometric & Career Assessment"
+          description={`Active Code: ${student.test_code} (In Use) · Question ${currentQ.id} of ${totalCount} · ${currentQ.sectionLabel}`}
           action={
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={autoFillRemainingForDemo}>
                 <Wand2 className="mr-1.5 h-3.5 w-3.5" /> Auto-fill remaining (Demo)
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setRunning(false)}>
-                Exit
+              <Button variant="outline" size="sm" onClick={handlePauseAndExit}>
+                <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause (Keep Code)
               </Button>
             </div>
           }
@@ -181,7 +335,6 @@ export default function StudentAssessmentsView() {
               <Progress value={pctDone} className="h-2" />
             </div>
 
-            {/* Section jump tabs */}
             <div className="flex flex-wrap gap-2">
               {SECTIONS.map((sec) => {
                 const active = currentQ.section === sec.key;
@@ -204,7 +357,6 @@ export default function StudentAssessmentsView() {
               })}
             </div>
 
-            {/* Current Question Card */}
             <div className="rounded-xl border border-border bg-secondary/20 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
@@ -239,13 +391,8 @@ export default function StudentAssessmentsView() {
               </div>
             </div>
 
-            {/* Prev / Next / Submit */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button
-                variant="outline"
-                disabled={stepIndex === 0}
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-              >
+              <Button variant="outline" disabled={stepIndex === 0} onClick={() => setStepIndex((i) => Math.max(0, i - 1))}>
                 Previous
               </Button>
               <div className="flex items-center gap-2">
@@ -265,7 +412,6 @@ export default function StudentAssessmentsView() {
               </div>
             </div>
 
-            {/* All 106 Questions Navigator Grid */}
             <div className="rounded-xl border border-border bg-card p-4">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Question navigator (All {totalCount} questions — click any number to inspect or jump)
@@ -297,63 +443,12 @@ export default function StudentAssessmentsView() {
         </SectionCard>
       )}
 
-      {/* Single Unified Assessment Card */}
+      {/* Attempt & Report History (NO Readiness Score) */}
       <SectionCard
-        title="Assigned assessment"
-        description="Single unified psychometric assessment containing all 106 questions"
-      >
-        {primaryModule && !primaryModule.enabled ? (
-          <p className="py-4 text-sm text-muted-foreground">This assessment is currently disabled by the Super Admin.</p>
-        ) : (
-          <div className="rounded-xl border border-border bg-background/60 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">106 Questions Total</Badge>
-                  <Badge variant={doneAlready ? "default" : "secondary"}>
-                    {doneAlready ? "Completed" : isVerified ? "Assigned · Ready" : "Locked (Pending M&E)"}
-                  </Badge>
-                </div>
-                <h2 className="mt-2 font-heading text-base font-semibold">
-                  {primaryModule?.name || "Comprehensive Psychometric & Career Readiness Assessment (106 Questions)"}
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Code: {primaryModule?.code || "AVN-CORE-106"} · Target: {primaryModule?.cohort || "All cohorts"}
-                </p>
-              </div>
-              <Button
-                disabled={!accessEnabled || running}
-                onClick={() => { setAnswers({}); setStepIndex(0); setRunning(true); }}
-              >
-                <Sparkles className="mr-1.5 h-4 w-4" />
-                {doneAlready ? "Retake assessment" : "Begin 106-question test"}
-              </Button>
-            </div>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border bg-card p-3 text-xs">
-                <p className="font-semibold text-primary">Part 1 · Q1–Q30 (30 items)</p>
-                <p className="mt-0.5 text-muted-foreground">Personality (MBTI), Learning Style (VARK) &amp; Motivation</p>
-              </div>
-              <div className="rounded-lg border bg-card p-3 text-xs">
-                <p className="font-semibold text-primary">Part 2 · Q31–Q66 (36 items)</p>
-                <p className="mt-0.5 text-muted-foreground">Career Interest Profiler across 6 RIASEC dimensions</p>
-              </div>
-              <div className="rounded-lg border bg-card p-3 text-xs">
-                <p className="font-semibold text-primary">Part 3 · Q67–Q106 (40 items)</p>
-                <p className="mt-0.5 text-muted-foreground">Aptitude across 8 abilities (VA, NA, SA, CA, CL, MA, RA, PM)</p>
-              </div>
-            </div>
-          </div>
-        )}
-      </SectionCard>
-
-      {/* Assessment History */}
-      <SectionCard
-        title="Assessment history & progress"
-        description="Chronological record of completed attempts on your profile with search, filters and downloads"
+        title="Assessment attempt & retake history"
+        description="Retains every completed attempt and report alongside test code & M&E retake status"
         action={
-          isVerified && filteredAssessments.length > 0 ? (
+          isVerified && filteredAssessments.length > 0 && canExport ? (
             <div className="flex flex-wrap gap-1.5">
               <Button
                 size="sm"
@@ -362,18 +457,20 @@ export default function StudentAssessmentsView() {
                   downloadTableCsv(
                     `assessment-history-${student.student_ref}`,
                     [
-                      { key: "title", label: "Assessment" },
-                      { key: "date", label: "Date" },
-                      { key: "score", label: "Readiness" },
-                      { key: "band", label: "Band" },
+                      { key: "attempt", label: "Attempt #" },
+                      { key: "date", label: "Assessment Date" },
+                      { key: "code", label: "Test Code" },
+                      { key: "status", label: "Status" },
+                      { key: "report_date", label: "Report Generated" },
                       { key: "mbti", label: "MBTI" },
                       { key: "interests", label: "Top Interests" },
                     ],
-                    filteredAssessments.map((r) => ({
-                      title: r.title || "106-Question Assessment",
-                      date: r.completed_on || r.taken_date,
-                      score: `${r.score ?? "—"}/100`,
-                      band: r.band || "proficient",
+                    filteredAssessments.map((r, i) => ({
+                      attempt: r.attempt_number || filteredAssessments.length - i,
+                      date: r.taken_date,
+                      code: r.test_code || "AVN-CORE",
+                      status: r.status || "completed",
+                      report_date: String(r.report_generated_at || r.completed_on || r.taken_date).slice(0, 10),
                       mbti: r.mbti_type || "—",
                       interests: [r.interest_primary, r.interest_secondary].filter(Boolean).join(" / "),
                     })),
@@ -390,18 +487,20 @@ export default function StudentAssessmentsView() {
                     `assessment-history-${student.student_ref}`,
                     "Assessment History",
                     [
-                      { key: "title", label: "Assessment" },
-                      { key: "date", label: "Date" },
-                      { key: "score", label: "Readiness" },
-                      { key: "band", label: "Band" },
+                      { key: "attempt", label: "Attempt #" },
+                      { key: "date", label: "Assessment Date" },
+                      { key: "code", label: "Test Code" },
+                      { key: "status", label: "Status" },
+                      { key: "report_date", label: "Report Generated" },
                       { key: "mbti", label: "MBTI" },
                       { key: "interests", label: "Top Interests" },
                     ],
-                    filteredAssessments.map((r) => ({
-                      title: r.title || "106-Question Assessment",
-                      date: r.completed_on || r.taken_date,
-                      score: r.score ?? 0,
-                      band: r.band || "proficient",
+                    filteredAssessments.map((r, i) => ({
+                      attempt: r.attempt_number || filteredAssessments.length - i,
+                      date: r.taken_date,
+                      code: r.test_code || "AVN-CORE",
+                      status: r.status || "completed",
+                      report_date: String(r.report_generated_at || r.completed_on || r.taken_date).slice(0, 10),
                       mbti: r.mbti_type || "—",
                       interests: [r.interest_primary, r.interest_secondary].filter(Boolean).join(" / "),
                     })),
@@ -419,16 +518,16 @@ export default function StudentAssessmentsView() {
                     `Assessment History — ${student.full_name}`,
                     `${student.student_ref} · ${student.school}`,
                     [
-                      { key: "title", label: "Assessment" },
+                      { key: "attempt", label: "Attempt #" },
                       { key: "date", label: "Date" },
-                      { key: "score", label: "Readiness" },
+                      { key: "code", label: "Code" },
                       { key: "mbti", label: "MBTI" },
                       { key: "interests", label: "Interests" },
                     ],
-                    filteredAssessments.map((r) => ({
-                      title: r.title || "106-Question Assessment",
+                    filteredAssessments.map((r, i) => ({
+                      attempt: r.attempt_number || filteredAssessments.length - i,
                       date: r.completed_on || r.taken_date,
-                      score: `${r.score ?? "—"}/100`,
+                      code: r.test_code || "AVN-CORE",
                       mbti: r.mbti_type || "—",
                       interests: [r.interest_primary, r.interest_secondary].filter(Boolean).join(" / "),
                     })),
@@ -444,28 +543,15 @@ export default function StudentAssessmentsView() {
         {!isVerified || assessments.length === 0 ? (
           <div className="py-6 text-center text-sm text-muted-foreground">
             {!isVerified
-              ? "Assessment history is empty until M&E verification and assessment completion."
-              : "You have not completed the 106-question assessment yet. Click Begin above to start."}
+              ? "Assessment history unlocks after M&E verification."
+              : "No completed attempt yet. Validate your issued test code above to start."}
           </div>
         ) : (
           <div className="space-y-4">
             <FilterBar
               searchValue={histQuery}
               onSearchChange={setHistQuery}
-              searchPlaceholder="Search MBTI, interest or style…"
-              selects={[
-                {
-                  key: "band",
-                  label: "Band",
-                  value: bandFilter,
-                  onChange: setBandFilter,
-                  options: [
-                    { value: "strong", label: "Strong" },
-                    { value: "proficient", label: "Proficient" },
-                    { value: "emerging", label: "Emerging" },
-                  ],
-                },
-              ]}
+              searchPlaceholder="Search MBTI, interest, code or style…"
               dateRange={{
                 from: dateFrom,
                 to: dateTo,
@@ -476,15 +562,14 @@ export default function StudentAssessmentsView() {
                 value: sortBy,
                 dir: sortDir,
                 options: [
-                  { value: "date", label: "Date" },
-                  { value: "score", label: "Readiness score" },
+                  { value: "date", label: "Completion date" },
+                  { value: "attempt", label: "Attempt number" },
                 ],
                 onChange: setSortBy,
                 onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
               }}
               onClearAll={() => {
                 setHistQuery("");
-                setBandFilter("all");
                 setDateFrom("");
                 setDateTo("");
               }}
@@ -492,37 +577,39 @@ export default function StudentAssessmentsView() {
               totalCount={assessments.length}
             />
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left text-sm">
+              <table className="w-full min-w-[680px] text-left text-sm">
                 <thead>
                   <tr className="border-b text-xs text-muted-foreground">
-                    <th className="py-2.5">Assessment</th>
-                    <th>Date</th>
-                    <th>Readiness</th>
-                    <th>MBTI</th>
-                    <th>Top Interests</th>
-                    <th>Learning Style</th>
+                    <th className="py-2.5">Attempt</th>
+                    <th>Test Code</th>
+                    <th>Assessment Date</th>
+                    <th>Report Generated</th>
+                    <th>Profile (MBTI · Interests)</th>
+                    <th>Status</th>
                     <th className="text-right">Report</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAssessments.map((row) => (
+                  {filteredAssessments.map((row, i) => (
                     <tr key={row.id} className="border-b last:border-0">
                       <td className="py-3 font-medium">
                         <span className="inline-flex items-center gap-1.5">
                           <ClipboardCheck className="h-4 w-4 text-primary" />
-                          {row.title || "Comprehensive Psychometric & Career Readiness (106 Questions)"}
+                          Attempt #{row.attempt_number || filteredAssessments.length - i}
                         </span>
                       </td>
-                      <td className="text-xs text-muted-foreground">{formatDate(row.completed_on || row.taken_date, "d MMM yyyy")}</td>
-                      <td>
-                        <Badge variant="outline">{row.score ?? "—"}/100 ({row.band || "proficient"})</Badge>
+                      <td className="font-mono text-xs">{row.test_code || "AVN-CORE"}</td>
+                      <td className="text-xs text-muted-foreground">{formatDate(row.taken_date, "d MMM yyyy")}</td>
+                      <td className="text-xs text-muted-foreground">{formatDate(row.report_generated_at || row.completed_on, "d MMM yyyy")}</td>
+                      <td className="text-xs">
+                        <strong>{row.mbti_type || "INFJ"}</strong> · {[row.interest_primary, row.interest_secondary].filter(Boolean).join(" / ")}
                       </td>
-                      <td className="font-semibold">{row.mbti_type || "INFJ"}</td>
-                      <td className="text-xs">{[row.interest_primary, row.interest_secondary].filter(Boolean).join(" · ")}</td>
-                      <td className="text-xs">{row.learning_style || "Visual"}</td>
+                      <td>
+                        <Badge variant="default">Completed · Available</Badge>
+                      </td>
                       <td className="text-right">
                         <Button asChild size="sm" variant="outline">
-                          <Link to="/student/reports">Open report</Link>
+                          <Link to="/student/reports">View &amp; PDF</Link>
                         </Button>
                       </td>
                     </tr>
@@ -532,7 +619,57 @@ export default function StudentAssessmentsView() {
             </div>
           </div>
         )}
+
+        {retakeRequests.length > 0 && (
+          <div className="mt-5 space-y-2 border-t border-border pt-4 text-xs">
+            <p className="font-semibold uppercase tracking-wider text-muted-foreground">Retake requests &amp; M&amp;E approvals</p>
+            {retakeRequests.map((req) => (
+              <div key={req.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
+                <div>
+                  <p className="font-semibold">
+                    {req.request_ref} · Based on Attempt #{req.previous_attempt} ({req.previous_date})
+                  </p>
+                  <p className="text-muted-foreground">Reason: {req.reason}</p>
+                  {req.remarks && <p className="mt-0.5 text-foreground"><strong>M&amp;E Remarks:</strong> {req.remarks}</p>}
+                  {req.issued_code && <p className="mt-0.5 font-mono text-primary">New Test Code Issued: {req.issued_code}</p>}
+                </div>
+                <Badge variant={req.status === "approved" ? "default" : req.status === "rejected" ? "destructive" : "secondary"}>
+                  {req.status.replaceAll("_", " ")}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        )}
       </SectionCard>
+
+      {/* Request Retake Modal */}
+      <Dialog open={retakeOpen} onOpenChange={setRetakeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Request assessment retake</DialogTitle>
+            <DialogDescription>
+              M&amp;E reviews your previous attempt before approving a new assessment test code. Previous reports are retained.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitRetakeRequest} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="retake-reason">Reason for requesting another attempt</Label>
+              <Textarea
+                id="retake-reason"
+                required
+                rows={3}
+                value={retakeReason}
+                onChange={(e) => setRetakeReason(e.target.value)}
+                placeholder="e.g. Changed stream subjects / technical distraction during first attempt"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRetakeOpen(false)}>Cancel</Button>
+              <Button type="submit">Submit for M&amp;E approval</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

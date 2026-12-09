@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, FileUp, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileCheck2, FileSpreadsheet, FileUp, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { bulkImportByME, reviewStudentByME } from "@/lib/demoStoreOps";
+import { bulkImportByME, bulkMatchDocumentsToStudents, discardDuplicateStudent, reviewStudentByME } from "@/lib/demoStoreOps";
+import { hasRbacPermission } from "@/lib/rbac";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore } from "@/lib/mockData";
@@ -38,6 +39,11 @@ export default function MeUploadsView() {
   const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
   const [colMap, setColMap] = useState<Record<string, string>>({});
   const [fileName, setFileName] = useState("");
+  const [bulkDocType, setBulkDocType] = useState("School ID Card");
+  const [docMatchResult, setDocMatchResult] = useState<{ matchedCount: number; unmatched: string[] } | null>(null);
+  const canImport = hasRbacPermission("me", "bulk_import", "import");
+  const canDeleteDup = hasRbacPermission("me", "student_records_delete", "delete");
+  const canUploadDocs = hasRbacPermission("me", "me_verification", "upload");
 
   const existingEmails = useMemo(
     () => new Set(students.map((s) => String(s.email || "").toLowerCase())),
@@ -147,9 +153,146 @@ export default function MeUploadsView() {
     setFileName(name);
   }
 
+  async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<string[][]> {
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer);
+    const dec = new TextDecoder("utf-8");
+
+    async function inflateEntry(compMethod: number, compSlice: Uint8Array): Promise<string> {
+      if (compMethod === 0) return dec.decode(compSlice);
+      if (compMethod === 8 && typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate-raw");
+        const writer = ds.writable.getWriter();
+        const safeCopy = new Uint8Array(compSlice.byteLength);
+        safeCopy.set(compSlice);
+        void writer.write(safeCopy).then(() => writer.close());
+        const out = await new Response(ds.readable).arrayBuffer();
+        return dec.decode(out);
+      }
+      throw new Error("Unsupported .xlsx compression method");
+    }
+
+    const files = new Map<string, { method: number; data: Uint8Array }>();
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i -= 1) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+
+    if (eocdOffset >= 0) {
+      const cdSize = view.getUint32(eocdOffset + 12, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      let pos = cdOffset;
+      const cdEnd = cdOffset + cdSize;
+      while (pos + 46 <= cdEnd && pos + 46 <= bytes.length) {
+        if (view.getUint32(pos, true) !== 0x02014b50) break;
+        const method = view.getUint16(pos + 10, true);
+        const compSize = view.getUint32(pos + 20, true);
+        const nameLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localOffset = view.getUint32(pos + 42, true);
+        const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+        if (localOffset + 30 <= bytes.length && view.getUint32(localOffset, true) === 0x04034b50) {
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const dataEnd = dataStart + compSize;
+          if (dataEnd <= bytes.length) {
+            files.set(name, { method, data: bytes.subarray(dataStart, dataEnd) });
+          }
+        }
+        pos += 46 + nameLen + extraLen + commentLen;
+      }
+    } else {
+      let offset = 0;
+      while (offset + 30 < bytes.length) {
+        if (view.getUint32(offset, true) !== 0x04034b50) break;
+        const method = view.getUint16(offset + 8, true);
+        const compSize = view.getUint32(offset + 18, true);
+        const nameLen = view.getUint16(offset + 26, true);
+        const extraLen = view.getUint16(offset + 28, true);
+        const name = dec.decode(bytes.subarray(offset + 30, offset + 30 + nameLen));
+        const dataStart = offset + 30 + nameLen + extraLen;
+        const dataEnd = dataStart + compSize;
+        if (dataEnd <= bytes.length) {
+          files.set(name, { method, data: bytes.subarray(dataStart, dataEnd) });
+        }
+        offset = dataEnd;
+      }
+    }
+
+    const sheetEntry =
+      files.get("xl/worksheets/sheet1.xml") ||
+      Array.from(files.entries()).find(([k]) => k.startsWith("xl/worksheets/sheet") && k.endsWith(".xml"))?.[1];
+    if (!sheetEntry) throw new Error("No worksheet found inside .xlsx archive");
+
+    let sharedStrings: string[] = [];
+    const ssEntry = files.get("xl/sharedStrings.xml");
+    if (ssEntry) {
+      const ssXml = await inflateEntry(ssEntry.method, ssEntry.data);
+      const ssDoc = new DOMParser().parseFromString(ssXml, "text/xml");
+      sharedStrings = Array.from(ssDoc.getElementsByTagName("si")).map((si) =>
+        Array.from(si.getElementsByTagName("t")).map((t) => t.textContent || "").join(""),
+      );
+    }
+
+    const sheetXml = await inflateEntry(sheetEntry.method, sheetEntry.data);
+    const sheetDoc = new DOMParser().parseFromString(sheetXml, "text/xml");
+    const colIdxOf = (ref: string) => {
+      const letters = ref.replace(/[^A-Z]/gi, "").toUpperCase();
+      let idx = 0;
+      for (let i = 0; i < letters.length; i += 1) {
+        idx = idx * 26 + (letters.charCodeAt(i) - 64);
+      }
+      return Math.max(0, idx - 1);
+    };
+
+    const grid: string[][] = [];
+    Array.from(sheetDoc.getElementsByTagName("row")).forEach((rowEl) => {
+      const cells: string[] = [];
+      Array.from(rowEl.getElementsByTagName("c")).forEach((cEl) => {
+        const ref = cEl.getAttribute("r") || "";
+        const cIdx = ref ? colIdxOf(ref) : cells.length;
+        const type = cEl.getAttribute("t") || "";
+        const vText = cEl.getElementsByTagName("v")[0]?.textContent || "";
+        const inlineText = cEl.getElementsByTagName("t")[0]?.textContent || "";
+        const val =
+          type === "s" ? (sharedStrings[Number(vText)] ?? "") : type === "inlineStr" ? inlineText : vText || inlineText;
+        cells[cIdx] = String(val).trim();
+      });
+      if (cells.some(Boolean)) grid.push(cells);
+    });
+    return grid;
+  }
+
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.name.toLowerCase().endsWith(".xlsx")) {
+      try {
+        const buf = await file.arrayBuffer();
+        const grid = await parseXlsxBuffer(buf);
+        if (grid.length < 2) {
+          toast.error("Excel workbook needs a header row and at least one student row.");
+          return;
+        }
+        const headers = grid[0];
+        const parsed = grid.slice(1).map((cells) =>
+          Object.fromEntries(headers.map((h, i) => [h, cells[i] || ""])),
+        );
+        setRawHeaders(headers);
+        setRawRows(parsed);
+        setColMap(autoDetectMapping(headers));
+        setFileName(file.name);
+        toast.success(`Parsed ${parsed.length} row(s) from ${file.name}`);
+      } catch {
+        toast.error("Could not read this .xlsx workbook. Try saving as CSV or Excel .xls template.");
+      }
+      return;
+    }
     const text = await file.text();
     parseSpreadsheetText(text, file.name);
   }
@@ -236,11 +379,38 @@ export default function MeUploadsView() {
     reviewStudentByME({
       studentId: student.id,
       decision: "pending_verification",
-      reason: "Duplicate / data quality discrepancy resolved by M&E; moved to verification review.",
+      clearDuplicate: true,
+      reason: "Duplicate / data quality discrepancy cleared by M&E; moved to verification review.",
       reviewerName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
     });
     refresh();
-    toast.success(`Moved ${student.student_ref} back to active review.`);
+    toast.success(`Cleared duplicate flag and moved ${student.student_ref} back to active review.`);
+  }
+
+  function handleDiscardDuplicate(student: any) {
+    if (!canDeleteDup) {
+      toast.error("Duplicate removal is restricted for M&E in Super Admin RBAC.");
+      return;
+    }
+    discardDuplicateStudent(student.id, (user as { full_name?: string })?.full_name || "M&E Coordinator");
+    refresh();
+    toast.success(`Discarded duplicate entry ${student.student_ref} so Registration Base stays accurate.`);
+  }
+
+  function handleBulkDocumentFiles(fileNames: string[]) {
+    if (!canUploadDocs) {
+      toast.error("ID document uploads are restricted for M&E in Super Admin RBAC Permissions.");
+      return;
+    }
+    if (!fileNames.length) return;
+    const res = bulkMatchDocumentsToStudents(
+      fileNames,
+      bulkDocType,
+      (user as { full_name?: string })?.full_name || "M&E Coordinator",
+    );
+    setDocMatchResult(res);
+    refresh();
+    toast.success(`Matched ${res.matchedCount} ID document(s) against student records.`);
   }
 
   const templateCols = [
@@ -292,15 +462,21 @@ export default function MeUploadsView() {
         }
       >
         <div className="space-y-4">
+          {!canImport && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              Bulk import is currently restricted for M&amp;E in Super Admin RBAC Permissions.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <Input
               aria-label="Upload student CSV or Excel XML"
               type="file"
-              accept=".csv,.tsv,.xls,.xml,text/csv"
+              disabled={!canImport}
+              accept=".csv,.tsv,.xls,.xlsx,.xml,text/csv"
               onChange={handleFile}
               className="max-w-sm"
             />
-            <span className="text-xs text-muted-foreground">Supports CSV, TSV and Excel SpreadsheetML (.xls)</span>
+            <span className="text-xs text-muted-foreground">Supports CSV, TSV and Excel (.xls / .xlsx)</span>
           </div>
 
           {rawHeaders.length > 0 && (
@@ -388,6 +564,55 @@ export default function MeUploadsView() {
         </div>
       </SectionCard>
 
+      {/* Bulk ID Document Matching */}
+      <SectionCard
+        title="2. Bulk identification document upload & student matching"
+        description="Upload multiple student ID documents; files named with a student reference (e.g. ekh-2026-001-id.pdf) automatically match to the correct student."
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!canUploadDocs}
+            onClick={() => handleBulkDocumentFiles(["ekh-2026-001-school-id.pdf", "ekh-2026-006-bonafide.pdf", "unmatched-scan.jpg"])}
+          >
+            <FileCheck2 className="mr-1.5 h-3.5 w-3.5" /> Demo sample 3-file match
+          </Button>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <select
+            aria-label="Bulk document type"
+            disabled={!canUploadDocs}
+            value={bulkDocType}
+            onChange={(e) => setBulkDocType(e.target.value)}
+            className="h-9 rounded-md border border-input bg-background px-2.5"
+          >
+            <option value="School ID Card">School ID Card</option>
+            <option value="Aadhaar / Govt ID">Aadhaar / Govt ID</option>
+            <option value="Institution Bonafide Letter">Institution Bonafide Letter</option>
+          </select>
+          <Input
+            type="file"
+            multiple
+            disabled={!canUploadDocs}
+            accept=".pdf,.png,.jpg,.jpeg"
+            onChange={(e) => {
+              const names = Array.from(e.target.files || []).map((f) => f.name);
+              handleBulkDocumentFiles(names);
+            }}
+            className="max-w-sm"
+          />
+          {docMatchResult && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="default">Matched: {docMatchResult.matchedCount}</Badge>
+              {docMatchResult.unmatched.length > 0 && (
+                <Badge variant="destructive">Unmatched: {docMatchResult.unmatched.join(", ")}</Badge>
+              )}
+            </div>
+          )}
+        </div>
+      </SectionCard>
+
       {/* Dedicated Data Quality Panel */}
       <SectionCard
         title="Data quality monitor & correction history"
@@ -444,9 +669,16 @@ export default function MeUploadsView() {
                       </p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => resolveException(row)}>
-                    Mark discrepancy resolved
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => resolveException(row)}>
+                      Confirm unique &amp; clear flag
+                    </Button>
+                    {canDeleteDup && (
+                      <Button size="sm" variant="destructive" onClick={() => handleDiscardDuplicate(row)}>
+                        <Trash2 className="mr-1 h-3.5 w-3.5" /> Discard duplicate
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))
             )}

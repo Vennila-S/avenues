@@ -13,6 +13,7 @@ import {
   profileFor,
 } from "@/lib/assessmentFilters";
 import { addDaysISO, cohortObjective, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
+import { appendCounsellorAudit } from "@/lib/demoStoreOps";
 
 // One screen: pick the institution, set the assessment filters, tick the matching
 // students and schedule the session. There is no step-by-step wizard.
@@ -277,12 +278,20 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
         selectedStudents.map((student) =>
           base44.entities.Student.update(student.id, {
             group_status: "assigned",
+            ...(student.counsellor_email ? {} : { counsellor_email: user?.email || "", counsellor_name: user?.full_name || "Career counsellor" }),
             journey_stage:
               journeyIndex(student.journey_stage) < journeyIndex("group_assigned")
                 ? "group_assigned"
                 : student.journey_stage,
           }),
         ),
+      );
+      appendCounsellorAudit(
+        user?.full_name || "Career Counsellor",
+        "Created counselling group",
+        `${groupRef} (${payload.name})`,
+        `${memberRefs.length} verified & assessed student(s) grouped · Status: ${status}`,
+        { district: payload.district, institution: payload.institution, status },
       );
       onDone(created);
     } catch (error) {

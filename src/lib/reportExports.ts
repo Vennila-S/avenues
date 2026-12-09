@@ -56,8 +56,7 @@ export function downloadTableCsv(
   triggerDownload(blob, `${safeFileSlug(fileBaseName)}.csv`);
 }
 
-export function downloadTableExcel(
-  fileBaseName: string,
+function buildWorksheetXml(
   sheetName: string,
   columns: ExportColumn[],
   rows: Record<string, unknown>[],
@@ -77,9 +76,35 @@ export function downloadTableExcel(
     xmlRows.push(`<Row>${columns.map((c) => makeCell(row[c.key] ?? "")).join("")}</Row>`);
   });
 
+  const cleanSheetName = (sheetName || "Report").replace(/[:\\/?*\[\]]/g, " ").slice(0, 28) || "Report";
+  return `<Worksheet ss:Name="${xmlEscape(cleanSheetName)}"><Table>${xmlRows.join("")}</Table></Worksheet>`;
+}
+
+export function downloadTableExcel(
+  fileBaseName: string,
+  sheetName: string,
+  columns: ExportColumn[],
+  rows: Record<string, unknown>[],
+  meta: Array<[string, string]> = [],
+) {
+  downloadMultiSheetExcel(fileBaseName, [{ sheetName, columns, rows, meta }]);
+}
+
+export function downloadMultiSheetExcel(
+  fileBaseName: string,
+  sheets: Array<{
+    sheetName: string;
+    columns: ExportColumn[];
+    rows: Record<string, unknown>[];
+    meta?: Array<[string, string]>;
+  }>,
+) {
+  const worksheets = sheets
+    .map((s) => buildWorksheetXml(s.sheetName, s.columns, s.rows, s.meta ?? []))
+    .join("");
   const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-<Worksheet ss:Name="${xmlEscape(sheetName).slice(0, 28) || "Report"}"><Table>${xmlRows.join("")}</Table></Worksheet>
+${worksheets}
 </Workbook>`;
 
   triggerDownload(

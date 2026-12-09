@@ -286,7 +286,7 @@ export function scoreAssessmentAnswers(answers: Record<number, number>) {
   ].sort((a, b) => b.score - a.score);
 
   return {
-    title: "Comprehensive Psychometric & Career Readiness (106 Questions)",
+    title: "Comprehensive Psychometric & Career Assessment (106 Questions)",
     score,
     band,
     mbti_type,
@@ -302,7 +302,7 @@ export function scoreAssessmentAnswers(answers: Record<number, number>) {
     motivation_top,
     learning_style,
     cluster_rankings,
-    summary: `Completed all 106 questions: MBTI ${mbti_type}, primary ${interest_primary} & secondary ${interest_secondary} interests, ${aptitude_top} aptitude strength, ${motivation_top} drive, and ${learning_style} learning style (${score}/100).`,
+    summary: `Completed all 106 questions: MBTI ${mbti_type}, primary ${interest_primary} & secondary ${interest_secondary} interests, ${aptitude_top} aptitude strength, ${motivation_top} drive, and ${learning_style} learning style.`,
   };
 }
 
@@ -347,7 +347,7 @@ export async function downloadStudentAssessmentPdf(student: any, assessment: any
   pdf.setTextColor(30, 30, 30);
   pdf.setFontSize(10.5);
   pdf.text(
-    `Readiness: ${assessment?.score ?? 78}/100 (${assessment?.band || "proficient"})   |   Personality: ${assessment?.mbti_type || "INFJ"}   |   Learning Style: ${assessment?.learning_style || "Visual"}`,
+    `Attempt #${assessment?.attempt_number || 1}   |   Personality (MBTI): ${assessment?.mbti_type || "INFJ"}   |   Learning Style: ${assessment?.learning_style || "Visual"}`,
     18,
     y + 14,
   );
@@ -609,7 +609,7 @@ export async function downloadSessionReportPdf(
       ? item.career_roadmap
       : [
           { phase: "Phase 1 · Explore (Now – 2 weeks)", focus: "Profile clarity & career discovery", steps: ["Review assessment report", "Shortlist 2 priority careers"] },
-          { phase: "Phase 2 · Prepare (1 – 3 months)", focus: "Subject & skill readiness", steps: ["Confirm stream/subject prerequisites", "Complete 1 NSQF or digital skill course"] },
+          { phase: "Phase 2 · Prepare (1 – 3 months)", focus: "Subject & skill alignment", steps: ["Confirm stream/subject prerequisites", "Complete 1 NSQF or digital skill course"] },
           { phase: "Phase 3 · Achieve (3 – 12 months)", focus: "College & scholarship applications", steps: ["Apply for CUET / entrance tests", "Submit state & central scholarship forms"] },
         ];
 
@@ -678,7 +678,7 @@ export async function downloadCompletePortfolioPdf(
   pdf.setFontSize(9.5);
   assessments.forEach((a, idx) => {
     ensureSpace(14);
-    pdf.text(`${idx + 1}. ${a.completed_on || a.taken_date} · Score: ${a.score}/100 (${a.band}) · MBTI: ${a.mbti_type} · Top: ${a.interest_primary}, ${a.interest_secondary}`, 16, y);
+    pdf.text(`${idx + 1}. Attempt #${a.attempt_number || 1} (${a.completed_on || a.taken_date}) · MBTI: ${a.mbti_type} · Top: ${a.interest_primary}, ${a.interest_secondary}`, 16, y);
     y += 5;
     const lines = pdf.splitTextToSize(a.summary || "", pageWidth - 32);
     pdf.text(lines, 18, y);

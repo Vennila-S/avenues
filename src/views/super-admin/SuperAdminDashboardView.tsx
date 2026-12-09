@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import {
   Activity,
@@ -14,41 +15,121 @@ import {
   Lock,
   Settings2,
   ShieldCheck,
+  Sparkles,
   UploadCloud,
   Users,
 } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { SectionCard } from "@/components/common/SectionCard";
+import { FilterBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
 export default function SuperAdminDashboardView() {
-  const { sa, students, assessments, requests, sessions, groups, followUps, corrections } = useSuperAdmin();
+  const { sa, students, assessments, retakeRequests, requests, sessions, groups, followUps, corrections } = useSuperAdmin();
+  const [query, setQuery] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("all");
+  const [schoolFilter, setSchoolFilter] = useState("all");
+  const [gradeFilter, setGradeFilter] = useState("all");
+  const [profileFilter, setProfileFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
+  const districts = [...new Set(students.map((s) => s.district).filter(Boolean))].sort();
+  const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
+  const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
+  const profiles = [...new Set(students.map((s) => s.interest_cluster).filter(Boolean))].sort();
+
+  const filteredStudents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return students.filter((s) => {
+      const regD = String(s.registered_on || "").slice(0, 10);
+      const qOk = !q || `${s.full_name} ${s.student_ref} ${s.school} ${s.district}`.toLowerCase().includes(q);
+      const dOk = districtFilter === "all" || s.district === districtFilter;
+      const scOk = schoolFilter === "all" || s.school === schoolFilter;
+      const gOk = gradeFilter === "all" || s.grade === gradeFilter;
+      const pOk = profileFilter === "all" || s.interest_cluster === profileFilter;
+      const fOk = !dateFrom || regD >= dateFrom;
+      const tOk = !dateTo || regD <= dateTo;
+      return qOk && dOk && scOk && gOk && pOk && fOk && tOk;
+    });
+  }, [students, query, districtFilter, schoolFilter, gradeFilter, profileFilter, dateFrom, dateTo]);
+
+  const filteredRefs = useMemo(() => new Set(filteredStudents.map((s) => s.student_ref)), [filteredStudents]);
 
   const accounts = sa.accounts || [];
   const activeAccounts = accounts.filter((a: any) => a.active).length;
-  const regBase = students.length;
-  const progBase = students.filter((s) => s.registration_status === "verified").length;
-  const completedAssessments = assessments.filter((a) => a.status === "completed").length || students.filter((s) => s.assessment_status === "completed").length;
-  const avgReadiness = assessments.length
-    ? Math.round(assessments.reduce((sum, a) => sum + Number(a.score || 0), 0) / assessments.length)
-    : 0;
+  const regBase = filteredStudents.length;
+  const progBase = filteredStudents.filter((s) => s.registration_status === "verified").length;
+  const pendingVer = filteredStudents.filter((s) => ["submitted", "pending_verification", "resubmitted"].includes(s.registration_status)).length;
+
+  const assessedStudents = filteredStudents.filter((s) => ["completed", "reviewed"].includes(s.assessment_status));
+  const completedAssessments = assessedStudents.length;
+  const pendingAssessments = Math.max(0, progBase - completedAssessments);
+  const filteredRetakes = retakeRequests.filter((r: any) => filteredRefs.has(r.student_ref));
+  const assignedCounsellorCount = filteredStudents.filter((s) => Boolean(s.counsellor_email)).length;
+  const awaitingCoachCount = Math.max(0, completedAssessments - assignedCounsellorCount);
+
+  const filteredRequestsCount = requests.filter((r: any) => !r.student_ref || filteredRefs.has(r.student_ref)).length;
+  const filteredGroupsCount = groups.filter((g: any) => !Array.isArray(g.member_refs) || g.member_refs.some((ref: string) => filteredRefs.has(ref))).length;
+  const filteredOpenFollowUps = followUps.filter((f: any) => f.status !== "closed" && (!f.student_ref || filteredRefs.has(f.student_ref))).length;
+
   const totalSessionsCompleted =
-    sessions.filter((s) => s.status === "completed").length + groups.filter((g) => g.status === "completed").length;
+    sessions.filter((s) => s.status === "completed" && (!s.student_ref || filteredRefs.has(s.student_ref))).length +
+    groups.filter((g) => g.status === "completed" && (!Array.isArray(g.member_refs) || g.member_refs.some((ref: string) => filteredRefs.has(ref)))).length;
+
   const pendingApprovals = (sa.sensitiveApprovals || []).filter((a: any) => a.status === "pending");
   const auditTrail = sa.auditTrail || [];
+
+  const profileChartData = useMemo(() => {
+    const map: Record<string, { profile: string; count: number }> = {};
+    assessedStudents.forEach((s) => {
+      const k = s.interest_cluster || "Investigative";
+      if (!map[k]) map[k] = { profile: k, count: 0 };
+      map[k].count += 1;
+    });
+    return Object.values(map).sort((a, b) => b.count - a.count);
+  }, [assessedStudents]);
+
+  const trendChartData = useMemo(() => {
+    const months: Record<string, { month: string; regBase: number; progBase: number; assessed: number }> = {};
+    filteredStudents.forEach((s) => {
+      const regM = String(s.registered_on || "").slice(0, 7) || "2026-03";
+      if (!months[regM]) months[regM] = { month: regM, regBase: 0, progBase: 0, assessed: 0 };
+      months[regM].regBase += 1;
+      if (s.registration_status === "verified") {
+        const verM = String(s.verified_on || regM).slice(0, 7);
+        if (!months[verM]) months[verM] = { month: verM, regBase: 0, progBase: 0, assessed: 0 };
+        months[verM].progBase += 1;
+      }
+    });
+    assessments
+      .filter((a) => filteredRefs.has(a.student_ref))
+      .forEach((a) => {
+        const compM = String(a.completed_on || a.taken_date || "").slice(0, 7) || "2026-03";
+        if (!months[compM]) months[compM] = { month: compM, regBase: 0, progBase: 0, assessed: 0 };
+        months[compM].assessed += 1;
+      });
+    return Object.values(months).sort((a, b) => a.month.localeCompare(b.month));
+  }, [filteredStudents, assessments, filteredRefs]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Super admin workspace · Highest platform authority"
-        title="Platform governance & oversight"
-        description="Complete administrative control across user accounts, RBAC permissions, master data, programme rules, audit trails and all inherited Admin operations."
+        title="Platform governance & executive analytics"
+        description="Executive oversight across Registration Base, Programme Base, Psychometric Profiling, Retake Activity, Counselling Assignment, User Accounts & Audit Trails."
         actions={
           <>
+            <Button asChild variant="outline">
+              <Link to="/super-admin/audit">
+                <FileText className="mr-1.5 h-4 w-4" /> Impact reports &amp; annexures
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link to="/super-admin/ops/students">
                 <Users className="mr-1.5 h-4 w-4" /> Admin student records
@@ -63,32 +144,94 @@ export default function SuperAdminDashboardView() {
         }
       />
 
+      {/* Executive Analytics FilterBar */}
+      <FilterBar
+        searchValue={query}
+        onSearchChange={setQuery}
+        searchPlaceholder="Filter analytics by student, ref or institution…"
+        selects={[
+          { key: "district", label: "District", value: districtFilter, onChange: setDistrictFilter, options: districts.map((d) => ({ value: d, label: d })) },
+          { key: "school", label: "Institution", value: schoolFilter, onChange: setSchoolFilter, options: schools.map((s) => ({ value: s, label: s })) },
+          { key: "grade", label: "Class", value: gradeFilter, onChange: setGradeFilter, options: grades.map((g) => ({ value: g, label: g })) },
+          { key: "profile", label: "Psychometric Profile", value: profileFilter, onChange: setProfileFilter, options: profiles.map((p) => ({ value: p, label: p })) },
+        ]}
+        dateRange={{ from: dateFrom, to: dateTo, onFromChange: setDateFrom, onToChange: setDateTo, label: "Period:" }}
+        onClearAll={() => {
+          setQuery("");
+          setDistrictFilter("all");
+          setSchoolFilter("all");
+          setGradeFilter("all");
+          setProfileFilter("all");
+          setDateFrom("");
+          setDateTo("");
+        }}
+        filteredCount={filteredStudents.length}
+        totalCount={students.length}
+      />
+
+      {/* Top Executive KPIs (NO Readiness Score) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Active user accounts" value={`${activeAccounts} / ${accounts.length}`} hint={`${accounts.length - activeAccounts} deactivated · 6 roles`} icon={Users} />
-        <StatCard label="Reg. / Prog. Base" value={`${regBase} / ${progBase}`} hint="Submitted vs M&E verified" icon={CheckCircle2} />
-        <StatCard label="Assessment stats" value={completedAssessments} hint={`Avg readiness: ${avgReadiness}/100 · ${assessments.length} records`} icon={GraduationCap} />
-        <StatCard label="Counselling & audit" value={`${totalSessionsCompleted} done`} hint={`${requests.length} requests · ${auditTrail.length} audit logs`} icon={Activity} />
+        <StatCard label="Registration / Prog. Base" value={`${regBase} / ${progBase}`} hint={`${pendingVer} pending verification`} icon={CheckCircle2} />
+        <StatCard label="Assessments done / pending" value={`${completedAssessments} / ${pendingAssessments}`} hint={`${filteredRetakes.length} retake request(s)`} icon={GraduationCap} />
+        <StatCard label="Counsellor assignment" value={`${assignedCounsellorCount} assigned`} hint={`${awaitingCoachCount} assessed awaiting assignment`} icon={Sparkles} />
+        <StatCard label="Active accounts & audit" value={`${activeAccounts} / ${accounts.length}`} hint={`${auditTrail.length} audit events · ${pendingApprovals.length} pending approvals`} icon={Activity} />
       </div>
 
-      {/* Platform Assessment, Counselling & Activity Overview */}
+      {/* Executive Visualizations */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SectionCard title="Students by psychometric profile" description="Assessed Programme Base breakdown across career interest clusters">
+          <div className="h-[250px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={profileChartData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e7e1d7" />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                <YAxis type="category" dataKey="profile" width={175} tick={{ fontSize: 11 }} interval={0} />
+                <Tooltip />
+                <Bar dataKey="count" name="Students" fill="#E57A1F" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Registration, verification & assessment trend" description="Uses actual registration, verification & completion dates">
+          <div className="h-[240px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={trendChartData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e1d7" />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Line type="monotone" dataKey="regBase" name="Registration Base" stroke="#8C7B6B" strokeWidth={2} />
+                <Line type="monotone" dataKey="progBase" name="Programme Base" stroke="#10B981" strokeWidth={2} />
+                <Line type="monotone" dataKey="assessed" name="Assessments Done" stroke="#E57A1F" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+      </div>
+
+      {/* Platform Assessment, Counselling & Infrastructure Cards (NO Readiness Score) */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <SectionCard title="Assessment breakdown" description="106-question test progress across Programme Base">
+        <SectionCard title="Assessment & retake breakdown" description="106-question test & M&E retake workflow">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="type-label">Completed</p>
-              <p className="mt-1 font-heading text-base font-semibold text-emerald-700">{completedAssessments}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Completed</p>
+              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{completedAssessments}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Pending / In progress</p>
-              <p className="mt-1 font-heading text-base font-semibold">{Math.max(0, progBase - completedAssessments)}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Pending</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{pendingAssessments}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Avg readiness</p>
-              <p className="mt-1 font-heading text-base font-semibold text-primary">{avgReadiness}/100</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Retake pending</p>
+              <p className="mt-1 font-heading text-lg font-semibold text-amber-700">
+                {filteredRetakes.filter((r: any) => r.status === "pending_approval").length}
+              </p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Enabled modules</p>
-              <p className="mt-1 font-heading text-base font-semibold">{(sa.assessmentModules || []).filter((m: any) => m.enabled).length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Enabled modules</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{(sa.assessmentModules || []).filter((m: any) => m.enabled).length}</p>
             </div>
           </div>
         </SectionCard>
@@ -96,20 +239,20 @@ export default function SuperAdminDashboardView() {
         <SectionCard title="Counselling activity" description="1-on-1, group sessions & follow-ups">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="type-label">1-on-1 requests</p>
-              <p className="mt-1 font-heading text-base font-semibold">{requests.length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">1-on-1 requests</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{filteredRequestsCount}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Group cohorts</p>
-              <p className="mt-1 font-heading text-base font-semibold">{groups.length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Group cohorts</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{filteredGroupsCount}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Sessions completed</p>
-              <p className="mt-1 font-heading text-base font-semibold text-emerald-700">{totalSessionsCompleted}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Sessions completed</p>
+              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{totalSessionsCompleted}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Open follow-ups</p>
-              <p className="mt-1 font-heading text-base font-semibold">{followUps.filter((f) => f.status !== "closed").length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Open follow-ups</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{filteredOpenFollowUps}</p>
             </div>
           </div>
         </SectionCard>
@@ -117,20 +260,20 @@ export default function SuperAdminDashboardView() {
         <SectionCard title="Master & governance health" description="Configured infrastructure & approvals">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border p-3">
-              <p className="type-label">Institutions</p>
-              <p className="mt-1 font-heading text-base font-semibold">{sa.masterData?.institutions?.length || 0}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Institutions</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.institutions?.length || 0}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Districts / Blocks</p>
-              <p className="mt-1 font-heading text-base font-semibold">{sa.masterData?.districts?.length || 0} / {sa.masterData?.blocks?.length || 0}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Districts / Blocks</p>
+              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.districts?.length || 0} / {sa.masterData?.blocks?.length || 0}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Pending approvals</p>
-              <p className="mt-1 font-heading text-base font-semibold text-amber-700">{pendingApprovals.length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Pending approvals</p>
+              <p className="mt-1 font-heading text-lg font-semibold text-amber-700">{pendingApprovals.length}</p>
             </div>
             <div className="rounded-xl border p-3">
-              <p className="type-label">Total audit logs</p>
-              <p className="mt-1 font-heading text-base font-semibold">{auditTrail.length}</p>
+              <p className="text-[10px] uppercase text-muted-foreground">Active year</p>
+              <p className="mt-1 font-heading text-sm font-semibold">{sa.programmeSettings?.activeAcademicYear || "2026–27"}</p>
             </div>
           </div>
         </SectionCard>
@@ -198,7 +341,7 @@ export default function SuperAdminDashboardView() {
               ))
             )}
             <p className="pt-1 text-[11px] text-muted-foreground">
-              {corrections.length} Admin data correction(s) recorded across student profiles.
+              {corrections.length} Admin/M&amp;E data correction(s) recorded across student profiles.
             </p>
           </div>
         </SectionCard>
@@ -223,29 +366,6 @@ export default function SuperAdminDashboardView() {
             ))}
           </ul>
         </SectionCard>
-      </div>
-
-      {/* Quick Page Directory */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { to: "/super-admin/accounts", title: "User accounts", desc: "Create & manage all 6 roles", icon: Users },
-          { to: "/super-admin/permissions", title: "Roles & permissions", desc: "Interactive RBAC access matrix", icon: ShieldCheck },
-          { to: "/super-admin/assignments", title: "Assignments & modules", desc: "Counsellors & assessment controls", icon: GraduationCap },
-          { to: "/super-admin/audit", title: "Audit trail", desc: "Full platform activity & exports", icon: FileClock },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link key={card.to} to={card.to} className="flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/50">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold">{card.title}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{card.desc}</p>
-              </div>
-            </Link>
-          );
-        })}
       </div>
     </div>
   );

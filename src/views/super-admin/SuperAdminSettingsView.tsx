@@ -42,11 +42,36 @@ export default function SuperAdminSettingsView() {
     mutate(
       `Sensitive request ${decision}`,
       `${item?.type} · ${item?.student_name}`,
-      item?.detail || "",
-      (state) => {
+      item?.type === "Record re-verification" && decision === "approved"
+        ? `Previous: verified -> Updated: pending_verification (${item?.detail || ""})`
+        : item?.detail || "",
+      (state, store) => {
         state.sensitiveApprovals = state.sensitiveApprovals.map((a: any) =>
           a.id === id ? { ...a, status: decision } : a,
         );
+        if (decision === "approved" && item?.type === "Record re-verification" && item?.student_ref) {
+          const target = (store.Student || []).find((s: any) => s.student_ref === item.student_ref);
+          if (target) {
+            target.registration_status = "pending_verification";
+            target.verification_note = `Unlocked for re-verification by Super Admin (${item.detail || "correction approved"})`;
+          }
+          const adminRow = (store._adminStudents || []).find((s: any) => s.student_ref === item.student_ref);
+          if (adminRow) {
+            adminRow.registration_status = "pending_verification";
+            adminRow.verification_status = "pending";
+            adminRow.quality_status = "flagged";
+          }
+          if (!Array.isArray(state.meAudit)) state.meAudit = [];
+          state.meAudit.unshift({
+            id: `me-${Date.now()}`,
+            student_ref: item.student_ref,
+            student_name: item.student_name,
+            action: "Unlocked for M&E re-verification",
+            actor: "Super Admin",
+            timestamp: new Date().toISOString(),
+            note: item.detail || "Approved sensitive re-verification request",
+          });
+        }
       },
     );
     toast.success(`Request ${decision} and recorded in audit trail`);

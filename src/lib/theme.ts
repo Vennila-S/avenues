@@ -292,9 +292,9 @@ export const THEME_FONTS = [
 ] as const;
 
 export const THEME_FONT_SIZES = [
-  { id: "compact", label: "Compact", blurb: "Denser layout", defaultPx: 14 },
-  { id: "comfortable", label: "Comfortable", blurb: "Default reading size", defaultPx: 15 },
-  { id: "large", label: "Large", blurb: "Maximum clarity", defaultPx: 16.5 },
+  { id: "compact", label: "Compact", blurb: "Standard balanced size", defaultPx: 15.5 },
+  { id: "comfortable", label: "Comfortable", blurb: "Larger readable default", defaultPx: 17 },
+  { id: "large", label: "Large", blurb: "Maximum reading clarity", defaultPx: 18.5 },
 ] as const;
 
 export type ThemePaletteId = (typeof THEME_PALETTES)[number]["id"];
@@ -317,8 +317,8 @@ export const DEFAULT_THEME: ThemeSettings = {
   fontSizeOverrides: {},
 };
 
-export const FONT_SIZE_PX_MIN = 12;
-export const FONT_SIZE_PX_MAX = 22;
+export const FONT_SIZE_PX_MIN = 13;
+export const FONT_SIZE_PX_MAX = 24;
 
 /** @deprecated id aliases kept so older saved picks still resolve */
 const PALETTE_ALIASES: Record<string, string> = {

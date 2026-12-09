@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { cohortShort, fmtDate, journeyIndex, todayISO } from "@/lib/counsellor";
+import { appendCounsellorAudit } from "@/lib/demoStoreOps";
 
 const ATTENDANCE_OPTIONS = [
   { key: "present", label: "Present", tone: "positive" },
@@ -172,6 +173,13 @@ export function GroupSession({ group, students, participants, requests, onSaved 
       }),
     );
 
+    appendCounsellorAudit(
+      group.counsellor_name || "Career Counsellor",
+      "Recorded group counselling session",
+      `${group.group_ref} (${group.name})`,
+      `Attendance: ${present.length}/${refs.length} present · Documentation submitted`,
+      { district: group.district, institution: group.institution, status: "completed" },
+    );
     onSaved?.();
     toast.success("Session record saved and attendance submitted");
   }

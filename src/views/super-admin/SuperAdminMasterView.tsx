@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Calendar, Database, Layers, MapPin, Plus, Tag } from "lucide-react";
+import { Building2, Calendar, Database, Layers, MapPin, Pencil, Plus, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -29,6 +31,62 @@ export default function SuperAdminMasterView() {
   const [newClass, setNewClass] = useState("");
   const [newCategory, setNewCategory] = useState({ label: "", description: "" });
   const [newAcademicYear, setNewAcademicYear] = useState("");
+  const [editItem, setEditItem] = useState<{ kind: "institution" | "category" | "district" | "block" | "class" | "year"; raw: any } | null>(null);
+  const [editDraft, setEditDraft] = useState<any>({});
+
+  function openMasterEdit(kind: "institution" | "category" | "district" | "block" | "class" | "year", raw: any) {
+    setEditItem({ kind, raw });
+    if (kind === "class") {
+      setEditDraft({ label: String(raw) });
+    } else {
+      setEditDraft({ ...raw });
+    }
+  }
+
+  function saveMasterEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editItem) return;
+    const { kind, raw } = editItem;
+    if (kind === "institution") {
+      mutate("Edited master institution", editDraft.name, `${editDraft.block}, ${editDraft.district} (${editDraft.category})`, (state) => {
+        state.masterData.institutions = (state.masterData.institutions || []).map((row: any) =>
+          row.id === raw.id ? { ...row, name: editDraft.name, block: editDraft.block, district: editDraft.district, category: editDraft.category } : row,
+        );
+      });
+    } else if (kind === "category") {
+      mutate("Edited institution category", editDraft.label, editDraft.description || "", (state) => {
+        state.masterData.institutionCategories = (state.masterData.institutionCategories || []).map((row: any) =>
+          row.id === raw.id ? { ...row, label: editDraft.label, description: editDraft.description } : row,
+        );
+      });
+    } else if (kind === "district") {
+      mutate("Edited master district", editDraft.name, `Code: ${editDraft.code}`, (state) => {
+        state.masterData.districts = (state.masterData.districts || []).map((row: any) =>
+          row.id === raw.id ? { ...row, name: editDraft.name, code: String(editDraft.code || "").toUpperCase(), state: editDraft.state } : row,
+        );
+      });
+    } else if (kind === "block") {
+      mutate("Edited master block", editDraft.name, `District: ${editDraft.district}`, (state) => {
+        state.masterData.blocks = (state.masterData.blocks || []).map((row: any) =>
+          row.id === raw.id ? { ...row, name: editDraft.name, district: editDraft.district } : row,
+        );
+      });
+    } else if (kind === "class") {
+      mutate("Edited class label", `${raw} → ${editDraft.label}`, "Master class catalogue", (state) => {
+        state.masterData.classes = (state.masterData.classes || []).map((cls: string) =>
+          cls === raw ? String(editDraft.label).trim() : cls,
+        );
+      });
+    } else if (kind === "year") {
+      mutate("Edited academic year", editDraft.label, `Status: ${editDraft.status}`, (state) => {
+        state.masterData.academicYears = (state.masterData.academicYears || []).map((ay: any) =>
+          ay.id === raw.id ? { ...ay, label: editDraft.label, status: editDraft.status } : ay,
+        );
+      });
+    }
+    setEditItem(null);
+    toast.success("Master data updated & synced across forms");
+  }
 
   const categories = master.institutionCategories || [];
   const academicYears = master.academicYears || [];
@@ -193,6 +251,9 @@ export default function SuperAdminMasterView() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="capitalize">{String(inst.category).replaceAll("_", " ")}</Badge>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${inst.name}`} onClick={() => openMasterEdit("institution", inst)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
                     <Switch
                       aria-label={`Toggle ${inst.name}`}
                       checked={inst.active !== false}
@@ -219,11 +280,16 @@ export default function SuperAdminMasterView() {
                     <p className="flex items-center gap-1.5 font-semibold"><Tag className="h-3.5 w-3.5 text-primary" /> {cat.label}</p>
                     <p className="mt-0.5 text-muted-foreground">{cat.description || cat.code}</p>
                   </div>
-                  <Switch
-                    aria-label={`Toggle ${cat.label}`}
-                    checked={cat.active !== false}
-                    onCheckedChange={(v) => toggleMasterItem("institutionCategories", cat.id, cat.label, v)}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${cat.label}`} onClick={() => openMasterEdit("category", cat)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Switch
+                      aria-label={`Toggle ${cat.label}`}
+                      checked={cat.active !== false}
+                      onCheckedChange={(v) => toggleMasterItem("institutionCategories", cat.id, cat.label, v)}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -244,6 +310,9 @@ export default function SuperAdminMasterView() {
                     <span className="flex items-center gap-1.5 font-semibold"><MapPin className="h-3.5 w-3.5 text-primary" /> {d.name}</span>
                     <div className="flex items-center gap-1.5">
                       <Badge variant="outline">{d.code}</Badge>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${d.name}`} onClick={() => openMasterEdit("district", d)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
                       <Switch
                         aria-label={`Toggle ${d.name}`}
                         checked={d.active !== false}
@@ -274,7 +343,12 @@ export default function SuperAdminMasterView() {
                     <p className="flex items-center gap-1.5 font-semibold"><Layers className="h-3.5 w-3.5 text-primary" /> {b.name}</p>
                     <p className="text-muted-foreground">{b.district}</p>
                   </div>
-                  <Badge variant="secondary">{b.institutions} institutions</Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="secondary">{b.institutions} institutions</Badge>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${b.name}`} onClick={() => openMasterEdit("block", b)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -291,6 +365,9 @@ export default function SuperAdminMasterView() {
               {master.classes.map((cls: string) => (
                 <Badge key={cls} variant="outline" className="gap-1.5 px-3 py-1.5 text-xs">
                   <Database className="h-3 w-3 text-primary" /> {cls}
+                  <button type="button" aria-label={`Edit ${cls}`} className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => openMasterEdit("class", cls)}>
+                    <Pencil className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -310,19 +387,85 @@ export default function SuperAdminMasterView() {
                     <p className="flex items-center gap-1.5 font-semibold"><Calendar className="h-3.5 w-3.5 text-primary" /> {ay.label}</p>
                     <p className="mt-0.5 capitalize text-muted-foreground">Status: {ay.status}</p>
                   </div>
-                  {ay.active ? (
-                    <Badge>Active Cycle</Badge>
-                  ) : (
-                    <Button size="sm" variant="outline" onClick={() => setActiveYear(ay.id, ay.label)}>
-                      Set Active
+                  <div className="flex items-center gap-1.5">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${ay.label}`} onClick={() => openMasterEdit("year", ay)}>
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                  )}
+                    {ay.active ? (
+                      <Badge>Active Cycle</Badge>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => setActiveYear(ay.id, ay.label)}>
+                        Set Active
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
           </SectionCard>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!editItem} onOpenChange={(v) => !v && setEditItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit master record</DialogTitle>
+            <DialogDescription>Updates reflect immediately in Student Registration, M&amp;E verification and filters.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={saveMasterEdit} className="space-y-3">
+            {editItem?.kind === "institution" && (
+              <>
+                <div className="space-y-1.5"><Label>Institution name</Label><Input required value={editDraft.name || ""} onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>Block</Label><Input required value={editDraft.block || ""} onChange={(e) => setEditDraft({ ...editDraft, block: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>District</Label><Input required value={editDraft.district || ""} onChange={(e) => setEditDraft({ ...editDraft, district: e.target.value })} /></div>
+                <div className="space-y-1.5">
+                  <Label>Category</Label>
+                  <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={editDraft.category || "government"} onChange={(e) => setEditDraft({ ...editDraft, category: e.target.value })}>
+                    {categories.map((c: any) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
+            {editItem?.kind === "category" && (
+              <>
+                <div className="space-y-1.5"><Label>Category label</Label><Input required value={editDraft.label || ""} onChange={(e) => setEditDraft({ ...editDraft, label: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>Description</Label><Input value={editDraft.description || ""} onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })} /></div>
+              </>
+            )}
+            {editItem?.kind === "district" && (
+              <>
+                <div className="space-y-1.5"><Label>District name</Label><Input required value={editDraft.name || ""} onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>Code</Label><Input required value={editDraft.code || ""} onChange={(e) => setEditDraft({ ...editDraft, code: e.target.value })} /></div>
+              </>
+            )}
+            {editItem?.kind === "block" && (
+              <>
+                <div className="space-y-1.5"><Label>Block name</Label><Input required value={editDraft.name || ""} onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>District</Label><Input required value={editDraft.district || ""} onChange={(e) => setEditDraft({ ...editDraft, district: e.target.value })} /></div>
+              </>
+            )}
+            {editItem?.kind === "class" && (
+              <div className="space-y-1.5"><Label>Class label</Label><Input required value={editDraft.label || ""} onChange={(e) => setEditDraft({ ...editDraft, label: e.target.value })} /></div>
+            )}
+            {editItem?.kind === "year" && (
+              <>
+                <div className="space-y-1.5"><Label>Academic year label</Label><Input required value={editDraft.label || ""} onChange={(e) => setEditDraft({ ...editDraft, label: e.target.value })} /></div>
+                <div className="space-y-1.5">
+                  <Label>Status</Label>
+                  <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={editDraft.status || "upcoming"} onChange={(e) => setEditDraft({ ...editDraft, status: e.target.value })}>
+                    <option value="active">Active</option>
+                    <option value="upcoming">Upcoming</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+              </>
+            )}
+            <DialogFooter>
+              <Button type="submit">Save changes</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
