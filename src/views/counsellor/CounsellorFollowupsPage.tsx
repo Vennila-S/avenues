@@ -27,10 +27,13 @@ function CounsellorFollowupsPage() {
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
 
   const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
+  const caseloadRefs = useMemo(() => new Set(caseload.map((s) => s.student_ref)), [caseload]);
   const followups = useMemo(() => {
     const isAdmin = user?.role === "admin";
-    return followupsQ.items.filter((row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email);
-  }, [followupsQ.items, user]);
+    return followupsQ.items.filter(
+      (row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email || caseloadRefs.has(row.student_ref),
+    );
+  }, [followupsQ.items, user, caseloadRefs]);
 
   return (
     <div className="space-y-4">

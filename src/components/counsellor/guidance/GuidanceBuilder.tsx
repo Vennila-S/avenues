@@ -7,6 +7,7 @@ import { PathwayPlanEditor } from "@/components/counsellor/guidance/PathwayPlanE
 import { StreamMappingBuilder } from "@/components/counsellor/guidance/StreamMappingBuilder";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { cohortLabel, fmtDate, labelFor, todayISO, toneFor } from "@/lib/counsellor";
+import { appendCounsellorAudit } from "@/lib/demoStoreOps";
 import {
   resolveStudentCareerReport,
   topClusterPathwayPlans,
@@ -277,6 +278,13 @@ function PathwayPlanBuilder({ student, record, user, onSaved }) {
             ? "Student acknowledgement recorded"
             : "Guidance record saved",
       );
+      appendCounsellorAudit(
+        payload.counsellor_name,
+        "Saved guidance & action plan",
+        `${student.student_ref} (${student.full_name})`,
+        `${labelFor(kind)} · Status: ${body.status}`,
+        { district: student.district, institution: student.school, status: body.status },
+      );
       onSaved?.();
     } catch (error) {
       saveDraft(`guidance-${student.student_ref}`, `${labelFor(kind)} · ${student.full_name}`, body);
@@ -339,6 +347,13 @@ function PathwayPlanBuilder({ student, record, user, onSaved }) {
         // Profile save already succeeded; draft sync can retry via Save draft.
       }
       toast.success(`Downloaded ${filename} · saved on student profile`);
+      appendCounsellorAudit(
+        payload.counsellor_name,
+        "Saved guidance & action plan",
+        `${student.student_ref} (${student.full_name})`,
+        `${labelFor(kind)} · Status: ${body.status}`,
+        { district: student.district, institution: student.school, status: body.status },
+      );
       onSaved?.();
     } catch (error) {
       console.error(error);

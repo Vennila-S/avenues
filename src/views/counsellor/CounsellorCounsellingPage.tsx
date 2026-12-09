@@ -33,8 +33,10 @@ function CounsellorCounsellingPage() {
 
   const requests = useMemo(() => {
     const isAdmin = user?.role === "admin";
-    return requestsQ.items.filter((row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email);
-  }, [requestsQ.items, user]);
+    return requestsQ.items.filter(
+      (row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email || caseloadRefs.has(row.student_ref),
+    );
+  }, [requestsQ.items, user, caseloadRefs]);
 
   const counts = useMemo(
     () => ({

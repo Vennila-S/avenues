@@ -61,10 +61,11 @@ type BuildDemoUserInput = {
   email?: string;
   fullName?: string;
   password?: string;
+  extraData?: Record<string, any>;
 };
 
 /** Build a local demo user for role-based workspace access (no Base44 token required). */
-export function buildDemoUser({ role, email, fullName, password }: BuildDemoUserInput): DemoUser {
+export function buildDemoUser({ role, email, fullName, password, extraData }: BuildDemoUserInput): DemoUser {
   const workspace = (WORKSPACE_BY_KEY[role] ? role : "student") as WorkspaceKey;
   const label = WORKSPACE_BY_KEY[workspace]?.label || "Student";
   const defaultEmail =
@@ -93,6 +94,7 @@ export function buildDemoUser({ role, email, fullName, password }: BuildDemoUser
     role: workspace === "admin" || workspace === "super_admin" ? "admin" : workspace,
     workspace,
     data: {
+      ...(extraData || {}),
       workspace,
       demo: true,
       password_hint: password ? "provided" : "empty",
@@ -106,49 +108,7 @@ export function buildDemoUser({ role, email, fullName, password }: BuildDemoUser
  * that does not already exist in the store.
  */
 export function prepareDemoDataForUser(user: DemoUser | null | undefined) {
-  const store = getMockStore();
-  if (!user?.workspace) return user;
-
-  if (user.workspace === "student" && user.email) {
-    const emailLower = user.email.toLowerCase();
-    const match = (store.Student || []).find(
-      (row: { email?: string }) => String(row.email || "").toLowerCase() === emailLower,
-    );
-    if (!match && store.Student?.[0]) {
-      const prevEmail = store.Student[0].email;
-      store.Student[0].email = user.email;
-      if (user.full_name && user.full_name !== "Student user") {
-        store.Student[0].full_name = user.full_name;
-      }
-      (store.Assessment || []).forEach((item: { student_email?: string; student_id?: string }) => {
-        if (item.student_id === store.Student[0].id || item.student_email === prevEmail) {
-          item.student_email = user.email;
-        }
-      });
-      (store.Session || []).forEach((item: { student_email?: string; student_id?: string }) => {
-        if (item.student_id === store.Student[0].id || item.student_email === prevEmail) {
-          item.student_email = user.email;
-        }
-      });
-      (store.CounsellingRequest || []).forEach((item: { student_email?: string; student_id?: string }) => {
-        if (item.student_id === store.Student[0].id || item.student_email === prevEmail) {
-          item.student_email = user.email;
-        }
-      });
-      (store.GuidanceRecord || []).forEach((item: { student_email?: string; student_ref?: string }) => {
-        if (item.student_ref === store.Student[0].student_ref || item.student_email === prevEmail) {
-          item.student_email = user.email;
-        }
-      });
-      (store.FollowUp || []).forEach((item: { student_email?: string; student_ref?: string }) => {
-        if (item.student_ref === store.Student[0].student_ref || item.student_email === prevEmail) {
-          item.student_email = user.email;
-        }
-      });
-      persistMockStore(store);
-    }
-  }
-
+  getMockStore();
   return user;
 }
 

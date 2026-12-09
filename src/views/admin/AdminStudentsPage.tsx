@@ -29,7 +29,7 @@ function AdminStudentsPage() {
     setDrawerTab(search.tab || null);
   }, [search.student, search.tab]);
 
-  const selected = openId ? dataset.students.find((student) => student.id === openId) : null;
+  const selected = openId && dataset ? dataset.students.find((student) => student.id === openId) : null;
   const chips = activeFilterChips(filters);
 
   return (
@@ -49,7 +49,7 @@ function AdminStudentsPage() {
           {students.length === 1 ? "" : "s"} match your filters
           {chips.length > 0 && <span className="ml-1.5 text-[10.5px]">· {chips.map((chip) => chip.label).join(" · ")}</span>}
         </p>
-        <p className="text-[10.5px] text-muted-foreground">Scope: {dataset.scope.label}</p>
+        <p className="text-[10.5px] text-muted-foreground">Scope: {dataset?.scope?.label || "East Khasi Hills District"}</p>
       </div>
 
       <StudentTable

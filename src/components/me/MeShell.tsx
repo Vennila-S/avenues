@@ -16,8 +16,9 @@ import {
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/Logo";
 import { MeProvider, useMe } from "@/components/me/MeProvider";
+import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
-import { WORKSPACE_NAV } from "@/lib/workspaces";
+import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
 import { resetAllDemoData } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
@@ -113,11 +114,29 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { counts, search, setSearch } = useMe();
+  const { allowed, counts, search, setSearch } = useMe();
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
   const [panel, setPanel] = useState<"alerts" | "profile" | null>(null);
+
+  if (!allowed) {
+    return (
+      <div className={cn(shellMain, "flex items-center justify-center px-4 py-12")}>
+        <div className="w-full max-w-lg space-y-4">
+          <RestrictedBlock
+            title="This workspace is restricted to M&E officers."
+            message="Student document verification, retake approvals, and Programme Base clearance are exclusively available to M&E accounts."
+          />
+          <div className="flex justify-center">
+            <Link to={homePathFor(user)} className={btn.outline}>
+              Return to your workspace
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={shellMain}>

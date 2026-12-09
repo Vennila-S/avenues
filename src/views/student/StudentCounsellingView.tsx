@@ -30,7 +30,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { requestOneOnOneSession } from "@/lib/demoStoreOps";
+import { requestOneOnOneSession, updateStudentAppointment } from "@/lib/demoStoreOps";
 import { downloadSessionReportPdf } from "@/lib/studentAssessmentEngine";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { formatDate } from "@/lib/format";
@@ -46,6 +46,9 @@ export default function StudentCounsellingView() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [followUpMode, setFollowUpMode] = useState(false);
   const [roomSession, setRoomSession] = useState<any | null>(null);
+  const [reschedSession, setReschedSession] = useState<any | null>(null);
+  const [reschedDate, setReschedDate] = useState(new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10));
+  const [reschedTime, setReschedTime] = useState("11:00");
   const [reviewModal, setReviewModal] = useState<{ kind: "individual" | "group"; item: any } | null>(null);
   const [sesQuery, setSesQuery] = useState("");
   const [sesStatus, setSesStatus] = useState("all");
@@ -86,7 +89,8 @@ export default function StudentCounsellingView() {
 
   const isVerified = student.registration_status === "verified";
   const hasCompletedAssessment = isVerified && assessments.length > 0;
-  const canBookCounselling = isVerified && hasCompletedAssessment;
+  const hasAssignedCoach = Boolean(assignedCounsellor);
+  const canBookCounselling = isVerified && hasCompletedAssessment && hasAssignedCoach;
   const pastSessions = sessions.filter((s) => s.status === "completed");
   const activeGuidance = guidance[0];
 
@@ -143,19 +147,23 @@ export default function StudentCounsellingView() {
               <p className="font-semibold">
                 {!isVerified
                   ? "M&E verification and psychometric assessment required"
-                  : "Complete your 106-question assessment to unlock counselling"}
+                  : !hasCompletedAssessment
+                    ? "Complete your 106-question assessment first"
+                    : "Awaiting counsellor assignment after profiling & grouping"}
               </p>
               <p className="mt-0.5 text-amber-900">
                 {!isVerified
-                  ? "Your registration is still in the Registration Base pending M&E verification. Once verified into the Programme Base, you must complete the 106-question assessment before booking 1-on-1 or joining group counselling."
-                  : "Counsellors use your psychometric profile for both 1-on-1 sessions and profile-based group counselling. Complete your assigned assessment first to unlock session booking."}
+                  ? "Your registration is still in the Registration Base pending M&E verification. Once verified into the Programme Base, you must complete the 106-question assessment."
+                  : !hasCompletedAssessment
+                    ? "Complete your 106-question assessment first so your psychometric profile can be generated for group and coach assignment."
+                    : "Your assessment is complete! A counsellor is assigned only after psychometric profiling and cohort grouping."}
               </p>
             </div>
           </div>
           <Button asChild size="sm" variant="outline">
-            <Link to={!isVerified ? "/student/profile" : "/student/assessments"}>
+            <Link to={!isVerified ? "/student/profile" : !hasCompletedAssessment ? "/student/assessments" : "/student/reports"}>
               <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              {!isVerified ? "Check verification status" : "Take assessment now"}
+              {!isVerified ? "Check verification status" : !hasCompletedAssessment ? "Take assessment now" : "View assessment report"}
             </Link>
           </Button>
         </div>
@@ -163,21 +171,27 @@ export default function StudentCounsellingView() {
 
       {/* Assigned Counsellor + 1-on-1 Session History & Reviews */}
       <div className="grid gap-4 lg:grid-cols-[0.85fr_1.45fr]">
-        <SectionCard title="Assigned career coach" description="Your dedicated point of contact for career guidance">
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <UserRound className="h-6 w-6" />
-            </span>
-            <div className="space-y-1 text-xs">
-              <p className="text-base font-semibold">{assignedCounsellor.name}</p>
-              <p className="text-muted-foreground">{assignedCounsellor.email}</p>
-              <p className="text-muted-foreground">{assignedCounsellor.cell}</p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <Badge variant="outline">Online video</Badge>
-                <Badge variant="outline">In-person (School / Cell)</Badge>
+        <SectionCard title="Assigned career coach" description="Revealed once assigned after assessment profiling">
+          {assignedCounsellor ? (
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <UserRound className="h-6 w-6" />
+              </span>
+              <div className="space-y-1 text-xs">
+                <p className="text-base font-semibold">{assignedCounsellor.name}</p>
+                <p className="text-muted-foreground">{assignedCounsellor.email}</p>
+                <p className="text-muted-foreground">{assignedCounsellor.cell}</p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <Badge variant="outline">Online video</Badge>
+                  <Badge variant="outline">In-person (School / Cell)</Badge>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <p className="py-2 text-xs leading-relaxed text-muted-foreground">
+              No career coach assigned yet. Counsellor details appear here once you complete your psychometric assessment and profiling assignment.
+            </p>
+          )}
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-[11px] text-muted-foreground">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             <span>
@@ -212,7 +226,7 @@ export default function StudentCounsellingView() {
                         focus: s.focus,
                         mode: s.mode,
                         status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor.name,
+                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
                       })),
                     )
                   }
@@ -240,7 +254,7 @@ export default function StudentCounsellingView() {
                         focus: s.focus,
                         mode: s.mode,
                         status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor.name,
+                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
                       })),
                     )
                   }
@@ -267,7 +281,7 @@ export default function StudentCounsellingView() {
                         date: String(s.scheduled_for || "").slice(0, 10),
                         focus: s.focus,
                         status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor.name,
+                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
                       })),
                     )
                   }
@@ -356,7 +370,7 @@ export default function StudentCounsellingView() {
 
                   <p className="mt-2 text-sm font-semibold">{session.focus}</p>
                   <p className="mt-0.5 text-muted-foreground">
-                    With {session.counsellor_name || assignedCounsellor.name} · {session.venue_or_link || "District Career Cell"}
+                    With {session.counsellor_name || assignedCounsellor?.name || "Assigned Coach"} · {session.venue_or_link || "District Career Cell"}
                   </p>
 
                   {/* Preview of what was discussed & next steps */}
@@ -386,6 +400,35 @@ export default function StudentCounsellingView() {
                       <Button size="sm" variant="outline" onClick={() => setRoomSession(session)}>
                         <Video className="mr-1.5 h-3.5 w-3.5" /> Join online room
                       </Button>
+                    )}
+                    {(session.status === "scheduled" || session.status === "requested") && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setReschedSession(session);
+                            setReschedDate(
+                              String(session.scheduled_for || "").slice(0, 10) ||
+                                new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10),
+                            );
+                            setReschedTime("11:00");
+                          }}
+                        >
+                          Reschedule
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            updateStudentAppointment(session.id, "cancel");
+                            refresh();
+                            toast.success("Appointment cancelled");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setReviewModal({ kind: "individual", item: session })}>
                       <Eye className="mr-1.5 h-3.5 w-3.5" /> Full session review &amp; roadmap
@@ -750,6 +793,44 @@ export default function StudentCounsellingView() {
             </div>
             <DialogFooter>
               <Button type="submit">Submit request</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reschedule Appointment Dialog */}
+      <Dialog open={!!reschedSession} onOpenChange={(open) => !open && setReschedSession(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reschedule 1-on-1 appointment</DialogTitle>
+            <DialogDescription>
+              Choose a new preferred date and time for {reschedSession?.focus}. Sent to {assignedCounsellor?.name || "your counsellor"} for confirmation.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!reschedSession || !reschedDate) return;
+              updateStudentAppointment(reschedSession.id, "reschedule", reschedDate, reschedTime);
+              refresh();
+              setReschedSession(null);
+              toast.success(`Requested reschedule to ${reschedDate} at ${reschedTime}`);
+            }}
+            className="space-y-4"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="rs-date">New date</Label>
+                <Input id="rs-date" type="date" required value={reschedDate} onChange={(e) => setReschedDate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rs-time">Preferred time</Label>
+                <Input id="rs-time" type="time" required value={reschedTime} onChange={(e) => setReschedTime(e.target.value)} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setReschedSession(null)}>Cancel</Button>
+              <Button type="submit">Confirm reschedule</Button>
             </DialogFooter>
           </form>
         </DialogContent>

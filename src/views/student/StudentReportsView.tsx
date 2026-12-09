@@ -34,6 +34,7 @@ import {
   downloadStudentAssessmentPdf,
 } from "@/lib/studentAssessmentEngine";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
+import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 import { macroOutcomesOf } from "@/lib/macroProfiling";
 
@@ -56,6 +57,7 @@ export default function StudentReportsView() {
   const isVerified = student.registration_status === "verified";
   const assessment = isVerified ? (assessments[selectedIdx] || assessments[0]) : null;
   const latestGuidance = guidance[0];
+  const canExport = hasRbacPermission("student", "programme_settings", "export");
 
   if (!assessment) {
     return (
@@ -107,17 +109,27 @@ export default function StudentReportsView() {
 
   const clusters = assessment.cluster_rankings?.length
     ? assessment.cluster_rankings
-    : [
-        { name: "Healthcare & Life Sciences", score: 85 },
-        { name: "Education & Social Care", score: 81 },
-        { name: "Engineering & Renewable Systems", score: 72 },
-        { name: "Creative Media & Design", score: 68 },
-        { name: "Business & Eco-Enterprise", score: 63 },
-      ];
+    : student.career_report?.clusterScores?.length
+      ? student.career_report.clusterScores.slice(0, 5).map((c: any) => ({ name: c.label, score: c.score }))
+      : [
+          { name: "Healthcare & Life Sciences", score: 85 },
+          { name: "Education & Social Care", score: 81 },
+          { name: "Engineering & Renewable Systems", score: 72 },
+          { name: "Creative Media & Design", score: 68 },
+          { name: "Business & Eco-Enterprise", score: 63 },
+        ];
 
-  const matchedCareers = CAREER_LIBRARY.filter(
-    (c) => c.riasec === assessment.interest_primary || c.riasec === assessment.interest_secondary,
-  ).slice(0, 4);
+  const topRiasec = riasecChartData[0]?.name || "Investigative";
+  const secondRiasec = riasecChartData[1]?.name || "Social";
+  const matchedByCluster = CAREER_LIBRARY.filter(
+    (c) =>
+      c.cluster.toLowerCase().includes(String(assessment.interest_primary || "").toLowerCase()) ||
+      c.riasec === assessment.interest_primary ||
+      c.riasec === assessment.interest_secondary ||
+      c.riasec === topRiasec ||
+      c.riasec === secondRiasec,
+  );
+  const matchedCareers = (matchedByCluster.length ? matchedByCluster : CAREER_LIBRARY).slice(0, 4);
   const suggestedColleges = COLLEGE_LIBRARY.slice(0, 3);
   const suggestedSkills = SKILL_RESOURCES.slice(0, 3);
 
@@ -160,9 +172,9 @@ export default function StudentReportsView() {
         uid: `asm-${asm.id}`,
         kind: "assessment" as const,
         typeLabel: "Psychometric Assessment",
-        refTitle: `106-Question Assessment #${assessments.length - idx}`,
-        date: String(asm.completed_on || asm.taken_date || "").slice(0, 10),
-        summary: `Readiness ${asm.score}/100 · ${asm.mbti_type} · ${asm.interest_primary} & ${asm.interest_secondary}`,
+        refTitle: `Attempt #${asm.attempt_number || assessments.length - idx} (${asm.test_code || "AVN-CORE"})`,
+        date: String(asm.report_generated_at || asm.completed_on || asm.taken_date || "").slice(0, 10),
+        summary: `${asm.mbti_type || "INFJ"} · ${asm.interest_primary} & ${asm.interest_secondary} · Top: ${asm.aptitude_top || "reasoning"}`,
         status: asm.status || "completed",
         raw: asm,
         asmIndex: idx,
@@ -236,7 +248,7 @@ export default function StudentReportsView() {
               >
                 {assessments.map((item, idx) => (
                   <option key={item.id} value={idx}>
-                    {formatDate(item.completed_on || item.taken_date, "d MMM yyyy")} · Score {item.score}
+                    Attempt #{item.attempt_number || assessments.length - idx} · {formatDate(item.completed_on || item.taken_date, "d MMM yyyy")} · {item.mbti_type}
                   </option>
                 ))}
               </select>
@@ -244,12 +256,16 @@ export default function StudentReportsView() {
             <Button variant="outline" size="sm" onClick={() => window.print()}>
               <Printer className="mr-1.5 h-3.5 w-3.5" /> Print
             </Button>
-            <Button variant="outline" size="sm" disabled={downloading} onClick={handlePortfolioPdf}>
-              <FolderDown className="mr-1.5 h-3.5 w-3.5" /> Download full portfolio PDF
-            </Button>
-            <Button size="sm" disabled={downloading} onClick={handlePdf}>
-              <Download className="mr-1.5 h-3.5 w-3.5" /> {downloading ? "Preparing…" : "Download assessment PDF"}
-            </Button>
+            {canExport && (
+              <>
+                <Button variant="outline" size="sm" disabled={downloading} onClick={handlePortfolioPdf}>
+                  <FolderDown className="mr-1.5 h-3.5 w-3.5" /> Download full portfolio PDF
+                </Button>
+                <Button size="sm" disabled={downloading} onClick={handlePdf}>
+                  <Download className="mr-1.5 h-3.5 w-3.5" /> {downloading ? "Preparing…" : "Download assessment PDF"}
+                </Button>
+              </>
+            )}
           </div>
         }
       />
@@ -259,37 +275,41 @@ export default function StudentReportsView() {
         title={`Report history & session downloads (${unifiedHistory.length} / ${totalReportCount})`}
         description="Filter, inspect and export any Assessment, 1-on-1 Session, Group Session or Progress Report in PDF, Excel or CSV"
         action={
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadTableCsv(`student-report-history-${student.student_ref}`, exportHistoryColumns, unifiedHistory)}
-            >
-              CSV
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadTableExcel(`student-report-history-${student.student_ref}`, "Report History", exportHistoryColumns, unifiedHistory)}
-            >
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                downloadTablePdf(
-                  `student-progress-report-${student.student_ref}`,
-                  `Student Progress & Session History — ${student.full_name}`,
-                  `${student.student_ref} · ${student.grade} · ${student.school}`,
-                  exportHistoryColumns,
-                  unifiedHistory,
-                )
-              }
-            >
-              Filtered PDF
-            </Button>
-          </div>
+          canExport ? (
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => downloadTableCsv(`student-report-history-${student.student_ref}`, exportHistoryColumns, unifiedHistory)}
+              >
+                CSV
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => downloadTableExcel(`student-report-history-${student.student_ref}`, "Report History", exportHistoryColumns, unifiedHistory)}
+              >
+                Excel
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadTablePdf(
+                    `student-progress-report-${student.student_ref}`,
+                    `Student Progress & Session History — ${student.full_name}`,
+                    `${student.student_ref} · ${student.grade} · ${student.school}`,
+                    exportHistoryColumns,
+                    unifiedHistory,
+                  )
+                }
+              >
+                Filtered PDF
+              </Button>
+            </div>
+          ) : (
+            <Badge variant="secondary">Exports restricted by Super Admin</Badge>
+          )
         }
       >
         <div className="space-y-4">
@@ -374,18 +394,22 @@ export default function StudentReportsView() {
                             <Button size="sm" variant="ghost" onClick={() => setSelectedIdx(item.asmIndex)}>
                               <Eye className="mr-1 h-3.5 w-3.5" /> View
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => downloadStudentAssessmentPdf(student, item.raw, latestGuidance)}>
-                              <Download className="mr-1 h-3.5 w-3.5" /> PDF
-                            </Button>
+                            {canExport && (
+                              <Button size="sm" variant="outline" onClick={() => downloadStudentAssessmentPdf(student, item.raw, latestGuidance)}>
+                                <Download className="mr-1 h-3.5 w-3.5" /> PDF
+                              </Button>
+                            )}
                           </>
                         ) : (
                           <>
                             <Button size="sm" variant="ghost" onClick={() => setPreviewSession({ kind: item.kind, item: item.raw })}>
                               <Eye className="mr-1 h-3.5 w-3.5" /> Review
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => handleSessionPdf(item.raw, item.kind)}>
-                              <Download className="mr-1 h-3.5 w-3.5" /> PDF
-                            </Button>
+                            {canExport && (
+                              <Button size="sm" variant="outline" onClick={() => handleSessionPdf(item.raw, item.kind)}>
+                                <Download className="mr-1 h-3.5 w-3.5" /> PDF
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>
@@ -433,9 +457,9 @@ export default function StudentReportsView() {
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-xl bg-primary/10 p-3.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Readiness Score</p>
-            <p className="mt-1 font-heading text-2xl font-bold">{assessment.score ?? 78}<span className="text-xs font-normal text-muted-foreground">/100</span></p>
-            <p className="mt-0.5 text-[11px] capitalize text-muted-foreground">{assessment.band || "proficient"} band</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Attempt &amp; Test Code</p>
+            <p className="mt-1 font-heading text-xl font-bold">Attempt #{assessment.attempt_number || 1}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{assessment.test_code || "AVN-CORE-106"}</p>
           </div>
           <div className="rounded-xl border bg-background p-3.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Personality (MBTI)</p>

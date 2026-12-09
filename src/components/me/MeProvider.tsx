@@ -3,20 +3,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore } from "@/lib/mockData";
+import { workspaceOf } from "@/lib/workspaces";
 
 type MeCounts = {
   registrationBase: number;
   programmeBase: number;
+  verificationRate: number;
   pending: number;
   returned: number;
+  resubmitted: number;
+  rejected: number;
   exceptions: number;
   duplicates: number;
+  retakePending: number;
+  retakeApproved: number;
 };
 
 type MeContextValue = {
+  allowed: boolean;
   students: any[];
+  assessments: any[];
+  retakeRequests: any[];
   batches: any[];
   meAudit: any[];
+  masterData: any;
   counts: MeCounts;
   search: string;
   setSearch: (val: string) => void;
@@ -36,10 +46,13 @@ export function MeProvider({ children }: { children: ReactNode }) {
     setTick((n) => n + 1);
   }, [user?.email]);
 
+  const allowed = workspaceOf(user) === "me";
+
   const value = useMemo<MeContextValue>(() => {
     void tick;
     const store = getMockStore();
     const students = store.Student || [];
+    const retakeRequests = store.RetakeRequest || [];
 
     const emailCounts = students.reduce((acc: Record<string, number>, row: any) => {
       const em = String(row.email || "").toLowerCase();
@@ -47,27 +60,39 @@ export function MeProvider({ children }: { children: ReactNode }) {
       return acc;
     }, {});
 
+    const regBase = students.length;
+    const progBase = students.filter((s: any) => s.registration_status === "verified").length;
+
     const counts: MeCounts = {
-      registrationBase: students.length,
-      programmeBase: students.filter((s: any) => s.registration_status === "verified").length,
+      registrationBase: regBase,
+      programmeBase: progBase,
+      verificationRate: regBase ? Math.round((progBase / regBase) * 100) : 0,
       pending: students.filter((s: any) => ["submitted", "pending_verification"].includes(s.registration_status)).length,
       returned: students.filter((s: any) => s.registration_status === "returned").length,
+      resubmitted: students.filter((s: any) => s.registration_status === "resubmitted").length,
+      rejected: students.filter((s: any) => s.registration_status === "rejected").length,
       exceptions: students.filter((s: any) => s.registration_status === "exception").length,
       duplicates: students.filter(
         (s: any) => s.duplicate_of || (s.email && emailCounts[String(s.email).toLowerCase()] > 1) || s.registration_status === "exception",
       ).length,
+      retakePending: retakeRequests.filter((r: any) => r.status === "pending_approval").length,
+      retakeApproved: retakeRequests.filter((r: any) => r.status === "approved").length,
     };
 
     return {
+      allowed,
       students,
+      assessments: store.Assessment || [],
+      retakeRequests,
       batches: store._batches || [],
       meAudit: store._superAdmin?.meAudit || [],
+      masterData: store._superAdmin?.masterData || {},
       counts,
       search,
       setSearch,
       refresh,
     };
-  }, [tick, search, refresh]);
+  }, [allowed, tick, search, refresh]);
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
 }

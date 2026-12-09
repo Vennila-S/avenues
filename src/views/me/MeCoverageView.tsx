@@ -17,6 +17,7 @@ type ReportType =
   | "verification"
   | "programme_base"
   | "pending"
+  | "retakes"
   | "district"
   | "institution"
   | "class"
@@ -27,7 +28,8 @@ const REPORT_DEFS: Array<{ key: ReportType; label: string; desc: string }> = [
   { key: "registration", label: "Registration Base Report", desc: "All submitted registrations matching active filters" },
   { key: "verification", label: "Verification Status Report", desc: "Verification decisions, ID docs attached and reviewer notes" },
   { key: "programme_base", label: "Programme Base (Verified) Report", desc: "Only M&E-verified students cleared into Programme Base" },
-  { key: "pending", label: "Pending Verification Queue Report", desc: "Submitted, under-review & returned records awaiting clearance" },
+  { key: "pending", label: "Pending & Returned Report", desc: "Pending, resubmitted & returned records awaiting clearance" },
+  { key: "retakes", label: "Retake Requests Report", desc: "Student assessment retake requests, M&E remarks & issued codes" },
   { key: "district", label: "District-wise Summary Report", desc: "Aggregated Registration Base vs Programme Base per district" },
   { key: "institution", label: "Institution-wise Summary Report", desc: "Aggregated verification coverage per school/college" },
   { key: "class", label: "Class-wise Coverage Report", desc: "Coverage breakdown across Classes IX–XII and College" },
@@ -36,11 +38,12 @@ const REPORT_DEFS: Array<{ key: ReportType; label: string; desc: string }> = [
 ];
 
 export default function MeCoverageView() {
-  const { students, batches, counts } = useMe();
+  const { students, retakeRequests, batches, counts } = useMe();
   const [reportType, setReportType] = useState<ReportType>("registration");
   const [query, setQuery] = useState("");
   const [districtFilter, setDistrictFilter] = useState("all");
   const [schoolFilter, setSchoolFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [gradeFilter, setGradeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -50,22 +53,24 @@ export default function MeCoverageView() {
 
   const districts = [...new Set(students.map((s) => s.district).filter(Boolean))].sort();
   const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
+  const categories = [...new Set(students.map((s) => s.institution_category).filter(Boolean))].sort();
   const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
 
   const filteredStudents = useMemo(() => {
     const q = query.trim().toLowerCase();
     return students.filter((s) => {
-      const regDate = String(s.registered_on || "").slice(0, 10);
+      const targetDate = String(statusFilter === "verified" ? s.verified_on || s.registered_on : s.registered_on || "").slice(0, 10);
       const qOk = !q || `${s.full_name} ${s.student_ref} ${s.email} ${s.school} ${s.district}`.toLowerCase().includes(q);
       const dOk = districtFilter === "all" || s.district === districtFilter;
       const scOk = schoolFilter === "all" || s.school === schoolFilter;
+      const catOk = categoryFilter === "all" || s.institution_category === categoryFilter;
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
       const stOk = statusFilter === "all" || s.registration_status === statusFilter;
-      const fOk = !dateFrom || regDate >= dateFrom;
-      const tOk = !dateTo || regDate <= dateTo;
-      return qOk && dOk && scOk && gOk && stOk && fOk && tOk;
+      const fOk = !dateFrom || targetDate >= dateFrom;
+      const tOk = !dateTo || targetDate <= dateTo;
+      return qOk && dOk && scOk && catOk && gOk && stOk && fOk && tOk;
     });
-  }, [students, query, districtFilter, schoolFilter, gradeFilter, statusFilter, dateFrom, dateTo]);
+  }, [students, query, districtFilter, schoolFilter, categoryFilter, gradeFilter, statusFilter, dateFrom, dateTo]);
 
   const reportDataset = useMemo<{ columns: ExportColumn[]; rows: Record<string, any>[] }>(() => {
     const buildGrouped = (key: "district" | "school" | "grade", label: string) => {
@@ -104,7 +109,32 @@ export default function MeCoverageView() {
     if (reportType === "institution") return buildGrouped("school", "Institution");
     if (reportType === "class") return buildGrouped("grade", "Class / Grade");
 
+    if (reportType === "retakes") {
+      const matchedRefs = new Set(filteredStudents.map((s) => s.student_ref));
+      const q = query.trim().toLowerCase();
+      return {
+        columns: [
+          { key: "request_ref", label: "Request Ref" },
+          { key: "student_ref", label: "Student Ref" },
+          { key: "student_name", label: "Student Name" },
+          { key: "institution", label: "Institution" },
+          { key: "previous_attempt", label: "Prior Attempt" },
+          { key: "status", label: "Approval Status" },
+          { key: "issued_code", label: "Issued Code" },
+          { key: "remarks", label: "M&E Remarks" },
+        ],
+        rows: retakeRequests.filter((r) => {
+          const dt = String(r.requested_at || r.reviewed_at || "").slice(0, 10);
+          const refOk = matchedRefs.has(r.student_ref) || !q || `${r.student_name} ${r.student_ref} ${r.request_ref} ${r.remarks || ""}`.toLowerCase().includes(q);
+          const fOk = !dateFrom || !dt || dt >= dateFrom;
+          const tOk = !dateTo || !dt || dt <= dateTo;
+          return matchedRefs.has(r.student_ref) && refOk && fOk && tOk;
+        }),
+      };
+    }
+
     if (reportType === "bulk_history") {
+      const q = query.trim().toLowerCase();
       return {
         columns: [
           { key: "batch_id", label: "Batch ID" },
@@ -116,7 +146,15 @@ export default function MeCoverageView() {
           { key: "uploaded_by", label: "Uploaded By" },
           { key: "uploaded_at", label: "Uploaded At" },
         ],
-        rows: batches.map((b) => ({ ...b, uploaded_at: String(b.uploaded_at || "").slice(0, 10) })),
+        rows: batches
+          .filter((b) => {
+            const dt = String(b.uploaded_at || "").slice(0, 10);
+            const qOk = !q || `${b.batch_id} ${b.file_name} ${b.uploaded_by}`.toLowerCase().includes(q);
+            const fOk = !dateFrom || !dt || dt >= dateFrom;
+            const tOk = !dateTo || !dt || dt <= dateTo;
+            return qOk && fOk && tOk;
+          })
+          .map((b) => ({ ...b, uploaded_at: String(b.uploaded_at || "").slice(0, 10) })),
       };
     }
 
@@ -149,7 +187,7 @@ export default function MeCoverageView() {
         registered_on: s.registered_on,
       })),
     };
-  }, [reportType, filteredStudents, batches]);
+  }, [reportType, filteredStudents, batches, retakeRequests, query, dateFrom, dateTo]);
 
   const currentDef = REPORT_DEFS.find((r) => r.key === reportType)!;
   const pagedRows = reportDataset.rows.slice((page - 1) * pageSize, page * pageSize);
@@ -252,6 +290,13 @@ export default function MeCoverageView() {
                 options: schools.map((s) => ({ value: s, label: s })),
               },
               {
+                key: "category",
+                label: "Inst. Category",
+                value: categoryFilter,
+                onChange: (v) => { setCategoryFilter(v); setPage(1); },
+                options: categories.map((c) => ({ value: c, label: c.replaceAll("_", " ") })),
+              },
+              {
                 key: "grade",
                 label: "Class",
                 value: gradeFilter,
@@ -266,8 +311,10 @@ export default function MeCoverageView() {
                 options: [
                   { value: "submitted", label: "Submitted" },
                   { value: "pending_verification", label: "Under Review" },
+                  { value: "resubmitted", label: "Resubmitted" },
                   { value: "verified", label: "Verified" },
                   { value: "returned", label: "Returned" },
+                  { value: "rejected", label: "Rejected" },
                   { value: "exception", label: "Exception" },
                 ],
               },
@@ -277,11 +324,13 @@ export default function MeCoverageView() {
               to: dateTo,
               onFromChange: (v) => { setDateFrom(v); setPage(1); },
               onToChange: (v) => { setDateTo(v); setPage(1); },
+              label: statusFilter === "verified" ? "Verified:" : "Registered:",
             }}
             onClearAll={() => {
               setQuery("");
               setDistrictFilter("all");
               setSchoolFilter("all");
+              setCategoryFilter("all");
               setGradeFilter("all");
               setStatusFilter("all");
               setDateFrom("");

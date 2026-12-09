@@ -10,11 +10,11 @@ import {
   ClipboardCheck,
   Compass,
   FileText,
+  KeyRound,
   Landmark,
   ListChecks,
   ShieldCheck,
   Sparkles,
-  Target,
   UserRound,
 } from "lucide-react";
 import { useStudent } from "@/components/student/StudentProvider";
@@ -30,10 +30,11 @@ import { CAREER_LIBRARY } from "@/lib/studentCatalog";
 
 const QUICK_LINKS = [
   { to: "/student/profile", title: "My profile & verification", desc: "Personal details & Registration Base status", icon: UserRound },
-  { to: "/student/assessments", title: "Take assessments", desc: "Psychometric & career interest modules", icon: Sparkles },
-  { to: "/student/reports", title: "Assessment reports", desc: "Career DNA, clusters & downloadable PDF", icon: FileText },
-  { to: "/student/counselling", title: "1-on-1 counselling", desc: "Book sessions, action plan & follow-ups", icon: CalendarClock },
-  { to: "/student/careers", title: "Career library", desc: "Explore career clusters & future roles", icon: Compass },
+  { to: "/student/assessments", title: "Take assessment & code", desc: "Enter assigned code for 106-question test", icon: Sparkles },
+  { to: "/student/reports", title: "Assessment & session reports", desc: "Psychometric profile, history & PDFs", icon: FileText },
+  { to: "/student/counselling", title: "Counselling & action plans", desc: "Sessions, recommendations & follow-ups", icon: CalendarClock },
+  { to: "/student/careers", title: "Virtual career library", desc: "Careers, courses & career history", icon: Compass },
+  { to: "/student/simulation", title: "Career simulation", desc: "Scenario-based 'what-if' pathway explorer", icon: Sparkles },
   { to: "/student/colleges", title: "College library", desc: "Meghalaya & national institutions", icon: Landmark },
   { to: "/student/exams", title: "Entrance exams", desc: "CUET, NEET, JEE, NERIST & timelines", icon: ListChecks },
   { to: "/student/scholarships", title: "Scholarships", desc: "ST Post-Matric, Ishan Uday & merit aid", icon: Banknote },
@@ -41,7 +42,7 @@ const QUICK_LINKS = [
 ];
 
 export default function StudentDashboardView() {
-  const { student, assessments, sessions, guidance, followUps, assignedCounsellor } = useStudent();
+  const { student, assessments, retakeRequests, sessions, groups, guidance, followUps, assignedCounsellor } = useStudent();
 
   if (!student) {
     return (
@@ -56,9 +57,18 @@ export default function StudentDashboardView() {
   }
 
   const latest = assessments[0];
-  const upcoming = sessions.filter((s) => s.status === "scheduled" || s.status === "requested");
+  const upcomingSessions = sessions.filter((s) => s.status === "scheduled" || s.status === "requested");
+  const upcomingGroups = groups.filter((g) => g.status === "scheduled" || g.status === "planned");
+  const pendingRetake = retakeRequests.find((r) => r.status === "pending_approval");
+  const activeGuidance = guidance[0];
+  const pendingMilestones = (activeGuidance?.action_steps || []).filter((s: any) => !s.done).length;
+  const openFollowUps = followUps.filter((f) => f.status !== "closed");
+
   const verified = student.registration_status === "verified";
   const hasAssessment = verified && Boolean(latest);
+  const codeStatus = student.code_status || (hasAssessment ? "expired" : verified ? "available" : "not_issued");
+  const canStartWithCode = verified && (codeStatus === "available" || codeStatus === "in_use");
+
   const matchedCareers = hasAssessment
     ? CAREER_LIBRARY.filter(
         (c) => c.riasec === latest.interest_primary || c.riasec === latest.interest_secondary,
@@ -67,10 +77,26 @@ export default function StudentDashboardView() {
 
   const journeySteps = [
     { label: "Self-registration submitted", done: true, detail: "In Registration Base" },
-    { label: "M&E ID verification", done: verified, detail: verified ? "Added to Programme Base" : "Awaiting M&E review" },
-    { label: "Psychometric assessment", done: hasAssessment, detail: hasAssessment ? `Score ${latest.score}/100` : verified ? "Ready to start" : "Unlocks after M&E" },
-    { label: "Career report & exploration", done: hasAssessment, detail: hasAssessment ? `${latest.interest_primary} profile` : "Unlocks after assessment" },
-    { label: "1-on-1 counselling & plan", done: hasAssessment && (guidance.length > 0 || sessions.some((s) => s.status === "completed")), detail: !hasAssessment ? "Unlocks after assessment" : guidance[0] ? "Action plan shared" : "Schedule with coach" },
+    {
+      label: "M&E ID verification",
+      done: verified,
+      detail: verified ? "In Programme Base" : student.registration_status === "returned" ? "Returned for fix" : "Awaiting M&E review",
+    },
+    {
+      label: "Assessment & test code",
+      done: hasAssessment,
+      detail: hasAssessment ? `${latest.mbti_type || "Completed"} · Attempt #${latest.attempt_number || 1}` : canStartWithCode ? `Code ${student.test_code}` : "Unlocks after M&E",
+    },
+    {
+      label: "Profiling & coach assignment",
+      done: Boolean(assignedCounsellor),
+      detail: assignedCounsellor ? assignedCounsellor.name : hasAssessment ? "Awaiting assignment" : "Unlocks after test",
+    },
+    {
+      label: "Counselling & action plan",
+      done: Boolean(activeGuidance) || sessions.some((s) => s.status === "completed") || groups.some((g) => g.status === "completed"),
+      detail: activeGuidance ? `${pendingMilestones} milestone(s) pending` : assignedCounsellor ? "Schedule with coach" : "Unlocks after assignment",
+    },
   ];
   const completedSteps = journeySteps.filter((s) => s.done).length;
   const progressPct = Math.round((completedSteps / journeySteps.length) * 100);
@@ -90,15 +116,22 @@ export default function StudentDashboardView() {
                   Awaiting M&amp;E verification
                 </Link>
               </Button>
+            ) : canStartWithCode ? (
+              <Button asChild className="rounded-xl">
+                <Link to="/student/assessments">
+                  <KeyRound className="mr-1.5 h-4 w-4" />
+                  {codeStatus === "in_use" ? "Resume test (In Use)" : "Enter code & start test"}
+                </Link>
+              </Button>
             ) : (
-              <Button asChild variant={hasAssessment ? "outline" : "default"} className="rounded-xl">
+              <Button asChild variant="outline" className="rounded-xl">
                 <Link to="/student/assessments">
                   <Sparkles className="mr-1.5 h-4 w-4" />
-                  {hasAssessment ? "Retake / New assessment" : "Start assessment"}
+                  {pendingRetake ? "Retake pending approval" : "Assessments & retake"}
                 </Link>
               </Button>
             )}
-            {hasAssessment ? (
+            {assignedCounsellor ? (
               <Button asChild className="rounded-xl">
                 <Link to="/student/counselling">
                   <CalendarClock className="mr-1.5 h-4 w-4" />
@@ -106,9 +139,11 @@ export default function StudentDashboardView() {
                 </Link>
               </Button>
             ) : (
-              <Button variant="outline" disabled className="rounded-xl">
-                <CalendarClock className="mr-1.5 h-4 w-4" />
-                Counselling locked
+              <Button asChild variant="outline" className="rounded-xl">
+                <Link to="/student/reports">
+                  <FileText className="mr-1.5 h-4 w-4" />
+                  View reports
+                </Link>
               </Button>
             )}
           </>
@@ -131,10 +166,12 @@ export default function StudentDashboardView() {
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {verified
-                  ? `Verified by M&E on ${student.verified_on || "record"}. Your record is active in the Programme Base.`
+                  ? `Verified by M&E on ${student.verified_on || "record"}. Active in Programme Base.`
                   : student.registration_status === "returned"
-                    ? `Returned by M&E for correction: ${student.verification_note || "Please review your profile details."}`
-                    : "Your record is in the Registration Base. An authorised M&E user uploads your ID proof and completes verification to add you to the Programme Base."}
+                    ? `Returned by M&E for correction: ${student.verification_note || "Update your profile and resubmit."}`
+                    : student.registration_status === "resubmitted"
+                      ? "Corrections resubmitted to M&E. Awaiting re-verification."
+                      : "Your record is in the Registration Base. An authorised M&E officer uploads your ID proof and completes verification."}
               </p>
             </div>
           </div>
@@ -168,38 +205,50 @@ export default function StudentDashboardView() {
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
+      {/* 4 KPI Cards (NO Readiness Score) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Readiness score"
-          value={hasAssessment && latest?.score ? `${latest.score}/100` : "—"}
-          hint={hasAssessment ? `${latest.mbti_type || "Profile"} · ${latest.interest_primary}` : verified ? "Complete an assessment" : "Unlocks after M&E verification"}
-          icon={Target}
+          label="Assessment code status"
+          value={
+            !verified
+              ? "Not issued"
+              : codeStatus === "available"
+                ? "Available"
+                : codeStatus === "in_use"
+                  ? "In Use"
+                  : "Expired"
+          }
+          hint={
+            !verified
+              ? "Issued on M&E verification"
+              : student.test_code
+                ? `Code: ${student.test_code}${pendingRetake ? " · Retake pending" : ""}`
+                : "Request code via retake"
+          }
+          icon={KeyRound}
         />
         <StatCard
-          label="Assessments completed"
-          value={hasAssessment ? assessments.length : 0}
-          hint={hasAssessment ? `Latest on ${formatDate(latest.taken_date, "d MMM yyyy")}` : verified ? "Ready to start" : "Awaiting M&E verification"}
+          label="Psychometric profile"
+          value={hasAssessment ? `${latest.mbti_type || "INFJ"} · ${latest.interest_primary}` : "Pending"}
+          hint={hasAssessment ? `${assessments.length} completed report(s)` : verified ? "Use test code to begin" : "Unlocks after M&E"}
           icon={ClipboardCheck}
         />
         <StatCard
-          label="Counselling sessions"
-          value={hasAssessment ? upcoming.length : 0}
+          label="Counselling & coach"
+          value={assignedCounsellor ? `${upcomingSessions.length + upcomingGroups.length} upcoming` : "Not assigned"}
           hint={
-            !verified
-              ? "Unlocks after M&E & test"
-              : !hasAssessment
-                ? "Complete assessment first"
-                : upcoming[0]
-                  ? `Next: ${formatDate(upcoming[0].scheduled_for, "d MMM, HH:mm")}`
-                  : "Request 1-on-1 anytime"
+            assignedCounsellor
+              ? `Coach: ${assignedCounsellor.name}`
+              : hasAssessment
+                ? "Assigned after group profiling"
+                : "Unlocks after assessment"
           }
           icon={CalendarClock}
         />
         <StatCard
-          label="Matched pathways"
-          value={matchedCareers.length}
-          hint={hasAssessment ? `Aligned to ${latest.interest_primary}` : "Complete assessment to match"}
+          label="Pending milestones"
+          value={pendingMilestones + openFollowUps.length}
+          hint={`${matchedCareers.length} matched pathways · ${openFollowUps.length} follow-up(s)`}
           icon={Compass}
         />
       </div>
@@ -207,11 +256,11 @@ export default function StudentDashboardView() {
       {/* Summary Snapshots */}
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard
-          title="Latest assessment snapshot"
-          description={latest ? "Summary from your psychometric profile" : "Take your assigned assessment to unlock insights"}
+          title="Latest assessment & psychometric profile"
+          description={latest ? `Attempt #${latest.attempt_number || 1} · Completed ${formatDate(latest.completed_on || latest.taken_date, "d MMM yyyy")}` : "Complete your assessment using your issued test code"}
           action={
             <Link to="/student/reports" className="text-xs font-medium text-primary hover:underline">
-              Open full report →
+              Reports &amp; history ({assessments.length}) →
             </Link>
           }
         >
@@ -241,59 +290,58 @@ export default function StudentDashboardView() {
             <div className="py-4 text-center">
               <p className="text-sm text-muted-foreground">
                 {verified
-                  ? "No assessment recorded yet."
-                  : "Assessments unlock once an M&E user uploads your ID proof and verifies you into the Programme Base."}
+                  ? `Your assessment test code (${student.test_code}) is ready. Enter it on the Assessments page to start.`
+                  : "Assessments unlock once M&E uploads your ID proof and verifies you into the Programme Base."}
               </p>
-              {verified ? (
-                <Button asChild size="sm" className="mt-3">
-                  <Link to="/student/assessments">Start psychometric assessment</Link>
-                </Button>
-              ) : (
-                <Button asChild size="sm" variant="outline" className="mt-3">
-                  <Link to="/student/profile">Check verification status</Link>
-                </Button>
-              )}
+              <Button asChild size="sm" variant={verified ? "default" : "outline"} className="mt-3">
+                <Link to={verified ? "/student/assessments" : "/student/profile"}>
+                  {verified ? "Enter test code & start" : "Check verification status"}
+                </Link>
+              </Button>
             </div>
           )}
         </SectionCard>
 
         <SectionCard
-          title="Counsellor & next actions"
-          description={`Assigned coach: ${assignedCounsellor.name}`}
+          title="Counsellor, sessions & follow-up reminders"
+          description={assignedCounsellor ? `Assigned coach: ${assignedCounsellor.name}` : "Counsellor assigned after assessment & psychometric profiling"}
           action={
             <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
-              Manage sessions →
+              Counselling hub →
             </Link>
           }
         >
           <div className="space-y-3">
-            {!hasAssessment ? (
+            {!assignedCounsellor ? (
               <p className="py-3 text-xs text-muted-foreground">
                 {!verified
-                  ? "1-on-1 and group counselling unlock after M&E verification and completing your psychometric assessment."
-                  : "Complete your psychometric assessment first so your counsellor can review your profile before scheduling 1-on-1 or group counselling."}
+                  ? "Complete M&E verification and your psychometric assessment first. Your coach is assigned after profiling."
+                  : !hasAssessment
+                    ? "Complete your psychometric assessment so Counsellors can profile and group you before coach assignment."
+                    : "Your psychometric profile is generated! Your career coach will appear here once assigned via profiling & cohort grouping."}
               </p>
-            ) : upcoming[0] ? (
+            ) : upcomingSessions[0] || upcomingGroups[0] ? (
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">Next appointment · {formatDate(upcoming[0].scheduled_for, "d MMM yyyy, HH:mm")}</span>
-                  <StatusPill value={upcoming[0].status} />
+                  <span className="font-semibold">
+                    {upcomingSessions[0]
+                      ? `1-on-1 · ${formatDate(upcomingSessions[0].scheduled_for, "d MMM yyyy, HH:mm")}`
+                      : `Group · ${upcomingGroups[0].scheduled_date} (${upcomingGroups[0].name})`}
+                  </span>
+                  <StatusPill value={upcomingSessions[0]?.status || upcomingGroups[0]?.status} />
                 </div>
-                <p className="mt-1 text-muted-foreground">{upcoming[0].focus}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Mode: {upcoming[0].mode === "video" ? "Online video" : "In person"} · {upcoming[0].venue_or_link}
-                </p>
+                <p className="mt-1 text-muted-foreground">{upcomingSessions[0]?.focus || upcomingGroups[0]?.objective}</p>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">No upcoming session scheduled right now.</p>
+              <p className="text-xs text-muted-foreground">No upcoming counselling session scheduled right now.</p>
             )}
 
-            {hasAssessment && (
+            {assignedCounsellor && openFollowUps.length > 0 && (
               <div className="space-y-1.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Follow-ups ({followUps.filter((f) => f.status !== "closed").length} open)
+                  Follow-up reminders ({openFollowUps.length})
                 </p>
-                {followUps.slice(0, 2).map((fu) => (
+                {openFollowUps.slice(0, 2).map((fu) => (
                   <div key={fu.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs">
                     <span className="truncate">{fu.objective}</span>
                     <StatusPill value={fu.status} />

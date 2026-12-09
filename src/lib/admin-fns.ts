@@ -1,5 +1,6 @@
 import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { readDemoSession } from "@/lib/demoAuth";
+import { workspaceOf } from "@/lib/workspaces";
 
 /** Accept flat args or the TanStack-style `{ data }` wrapper used by the UI. */
 function unwrapArgs(payload: any = {}) {
@@ -29,20 +30,42 @@ const ELIGIBILITY_STUDENT_KEYS = new Set(["institution", "block", "category", "g
 function adminWorkspaceFromMock() {
   const store = getMockStore();
   const demo = readDemoSession();
+  if (demo && !["admin", "super_admin"].includes(workspaceOf(demo))) {
+    throw Object.assign(
+      new Error("This workspace is restricted to Admin and Super Admin accounts."),
+      { status: 403 },
+    );
+  }
   const students = store._adminStudents || [];
-  const institutions = [
-    ...new Map(
-      students.map((student) => [
-        student.institution,
-        {
-          name: student.institution,
-          district: student.district,
-          block: student.block,
-          category: student.category,
-        },
-      ]),
-    ).values(),
-  ].sort((a: any, b: any) => String(a.name || "").localeCompare(String(b.name || "")));
+  const instMap = new Map<string, any>();
+  (store._superAdmin?.masterData?.institutions || []).forEach((inst: any) => {
+    if (inst?.active !== false && inst?.name) {
+      instMap.set(inst.name, {
+        name: inst.name,
+        district: inst.district,
+        block: inst.block,
+        category: inst.category,
+      });
+    }
+  });
+  students.forEach((student) => {
+    if (student.institution && !instMap.has(student.institution)) {
+      instMap.set(student.institution, {
+        name: student.institution,
+        district: student.district,
+        block: student.block,
+        category: student.category,
+      });
+    }
+  });
+  const institutions = [...instMap.values()].sort((a: any, b: any) =>
+    String(a.name || "").localeCompare(String(b.name || "")),
+  );
+  const masterDistricts = (store._superAdmin?.masterData?.districts || [])
+    .filter((d: any) => d?.active !== false)
+    .map((d: any) => d.name);
+  const masterBlocks = (store._superAdmin?.masterData?.blocks || []).map((b: any) => b.name);
+  const masterClasses = store._superAdmin?.masterData?.classes || [];
 
   return {
     generated_at: new Date().toISOString(),
@@ -69,9 +92,9 @@ function adminWorkspaceFromMock() {
     reports: store._adminReports || [],
     options: {
       institutions,
-      districts: [...new Set(institutions.map((item: any) => item.district).filter(Boolean))].sort(),
-      blocks: [...new Set(institutions.map((item: any) => item.block).filter(Boolean))].sort(),
-      classes: [...new Set(students.map((student) => student.grade).filter(Boolean))].sort(),
+      districts: [...new Set([...masterDistricts, ...institutions.map((item: any) => item.district).filter(Boolean)])].sort(),
+      blocks: [...new Set([...masterBlocks, ...institutions.map((item: any) => item.block).filter(Boolean)])].sort(),
+      classes: [...new Set([...masterClasses, ...students.map((student) => student.grade).filter(Boolean)])].sort(),
       cohorts: ["ix_x", "xi_xii", "college"],
       ageGroups: ["13-14", "15-16", "17-18", "19-21", "22+"],
     },
@@ -205,6 +228,17 @@ export async function saveStudentCorrection(payload = {}) {
   student.last_updated = at;
   if (needsReverification) student.verified_on = "";
 
+  if (raw) {
+    raw.registration_status = registrationStatus;
+    raw.updated_date = at;
+    if (needsReverification) {
+      raw.verified_on = "";
+      raw.verification_note = `Admin eligibility correction requires M&E re-verification: ${trimmedReason}`;
+    } else if (wasReturned) {
+      raw.verification_note = `Admin fixed returned registration: ${trimmedReason}`;
+    }
+  }
+
   const byName = demo?.full_name || "Admin Demo";
   for (let index = changed.length - 1; index >= 0; index -= 1) {
     const item = changed[index];
@@ -227,13 +261,31 @@ export async function saveStudentCorrection(payload = {}) {
     });
   }
 
+  if ((needsReverification || wasReturned) && store._superAdmin?.meAudit) {
+    store._superAdmin.meAudit.unshift({
+      id: `mea-${Date.now()}`,
+      student_ref: student.ref,
+      student_name: student.name,
+      action: needsReverification ? "Admin correction · M&E re-verification needed" : "Admin fixed returned record",
+      status: "pending_verification",
+      document: raw?.id_document?.name || "—",
+      detail: `${changed.map((c) => `${c.field}: ${c.previous} -> ${c.next}`).join(", ")}${trimmedReason ? ` · ${trimmedReason}` : ""}`,
+      by: byName,
+      at,
+    });
+  }
+
   if (store._superAdmin?.auditTrail) {
     store._superAdmin.auditTrail.unshift({
       id: `aud-${Date.now()}`,
       actor: byName,
       role: demo?.workspace === "super_admin" ? "Super Admin" : "Admin",
       action: "Corrected student record",
+      action_type: "student_update",
       target: `${student.ref} (${student.name})`,
+      district: student.district || "East Khasi Hills",
+      institution: student.institution || "Programme-wide",
+      status: registrationStatus,
       detail: `${changed.map((c) => `${c.field}: ${c.previous} → ${c.next}`).join(", ")}${trimmedReason ? ` · ${trimmedReason}` : ""}`,
       timestamp: at,
     });
@@ -315,6 +367,9 @@ function studentFromImportRow(row, index) {
     follow_up_status: "none",
     engagement_status: "active",
     counsellor_email: "",
+    test_code: "",
+    code_status: "not_issued",
+    documents: [],
     interest_cluster: "",
     career_cluster_key: "",
     career_report: null,

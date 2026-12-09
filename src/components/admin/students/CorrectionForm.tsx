@@ -5,6 +5,9 @@ import { saveStudentCorrection } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { btn } from "@/components/client/ui";
 import { CATEGORY_LABEL, COHORT_LABEL, GENDER_LABEL } from "@/lib/admin-model";
+import { useAuth } from "@/lib/AuthContext";
+import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 
 const inputCls =
@@ -60,6 +63,8 @@ function flaggedKeys(student) {
 
 export function CorrectionForm({ student, onSaved }) {
   const { dataset, refresh } = useAdmin();
+  const { user } = useAuth();
+  const canCorrect = hasRbacPermission(workspaceOf(user), "student_records_correct", "edit");
   const save = useServerFn(saveStudentCorrection);
   const [values, setValues] = useState(() => originalOf(student));
   const [reason, setReason] = useState("");
@@ -89,6 +94,10 @@ export function CorrectionForm({ student, onSaved }) {
   const submit = async (event) => {
     event.preventDefault();
     setError("");
+    if (!canCorrect) {
+      setError("Editing student records is restricted for Admin in Super Admin Role & Permissions.");
+      return;
+    }
     if (!changed.length) {
       setError("No changes have been made yet. Edit a field to continue.");
       return;

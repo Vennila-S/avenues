@@ -13,6 +13,7 @@ import { PageTitle } from "@/components/client/ui";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
 import { filtersSummary, num } from "@/lib/admin-model";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
+import { hasRbacPermission } from "@/lib/rbac";
 
 function AdminReportsPage() {
   const { students, filters, dataset, refresh } = useAdmin();
@@ -50,6 +51,10 @@ function AdminReportsPage() {
   };
 
   const download = async (kind) => {
+    if (!hasRbacPermission("admin", "programme_settings", "export")) {
+      setNotice("Report export is restricted for Admin in Super Admin Role & Permissions.");
+      return;
+    }
     setNotice("Your requested report is being prepared using the selected filters.");
     const annexure = { name: report.name, level: "Programme record", columns: report.columns, rows };
     if (kind === "csv") downloadCsv(report.name, annexure, meta);

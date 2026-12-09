@@ -374,12 +374,20 @@ export function GroupBuilder({
         selectedStudents.map((student) =>
           base44.entities.Student.update(student.id, {
             group_status: "assigned",
+            ...(student.counsellor_email ? {} : { counsellor_email: user?.email || "", counsellor_name: user?.full_name || "Career counsellor" }),
             journey_stage:
               journeyIndex(student.journey_stage) < journeyIndex("group_assigned")
                 ? "group_assigned"
                 : student.journey_stage,
           }),
         ),
+      );
+      appendCounsellorAudit(
+        user?.full_name || "Career Counsellor",
+        "Created counselling group",
+        `${groupRef} (${payload.name})`,
+        `${memberRefs.length} verified & assessed student(s) grouped · Status: ${status}`,
+        { district: payload.district, institution: payload.institution, status },
       );
       onDone(created);
     } catch (error) {

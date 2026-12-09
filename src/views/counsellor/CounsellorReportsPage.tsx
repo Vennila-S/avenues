@@ -10,6 +10,8 @@ import { Panel, Segmented } from "@/components/counsellor/ui";
 import { MonthlyReport, StudentHistoryReport, GroupReport } from "@/components/counsellor/reports/Reports";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { scopedStudents, todayISO } from "@/lib/counsellor";
+import { hasRbacPermission } from "@/lib/rbac";
+import { toast } from "sonner";
 
 const TABS = [
   { key: "monthly", label: "Monthly summary" },
@@ -47,7 +49,13 @@ function CounsellorReportsPage() {
         actions={
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+                toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+                return;
+              }
+              window.print();
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/50 hover:text-primary"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print / export

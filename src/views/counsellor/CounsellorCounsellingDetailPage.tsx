@@ -11,6 +11,7 @@ import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
 import { Btn, Chip, Detail, EmptyRow, Field, Panel, inputCls, selectCls } from "@/components/counsellor/ui";
 import { SessionRecord } from "@/components/counsellor/counselling/SessionRecord";
+import { syncRequestToStudentSession } from "@/lib/demoStoreOps";
 import {
   addDaysISO,
   cohortLabel,
@@ -39,6 +40,7 @@ function CounsellorCounsellingDetailPage() {
     end_time: "10:45",
     mode: "in_person",
     objective: "",
+    venue_or_link: "",
   });
   const [prefilled, setPrefilled] = useState(false);
 
@@ -112,6 +114,7 @@ function CounsellorCounsellingDetailPage() {
     setSaving(true);
     try {
       await base44.entities.CounsellingRequest.update(request.id, patch);
+      syncRequestToStudentSession(request, patch);
       if (message) toast.success(message);
       requestsQ.refresh();
     } catch (error) {
