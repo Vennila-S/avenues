@@ -1,18 +1,21 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
-import { ArrowLeft, MapPin, Users } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowLeft, Download, MapPin, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
-import { Chip, Detail, EmptyRow, Panel } from "@/components/counsellor/ui";
+import { Btn, Chip, Detail, EmptyRow, Panel } from "@/components/counsellor/ui";
 import { GroupSession } from "@/components/counsellor/groups/GroupSession";
+import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { cohortLabel, cohortShort, fmtDate, fmtTime, labelFor, toneFor } from "@/lib/counsellor";
 
 function CounsellorGroupDetailPage() {
   const routeParams = useParams();
+  const [downloading, setDownloading] = useState(false);
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
@@ -41,6 +44,29 @@ function CounsellorGroupDetailPage() {
     [group?.group_ref],
   );
 
+  const members = useMemo(() => {
+    if (!group) return [];
+    if (participantsQ.items.length > 0) return participantsQ.items;
+    const byRef = Object.fromEntries(studentsQ.items.map((student) => [student.student_ref || student.id, student]));
+    return (group.member_refs || []).map((ref) => {
+      const student = byRef[ref];
+      const attendance = (group.present_refs || []).includes(ref)
+        ? "present"
+        : (group.absent_refs || []).includes(ref)
+          ? "absent"
+          : (group.excused_refs || []).includes(ref)
+            ? "excused"
+            : "not_confirmed";
+      return {
+        id: ref,
+        student_ref: ref,
+        student_name: student?.full_name || "Student record",
+        class_year: student?.grade || "",
+        attendance,
+      };
+    });
+  }, [participantsQ.items, studentsQ.items, group]);
+
   if (groupsQ.loading) return <Loading label="Loading the group session…" />;
 
   if (!group) {
@@ -55,6 +81,20 @@ function CounsellorGroupDetailPage() {
         }
       />
     );
+  }
+
+  async function handleDownloadReport() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const filename = await downloadGroupSessionReport(group, members);
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not generate the group session report");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   return (
@@ -83,7 +123,7 @@ function CounsellorGroupDetailPage() {
               </span>
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Chip tone={toneFor(group.status)} dot>
               {labelFor(group.status)}
             </Chip>
@@ -91,6 +131,12 @@ function CounsellorGroupDetailPage() {
               Documentation {group.documentation_status === "submitted" ? "submitted" : "pending"}
             </Chip>
             {group.cross_institution && <Chip tone="caution">Cross-institution</Chip>}
+            {group.status === "completed" && (
+              <Btn onClick={handleDownloadReport} disabled={downloading}>
+                <Download className="h-3 w-3" aria-hidden="true" />
+                {downloading ? "Preparing…" : "Download session report"}
+              </Btn>
+            )}
           </div>
         </div>
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarClock, CheckCircle2, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarPlus, CheckCircle2, UserRound } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
@@ -24,8 +24,14 @@ import {
   toneFor,
 } from "@/lib/counsellor";
 
+function normalizeSessionMode(mode) {
+  if (mode === "online" || mode === "video") return "video";
+  if (mode === "phone") return "phone";
+  return "in_person";
+}
+
 function CounsellorCounsellingDetailPage() {
-  const {  requestId  } = useParams();
+  const { requestId } = useParams();
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [appointment, setAppointment] = useState({
@@ -36,23 +42,53 @@ function CounsellorCounsellingDetailPage() {
     objective: "",
     venue_or_link: "",
   });
+  const [prefilled, setPrefilled] = useState(false);
 
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const followupsQ = useCollection(() => base44.entities.FollowUp.list({ sort: "due_date", limit: 200 }), []);
+  const sessionsQ = useCollection(() => base44.entities.Session.list({ sort: "-scheduled_for", limit: 200 }), []);
 
   const request = useMemo(
     () => requestsQ.items.find((row) => row.request_ref === requestId || row.id === requestId),
     [requestsQ.items, requestId],
   );
   const student = useMemo(
-    () => studentsQ.items.find((row) => (row.student_ref || row.id) === request?.student_ref),
+    () =>
+      studentsQ.items.find(
+        (row) =>
+          (row.student_ref || row.id) === request?.student_ref ||
+          row.id === request?.student_id ||
+          String(row.email || "").toLowerCase() === String(request?.student_email || "").toLowerCase(),
+      ),
     [studentsQ.items, request],
   );
   const followups = useMemo(
     () => followupsQ.items.filter((row) => row.student_ref === request?.student_ref),
     [followupsQ.items, request],
   );
+  const linkedSession = useMemo(() => {
+    if (!request) return null;
+    return sessionsQ.items.find(
+      (session) =>
+        session.request_ref === request.request_ref ||
+        (session.student_ref === request.student_ref &&
+          ["requested", "scheduled"].includes(session.status) &&
+          (session.focus === request.presenting_concern || session.notes?.includes(request.request_ref))),
+    );
+  }, [sessionsQ.items, request]);
+
+  useEffect(() => {
+    if (!request || prefilled) return;
+    setAppointment({
+      appointment_date: request.appointment_date || addDaysISO(3),
+      start_time: request.start_time || "10:00",
+      end_time: request.end_time || "10:45",
+      mode: normalizeSessionMode(request.mode),
+      objective: request.objective || request.presenting_concern || "",
+    });
+    setPrefilled(true);
+  }, [request, prefilled]);
 
   if (requestsQ.loading) return <Loading label="Loading the counselling record…" />;
 
@@ -70,6 +106,10 @@ function CounsellorCounsellingDetailPage() {
     );
   }
 
+  const awaitingAccept = request.status === "requested";
+  const canCreateSession = ["acknowledged", "under_review"].includes(request.status);
+  const sessionCreated = ["scheduled", "completed"].includes(request.status) || linkedSession?.status === "scheduled";
+
   async function update(patch, message) {
     setSaving(true);
     try {
@@ -84,29 +124,90 @@ function CounsellorCounsellingDetailPage() {
     }
   }
 
-  async function schedule() {
+  async function acceptRequest() {
+    setSaving(true);
+    try {
+      await base44.entities.CounsellingRequest.update(request.id, {
+        status: "acknowledged",
+        acknowledged_on: new Date().toISOString(),
+        counsellor_email: user?.email || request.counsellor_email || "",
+        counsellor_name: user?.full_name || request.counsellor_name || "Career counsellor",
+      });
+      if (student?.id) {
+        await base44.entities.Student.update(student.id, { referral_status: "acknowledged" });
+        studentsQ.refresh();
+      }
+      toast.success("Request accepted — create the individual session next");
+      requestsQ.refresh();
+    } catch (error) {
+      toast.error(error?.message || "The request could not be accepted");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createIndividualSession() {
     if (!appointment.appointment_date || !appointment.start_time) {
-      toast.error("Add a date and start time for the appointment");
+      toast.error("Add a date and start time for the individual session");
       return;
     }
-    const loc = appointment.venue_or_link.trim();
-    await update(
-      {
+    if (awaitingAccept) {
+      toast.error("Accept the student request before creating the session");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const mode = normalizeSessionMode(appointment.mode);
+      const scheduledFor = `${appointment.appointment_date}T${appointment.start_time}:00.000Z`;
+      const focus = appointment.objective || request.presenting_concern || "One-on-one career counselling";
+      const sessionPayload = {
+        student_id: student?.id || request.student_id || "",
+        student_name: request.student_name,
+        student_email: student?.email || request.student_email || "",
+        student_ref: request.student_ref,
+        request_ref: request.request_ref,
+        counsellor_email: user?.email || request.counsellor_email || "",
+        counsellor_name: user?.full_name || request.counsellor_name || "Career counsellor",
+        scheduled_for: scheduledFor,
+        mode,
+        status: "scheduled",
+        focus,
+        notes: `Individual session created from ${request.request_ref}`,
+        venue_or_link: mode === "video" ? "https://meet.avenues.demo/ekh-individual" : "District Career Cell counselling room",
+        session_ref: linkedSession?.session_ref || `SES-${String(request.request_ref || request.id).replace(/^REQ-/, "")}`,
+      };
+
+      if (linkedSession?.id) {
+        await base44.entities.Session.update(linkedSession.id, sessionPayload);
+      } else {
+        await base44.entities.Session.create(sessionPayload);
+      }
+
+      await base44.entities.CounsellingRequest.update(request.id, {
         appointment_date: appointment.appointment_date,
         start_time: appointment.start_time,
         end_time: appointment.end_time,
-        mode: appointment.mode,
-        objective: appointment.objective,
-        ...(appointment.mode === "video"
-          ? { meeting_link: loc || `https://meet.avenues.demo/${String(request.request_ref || "session").toLowerCase()}` }
-          : { venue: loc || "District Career Cell, Shillong" }),
+        mode,
+        objective: focus,
         status: "scheduled",
-      },
-      "Appointment scheduled & synced to Student portal",
-    );
-    if (student?.id) {
-      await base44.entities.Student.update(student.id, { referral_status: "scheduled" });
-      studentsQ.refresh();
+        counsellor_email: sessionPayload.counsellor_email,
+        counsellor_name: sessionPayload.counsellor_name,
+        waiting_days: 0,
+      });
+
+      if (student?.id) {
+        await base44.entities.Student.update(student.id, { referral_status: "scheduled" });
+        studentsQ.refresh();
+      }
+
+      toast.success("Individual session created");
+      requestsQ.refresh();
+      sessionsQ.refresh();
+    } catch (error) {
+      toast.error(error?.message || "The individual session could not be created");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -149,30 +250,34 @@ function CounsellorCounsellingDetailPage() {
         </div>
 
         <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Detail label="Referral source" value={referralLabel(request.referral_source)} />
+          <Detail label="Referral source" value={referralLabel(request.referral_source || request.source)} />
           <Detail label="Requested" value={fmtDate(request.request_date)} />
           <Detail
             label="Appointment"
             value={
-              request.appointment_date ? (
+              request.appointment_date && sessionCreated ? (
                 <span className={overdueAppointment ? "text-rose-700" : ""}>
                   {fmtDate(request.appointment_date)}
                   {overdueAppointment ? " · overdue" : ""}
                 </span>
               ) : (
-                "Not scheduled"
+                "Not created yet"
               )
             }
           />
-          <Detail label="Mode" value={request.mode ? labelFor(request.mode) : "To be confirmed"} />
+          <Detail label="Mode" value={request.mode ? labelFor(normalizeSessionMode(request.mode)) : "To be confirmed"} />
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
-          {request.status === "requested" && (
-            <Btn onClick={() => update({ status: "acknowledged", acknowledged_on: new Date().toISOString() }, "Request acknowledged")} disabled={saving}>
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Acknowledge request
+          {awaitingAccept && (
+            <Btn onClick={acceptRequest} disabled={saving}>
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Accept request
             </Btn>
           )}
+          {canCreateSession && !sessionCreated && (
+            <Chip tone="caution">Accepted — create the individual session below</Chip>
+          )}
+          {sessionCreated && <Chip tone="positive">Individual session created</Chip>}
           {["requested", "acknowledged"].includes(request.status) && (
             <Btn variant="outline" onClick={() => update({ status: "under_review" }, "Marked under review")} disabled={saving}>
               Mark under review
@@ -189,89 +294,100 @@ function CounsellorCounsellingDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-4">
-          <Panel eyebrow="Presenting concern" title="What was raised">
+          <Panel eyebrow="Presenting concern" title="What the student raised">
             <p className="text-[12px] leading-relaxed">{request.presenting_concern || "No concern recorded."}</p>
             <p className="mt-2 text-[10.5px] leading-snug text-muted-foreground">
-              Routine career guidance is not treated as a safeguarding emergency. Escalate only through the protected workflow
-              below.
+              Individual counselling starts from the student&apos;s request. Accept it, then create the session.
             </p>
           </Panel>
 
-          <Panel
-            eyebrow="Appointment"
-            title="Schedule the session"
-            description="Online and in-person counselling are both supported."
-          >
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Field label="Date">
-                <input
-                  type="date"
-                  value={appointment.appointment_date}
-                  onChange={(event) => setAppointment({ ...appointment, appointment_date: event.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Mode">
-                <select
-                  value={appointment.mode}
-                  onChange={(event) => setAppointment({ ...appointment, mode: event.target.value })}
-                  className={selectCls}
-                >
-                  <option value="in_person">In person</option>
-                  <option value="video">Video call</option>
-                  <option value="phone">Phone</option>
-                </select>
-              </Field>
-              <Field label="Start time">
-                <input
-                  type="time"
-                  value={appointment.start_time}
-                  onChange={(event) => setAppointment({ ...appointment, start_time: event.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="End time">
-                <input
-                  type="time"
-                  value={appointment.end_time}
-                  onChange={(event) => setAppointment({ ...appointment, end_time: event.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Counselling objective" className="sm:col-span-2">
-                <input
-                  value={appointment.objective}
-                  onChange={(event) => setAppointment({ ...appointment, objective: event.target.value })}
-                  placeholder="What this session should resolve or explore"
-                  className={inputCls}
-                />
-              </Field>
-              <Field label={appointment.mode === "video" ? "Meeting link" : "Venue / location"} className="sm:col-span-2">
-                <input
-                  value={appointment.venue_or_link}
-                  onChange={(event) => setAppointment({ ...appointment, venue_or_link: event.target.value })}
-                  placeholder={appointment.mode === "video" ? "https://meet.avenues.demo/room" : "School room or District Career Cell"}
-                  className={inputCls}
-                />
-              </Field>
-            </div>
-            <div className="mt-2 flex justify-end">
-              <Btn onClick={schedule} disabled={saving}>
-                <CalendarClock className="h-3 w-3" aria-hidden="true" /> Save appointment
+          {awaitingAccept ? (
+            <Panel
+              eyebrow="Next step"
+              title="Accept this request first"
+              description="The student asked for a 1-on-1 session. Accept the request, then create the individual session with a date and mode."
+            >
+              <Btn onClick={acceptRequest} disabled={saving}>
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Accept request
               </Btn>
-            </div>
-          </Panel>
+            </Panel>
+          ) : (
+            <Panel
+              eyebrow="Individual session"
+              title={sessionCreated ? "Individual session" : "Create individual session"}
+              description={
+                sessionCreated
+                  ? "Session is on the student record. Update the slot if needed, or record the session outcome below."
+                  : "Confirm the slot from the student's preferred time, then create the individual session."
+              }
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Date">
+                  <input
+                    type="date"
+                    value={appointment.appointment_date}
+                    onChange={(event) => setAppointment({ ...appointment, appointment_date: event.target.value })}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Mode">
+                  <select
+                    value={appointment.mode}
+                    onChange={(event) => setAppointment({ ...appointment, mode: event.target.value })}
+                    className={selectCls}
+                  >
+                    <option value="in_person">In person</option>
+                    <option value="video">Video call</option>
+                    <option value="phone">Phone</option>
+                  </select>
+                </Field>
+                <Field label="Start time">
+                  <input
+                    type="time"
+                    value={appointment.start_time}
+                    onChange={(event) => setAppointment({ ...appointment, start_time: event.target.value })}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="End time">
+                  <input
+                    type="time"
+                    value={appointment.end_time}
+                    onChange={(event) => setAppointment({ ...appointment, end_time: event.target.value })}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Counselling objective" className="sm:col-span-2">
+                  <input
+                    value={appointment.objective}
+                    onChange={(event) => setAppointment({ ...appointment, objective: event.target.value })}
+                    placeholder="What this session should resolve or explore"
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <div className="mt-2 flex justify-end">
+                <Btn onClick={createIndividualSession} disabled={saving}>
+                  <CalendarPlus className="h-3 w-3" aria-hidden="true" />
+                  {sessionCreated ? "Update individual session" : "Create individual session"}
+                </Btn>
+              </div>
+            </Panel>
+          )}
 
-          <SessionRecord
-            request={request}
-            followups={followups}
-            user={user}
-            onSaved={() => {
-              requestsQ.refresh();
-              followupsQ.refresh();
-              studentsQ.refresh();
-            }}
-          />
+          {sessionCreated && (
+            <SessionRecord
+              request={request}
+              followups={followups}
+              user={user}
+              onSaved={() => {
+                requestsQ.refresh();
+                followupsQ.refresh();
+                studentsQ.refresh();
+                sessionsQ.refresh();
+              }}
+            />
+          )}
         </div>
 
         <div className="space-y-4">
@@ -328,6 +444,27 @@ function CounsellorCounsellingDetailPage() {
             )}
           </Panel>
 
+          <Panel eyebrow="Flow" title="How this case works">
+            <ol className="space-y-2 text-[11px] leading-relaxed">
+              <li className="flex gap-2">
+                <Chip tone={awaitingAccept ? "caution" : "positive"}>{awaitingAccept ? "Now" : "Done"}</Chip>
+                <span>Student requests a 1-on-1 session</span>
+              </li>
+              <li className="flex gap-2">
+                <Chip tone={awaitingAccept ? "caution" : canCreateSession || sessionCreated ? "positive" : "neutral"}>
+                  {awaitingAccept ? "Next" : "Done"}
+                </Chip>
+                <span>You accept the request</span>
+              </li>
+              <li className="flex gap-2">
+                <Chip tone={canCreateSession && !sessionCreated ? "caution" : sessionCreated ? "positive" : "neutral"}>
+                  {canCreateSession && !sessionCreated ? "Next" : sessionCreated ? "Done" : "Later"}
+                </Chip>
+                <span>You create the individual session</span>
+              </li>
+            </ol>
+          </Panel>
+
           <Panel eyebrow="Audit" title="Case activity">
             <ul className="space-y-1.5 text-[11px]">
               <li className="flex justify-between gap-2">
@@ -335,8 +472,12 @@ function CounsellorCounsellingDetailPage() {
                 <span className="tabular-nums">{fmtDate(request.request_date)}</span>
               </li>
               <li className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Acknowledged</span>
+                <span className="text-muted-foreground">Accepted</span>
                 <span className="tabular-nums">{request.acknowledged_on ? fmtDate(request.acknowledged_on) : "—"}</span>
+              </li>
+              <li className="flex justify-between gap-2">
+                <span className="text-muted-foreground">Session</span>
+                <span className="tabular-nums">{linkedSession?.session_ref || (sessionCreated ? "Scheduled" : "—")}</span>
               </li>
               <li className="flex justify-between gap-2">
                 <span className="text-muted-foreground">Escalated</span>

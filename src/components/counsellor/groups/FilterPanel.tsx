@@ -20,9 +20,9 @@ export default function FilterPanel({ dimensions, filters, onChange, onClear, ac
         </div>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">
         {dimensions.map((dimension) => (
-          <label key={dimension.key} className="block min-w-0">
+          <label key={dimension.key} className="flex min-w-0 flex-col">
             <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {dimension.label}
             </span>
@@ -49,7 +49,9 @@ export default function FilterPanel({ dimensions, filters, onChange, onClear, ac
                     </option>
                   ))}
             </select>
-            <span className="mt-1 block truncate text-[10px] text-muted-foreground">{dimension.hint}</span>
+            <span className="mt-1 block min-h-[2.4rem] text-[10px] leading-snug text-muted-foreground">
+              {dimension.hint}
+            </span>
           </label>
         ))}
       </div>

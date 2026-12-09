@@ -171,14 +171,18 @@ export const textareaCls =
 export const selectCls =
   "h-9 w-full rounded-xl border border-input/90 bg-card px-2.5 text-[12.5px] text-foreground shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40";
 
-export function Field({ label, hint = undefined, children, className = undefined }) {
+export function Field({ label, hint = undefined, children, className = undefined, reserveHint = false }) {
   return (
-    <label className={cn("block", className)}>
+    <label className={cn("flex h-full min-w-0 flex-col", className)}>
       <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </span>
-      {children}
-      {hint && <span className="mt-1 block text-[10.5px] leading-snug text-muted-foreground">{hint}</span>}
+      <div className="min-w-0">{children}</div>
+      {(hint || reserveHint) && (
+        <span className="mt-1 block min-h-[2.6rem] text-[10.5px] leading-snug text-muted-foreground">
+          {hint || "\u00a0"}
+        </span>
+      )}
     </label>
   );
 }

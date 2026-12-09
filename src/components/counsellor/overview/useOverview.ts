@@ -154,9 +154,9 @@ export function useOverview(user) {
       .forEach((request) =>
         priority.push({
           key: `new-${request.id}`,
-          title: `Request awaiting acknowledgement · ${request.student_name}`,
+          title: `Student request awaiting acceptance · ${request.student_name}`,
           detail: `${request.request_ref} · received ${daysBetween(request.request_date)} day(s) ago`,
-          tag: "Acknowledge",
+          tag: "Accept",
           tone: "caution",
           href: `/counsellor/counselling/${request.request_ref || request.id}`,
         }),
@@ -183,18 +183,6 @@ export function useOverview(user) {
           tag: "Documentation",
           tone: "caution",
           href: `/counsellor/groups/${group.group_ref || group.id}`,
-        }),
-      );
-    guidance
-      .filter((record) => record.status === "draft")
-      .forEach((record) =>
-        priority.push({
-          key: `plan-${record.id}`,
-          title: `Guidance draft to finish · ${record.student_name}`,
-          detail: record.kind === "stream_exploration" ? "Stream & subject exploration record" : "Career pathway plan",
-          tag: "Guidance",
-          tone: "info",
-          href: `/counsellor/guidance/${record.student_ref}`,
         }),
       );
     const upcomingSessions =

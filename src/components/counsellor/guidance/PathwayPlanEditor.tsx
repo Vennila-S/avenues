@@ -35,8 +35,8 @@ export function PathwayPlanEditor({ mode, pathways, onChange }: Props) {
     return (
       <div className="space-y-3">
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          Top 5 clusters from the student&apos;s assessment report. Choose which pathways to include in this plan —
-          each already carries entrance exams and a sub-cluster roadmap from the report.
+          Top 5 clusters from the student&apos;s current career profile (edited plan when saved, otherwise the
+          assessment). Choose which pathways to include — each carries entrance exams and a sub-cluster roadmap.
         </p>
         <div className="space-y-2">
           {pathways.map((pathway) => (

@@ -1,17 +1,14 @@
 "use client";
 
 import { Link } from "@/lib/router";
-import { CalendarPlus, ClipboardPlus } from "lucide-react";
+import { CalendarPlus, Layers3 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { PageHeader } from "@/components/common/PageHeader";
 import { useOverview } from "@/components/counsellor/overview/useOverview";
 import { KpiGrid } from "@/components/counsellor/overview/KpiGrid";
-import { CoveragePanel } from "@/components/counsellor/overview/CoveragePanel";
 import { AssessmentPanel } from "@/components/counsellor/overview/AssessmentPanel";
 import { SchedulePanel } from "@/components/counsellor/overview/SchedulePanel";
 import { PriorityPanel } from "@/components/counsellor/overview/PriorityPanel";
-import { WorkloadPanel } from "@/components/counsellor/overview/WorkloadPanel";
-import { ActivityPanel } from "@/components/counsellor/overview/ActivityPanel";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 
 function CounsellorOverviewPage() {
@@ -24,20 +21,20 @@ function CounsellorOverviewPage() {
       <PageHeader
         eyebrow="My workspace"
         title={`Good day, ${firstName}`}
-        description="Assigned students, group and individual sessions, and who needs attention first. Click a session in the schedule to open full details."
+        description="See your caseload, complete profiling, and run group sessions. Open the schedule for session details."
         actions={
           <>
             <Link
-              to="/counsellor/groups/new"
+              to="/counsellor/profiling"
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Plan group session
+              <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> Profiling
             </Link>
             <Link
-              to="/counsellor/counselling"
+              to="/counsellor/groups/new"
               className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:text-primary"
             >
-              <ClipboardPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log individual request
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Plan group session
             </Link>
           </>
         }
@@ -45,25 +42,17 @@ function CounsellorOverviewPage() {
 
       <OfflineNotice />
       {overview.loading && (
-        <p className="text-[11px] text-muted-foreground">Loading your caseload and programme activity…</p>
+        <p className="text-[12px] text-muted-foreground">Loading your caseload…</p>
       )}
 
       <KpiGrid kpis={overview.kpis} coverage={overview.coverage} />
-
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <CoveragePanel coverage={overview.coverage} />
-        <AssessmentPanel assessment={overview.assessment} />
-      </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <SchedulePanel schedule={overview.schedule} />
         <PriorityPanel priority={overview.priority} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.35fr]">
-        <WorkloadPanel workload={overview.workload} user={user} />
-        <ActivityPanel activity={overview.activity} />
-      </div>
+      <AssessmentPanel assessment={overview.assessment} />
     </div>
   );
 }

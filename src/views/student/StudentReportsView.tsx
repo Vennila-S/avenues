@@ -36,6 +36,7 @@ import {
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
+import { macroOutcomesOf } from "@/lib/macroProfiling";
 
 export default function StudentReportsView() {
   const { student, assessments, sessions, groups, guidance } = useStudent();
@@ -520,6 +521,39 @@ export default function StudentReportsView() {
           </div>
         </SectionCard>
       </div>
+
+      {(() => {
+        const outcomes = macroOutcomesOf(student);
+        if (!outcomes.macro) return null;
+        return (
+          <SectionCard
+            title={`Macro profile · ${outcomes.macro.shortLabel}`}
+            description={`${outcomes.macro.label} — soft skills and vocational tracks from Macro Level Profiling`}
+          >
+            <p className="text-sm text-muted-foreground">{outcomes.macro.blurb}</p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Soft skills</p>
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {outcomes.softSkills.map((skill) => (
+                    <li key={skill}>· {skill}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Vocational & skill tracks
+                </p>
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {outcomes.vocationalTracks.map((track) => (
+                    <li key={track}>· {track}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </SectionCard>
+        );
+      })()}
 
       {/* Career Clusters & Roles */}
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">

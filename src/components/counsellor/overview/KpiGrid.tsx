@@ -1,4 +1,4 @@
-import { ClipboardCheck, Compass, CalendarClock, Users } from "lucide-react";
+import { CalendarCheck2, CalendarClock, ClipboardCheck, Users } from "lucide-react";
 import { Metric } from "@/components/counsellor/ui";
 import { pct } from "@/lib/counsellor";
 
@@ -8,7 +8,7 @@ export function KpiGrid({ kpis, coverage }) {
       <Metric
         label="Assigned students"
         value={kpis.assignedStudents}
-        hint={`${coverage.reached} reached · ${coverage.notReached} not yet reached`}
+        hint={`${coverage.reached} assessed · ${coverage.notReached} pending`}
         icon={Users}
         tone="ember"
         progress={pct(coverage.reached, Math.max(coverage.registered, 1))}
@@ -16,28 +16,24 @@ export function KpiGrid({ kpis, coverage }) {
       <Metric
         label="Assessments reviewed"
         value={kpis.assessmentsReviewed}
-        hint="Reports interpreted with the student"
+        hint="Reports reviewed with students"
         icon={ClipboardCheck}
         tone="positive"
       />
       <Metric
         label="Group sessions planned"
         value={kpis.groupsPlanned}
-        hint={`${kpis.groupsCompleted} completed this cycle`}
+        hint="Draft, planned or scheduled"
         icon={CalendarClock}
         tone="violet"
       />
       <Metric
-        label="Open individual referrals"
-        value={kpis.openReferrals}
-        hint={`${kpis.upcomingAppointments} appointment(s) scheduled`}
-        icon={Compass}
-        tone="info"
+        label="Group sessions completed"
+        value={kpis.groupsCompleted}
+        hint="Finished this cycle"
+        icon={CalendarCheck2}
+        tone="positive"
       />
-      <Metric label="Pending pathway plans" value={kpis.pendingPlans} hint="Drafts and plans in review" tone="caution" />
-      <Metric label="Open follow-ups" value={kpis.openFollowUps} hint="Across mentorship and counselling" tone="ember" />
-      <Metric label="Upcoming appointments" value={kpis.upcomingAppointments} hint="Individual counselling only" tone="info" />
-      <Metric label="Groups completed" value={kpis.groupsCompleted} hint="Attendance and outcomes recorded" tone="positive" />
     </div>
   );
 }

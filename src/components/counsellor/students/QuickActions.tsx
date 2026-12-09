@@ -37,7 +37,7 @@ export function QuickActions({ student }) {
     if (downloading) return;
     setDownloading(true);
     try {
-      const filename = await downloadStudentCareerReport(student);
+      const filename = await downloadStudentCareerReport(student, { variant: "original" });
       toast.success(`Downloaded ${filename}`);
     } catch (error) {
       console.error(error);
@@ -84,7 +84,7 @@ export function QuickActions({ student }) {
               <Compass className="h-3.5 w-3.5" aria-hidden="true" /> {guidanceLabel}
             </Link>
             <Link to="/counsellor/counselling" className={ITEM}>
-              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Refer for individual counselling
+              <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> Review individual session requests
             </Link>
             <Link to="/counsellor/followups" className={ITEM}>
               <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Log a follow-up

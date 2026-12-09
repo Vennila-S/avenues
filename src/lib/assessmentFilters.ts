@@ -1,3 +1,5 @@
+import { effectiveMacroOf } from "@/lib/macroProfiling";
+
 // The option lists come from the programme's assessment report: 21 career
 // profile clusters, the Class XI–XII subject combinations, and the mapped
 // subject list. A student is only matched on what is actually recorded for
@@ -136,11 +138,6 @@ export function streamCombinationOf(student) {
   return "";
 }
 
-const clusterValues = (profile) =>
-  CLUSTERS.filter((cluster) => cluster.types.some((type) => profile.interests.includes(type))).map(
-    (cluster) => cluster.value,
-  );
-
 // The streams the report recommends. There is no stored recommendation field, so
 // it is read off the student's recorded interests (primary interest counts most)
 // and refined by the subjects they have mapped.
@@ -172,13 +169,6 @@ export function recommendedStreamOf(student, interests) {
 }
 
 export const FILTER_DIMENSIONS = [
-  {
-    key: "cluster",
-    label: "Profile cluster",
-    hint: "One of the 21 programme career clusters",
-    options: CLUSTERS.map((cluster) => cluster.value),
-    values: clusterValues,
-  },
   {
     key: "interest",
     label: "Interest",
@@ -272,6 +262,11 @@ export function profileFor(student, index) {
   const interests = [interest, ...splitList(student.secondary_clusters)].filter(Boolean);
   const subjectText = student.preferred_subjects || "";
 
+  const assessed =
+    unique.some((record) => record.status === "completed") ||
+    student?.assessment_status === "completed" ||
+    Boolean(student?.career_report?.clusterScores?.length);
+
   return {
     personality: pick("personality_type"),
     aptitude: pick("aptitude_top"),
@@ -284,7 +279,11 @@ export function profileFor(student, index) {
     subjects: SUBJECT_LOOKUP.filter((subject) => subject.match.test(subjectText)).map(
       (subject) => subject.value,
     ),
-    assessed: unique.some((record) => record.status === "completed"),
+    macro: (() => {
+      const macro = effectiveMacroOf(student);
+      return macro ? `${macro.shortLabel} — ${macro.label}` : "";
+    })(),
+    assessed,
   };
 }
 

@@ -11,12 +11,12 @@ const WARNING_STYLES = {
 export function SessionForm({ form, setField, groupRef, selectedCount, warnings, onSubmit, saving, ready, online }) {
   return (
     <Panel eyebrow="Session record" title="Schedule the group" description="Group counselling is held in person at the institution.">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-2">
         <Detail label="Group reference" value={groupRef} />
         <Detail label="Participants" value={`${selectedCount} student${selectedCount === 1 ? "" : "s"}`} />
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-3 grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">
         <Field label="Group name">
           <input
             value={form.name}
@@ -36,7 +36,7 @@ export function SessionForm({ form, setField, groupRef, selectedCount, warnings,
         <Field label="Date">
           <input type="date" value={form.date} onChange={(event) => setField("date", event.target.value)} className={inputCls} />
         </Field>
-        <Field label="Venue">
+        <Field label="Venue" hint="Room or hall at the institution">
           <input
             value={form.venue}
             onChange={(event) => setField("venue", event.target.value)}
@@ -61,8 +61,13 @@ export function SessionForm({ form, setField, groupRef, selectedCount, warnings,
             className={textareaCls}
           />
         </Field>
-        <Field label="Counselling objective">
-          <textarea value={form.objective} onChange={(event) => setField("objective", event.target.value)} className={textareaCls} />
+        <Field label="Counselling objective" hint="Select at least one focus for the session.">
+          <textarea
+            value={form.objective}
+            onChange={(event) => setField("objective", event.target.value)}
+            placeholder="Career awareness and subject/stream exploration — no permanent stream decision."
+            className={textareaCls}
+          />
         </Field>
       </div>
 

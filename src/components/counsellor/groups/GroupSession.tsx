@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import { toast } from "sonner";
-import { ChevronDown, ClipboardCheck, Save } from "lucide-react";
+import { ChevronDown, ClipboardCheck, Download, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
+import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { cohortShort, fmtDate, journeyIndex, todayISO } from "@/lib/counsellor";
 import { appendCounsellorAudit } from "@/lib/demoStoreOps";
 
@@ -29,6 +30,7 @@ function blankOutcome() {
 export function GroupSession({ group, students, participants, requests, onSaved }) {
   const { online, saveDraft } = useSync();
   const [saving, setSaving] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [expanded, setExpanded] = useState("");
   const [showLogger, setShowLogger] = useState(group.status !== "completed");
 
@@ -94,6 +96,49 @@ export function GroupSession({ group, students, participants, requests, onSaved 
     [outcomes],
   );
 
+  async function downloadReport() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const roster = members.map((student) => {
+        const ref = student.student_ref || student.id;
+        const participant = participants.find((row) => row.student_ref === ref);
+        const outcome = outcomeFor(ref);
+        return {
+          id: participant?.id || ref,
+          student_ref: ref,
+          student_name: student.full_name || participant?.student_name || "Student",
+          class_year: student.grade || participant?.class_year || "",
+          attendance: attendance[ref] || participant?.attendance || "not_confirmed",
+          participation_notes: outcome.participation_notes || participant?.participation_notes || "",
+          questions_raised: outcome.questions_raised || participant?.questions_raised || "",
+          exploration_required: outcome.exploration_required,
+          referral_required: outcome.referral_required,
+          follow_up_required: outcome.follow_up_required,
+        };
+      });
+      const filename = await downloadGroupSessionReport(
+        {
+          ...group,
+          topics: logger.topics || group.topics,
+          themes: logger.themes || group.themes,
+          common_discussion: logger.common_discussion || group.common_discussion,
+          group_notes: logger.group_notes || group.group_notes,
+          feedback: logger.feedback || group.feedback,
+          recommendations: logger.recommendations || group.recommendations,
+          next_steps: logger.next_steps || group.next_steps,
+        },
+        roster,
+      );
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not generate the group session report");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   async function persist() {
     const refs = group.member_refs || [];
     const present = refs.filter((ref) => attendance[ref] === "present");
@@ -143,30 +188,8 @@ export function GroupSession({ group, students, participants, requests, onSaved 
         }
 
         const outcome = outcomeFor(ref);
-        const alreadyRequested = requests.some(
-          (request) => request.student_ref === ref && !["closed", "completed"].includes(request.status),
-        );
-        if (outcome.referral_required && !alreadyRequested && student.id && student.id !== ref) {
-          await base44.entities.CounsellingRequest.create({
-            request_ref: `EKH-REQ-${Date.now().toString().slice(-4)}`,
-            student_ref: ref,
-            student_name: student.full_name,
-            institution: student.school || group.institution,
-            cohort: student.cohort || group.cohort,
-            request_date: todayISO(),
-            referral_source: "group_observation",
-            presenting_concern: outcome.observations || "Identified during group counselling for individual exploration.",
-            priority: "elevated",
-            status: "requested",
-            counsellor_email: group.counsellor_email,
-            counsellor_name: group.counsellor_name,
-            waiting_days: 0,
-            escalation_flag: false,
-            escalation_status: "none",
-          });
-          await base44.entities.Student.update(student.id, { referral_status: "requested" });
-        }
-
+        // Individual counselling requests are student-initiated only — group flags
+        // stay on the session record and do not open a CounsellingRequest.
         if (outcome.follow_up_required && student.id && student.id !== ref) {
           await base44.entities.Student.update(student.id, { follow_up_status: "open" });
         }
@@ -313,7 +336,7 @@ export function GroupSession({ group, students, participants, requests, onSaved 
                       <div className="flex flex-wrap gap-3 sm:col-span-2">
                         {[
                           { key: "exploration_required", label: "Additional exploration required" },
-                          { key: "referral_required", label: "Referral for individual counselling" },
+                          { key: "referral_required", label: "Encourage student to request 1:1 counselling" },
                           { key: "follow_up_required", label: "Follow-up required" },
                         ].map((flag) => (
                           <label key={flag.key} className="inline-flex items-center gap-1.5 text-[11px]">
@@ -396,7 +419,7 @@ export function GroupSession({ group, students, participants, requests, onSaved 
                   <span className="text-[11.5px] font-medium">{student?.full_name || ref}</span>
                   <span className="flex flex-wrap gap-1">
                     {outcome.exploration_required && <Chip tone="violet">Exploration</Chip>}
-                    {outcome.referral_required && <Chip tone="caution">Individual referral</Chip>}
+                    {outcome.referral_required && <Chip tone="caution">Encourage student 1:1 request</Chip>}
                     {outcome.follow_up_required && <Chip tone="info">Follow-up</Chip>}
                   </span>
                 </li>
@@ -408,9 +431,11 @@ export function GroupSession({ group, students, participants, requests, onSaved 
 
       <div className="flex flex-wrap items-center justify-between gap-2 avenues-surface px-4 py-3.5">
         <p className="text-[10.5px] leading-snug text-muted-foreground">
-          {online
-            ? "Submitting marks the session complete and updates each student's journey."
-            : "You are offline. This record is saved on this device and joins the sync queue."}
+          {group.status === "completed"
+            ? "Session completed. Download the group session report anytime."
+            : online
+              ? "Submitting marks the session complete and updates each student's journey."
+              : "You are offline. This record is saved on this device and joins the sync queue."}
         </p>
         <div className="flex items-center gap-1.5">
           <Link
@@ -419,6 +444,12 @@ export function GroupSession({ group, students, participants, requests, onSaved 
           >
             Back to groups
           </Link>
+          {group.status === "completed" && (
+            <Btn variant="outline" onClick={downloadReport} disabled={downloading}>
+              <Download className="h-3 w-3" aria-hidden="true" />
+              {downloading ? "Preparing…" : "Download report"}
+            </Btn>
+          )}
           <Btn variant="outline" onClick={save} disabled={saving}>
             <Save className="h-3 w-3" aria-hidden="true" /> Save draft
           </Btn>

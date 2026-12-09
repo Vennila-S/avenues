@@ -21,7 +21,7 @@ import { Loading } from "@/components/common/Loading";
 import { Chip, Detail, EmptyRow } from "@/components/counsellor/ui";
 import { Button } from "@/components/ui/button";
 import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
-import { resolveStudentCareerReport } from "@/lib/careerReport";
+import { hasEditedCareerReport } from "@/lib/editReportPlan";
 import { cohortLabel, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +66,7 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
   const studentRef = useStudentProfileRef();
   const { studentsQ, student } = useStudentProfileRecord(studentRef);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingEdited, setDownloadingEdited] = useState(false);
 
   if (studentsQ.loading) return <Loading label="Loading student profile…" />;
 
@@ -91,19 +92,33 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
   const basePath = `/counsellor/students/${encodeURIComponent(ref)}`;
   const pathname = location.pathname || "";
   const activeKey = pathname.endsWith("/report") ? "report" : "profile";
-  const report = resolveStudentCareerReport(student);
+  const hasEdited = hasEditedCareerReport(student);
 
   const onDownloadReport = async () => {
     if (downloading) return;
     setDownloading(true);
     try {
-      const filename = await downloadStudentCareerReport({ ...student, career_report: report });
+      const filename = await downloadStudentCareerReport(student, { variant: "original" });
       toast.success(`Downloaded ${filename}`);
     } catch (error) {
       console.error(error);
       toast.error("Could not download the career report. Try again.");
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const onDownloadEditedReport = async () => {
+    if (downloadingEdited || !hasEdited) return;
+    setDownloadingEdited(true);
+    try {
+      const filename = await downloadStudentCareerReport(student, { variant: "edited" });
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not download the edited report. Try again.");
+    } finally {
+      setDownloadingEdited(false);
     }
   };
 
@@ -137,14 +152,31 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <Button type="button" className="rounded-xl" onClick={onDownloadReport} disabled={downloading}>
-              {downloading ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" className="rounded-xl" onClick={onDownloadReport} disabled={downloading}>
+                {downloading ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {downloading ? "Preparing…" : "Download assessment report"}
+              </Button>
+              {hasEdited && (
+                <Button
+                  type="button"
+                  className="rounded-xl"
+                  onClick={onDownloadEditedReport}
+                  disabled={downloadingEdited}
+                >
+                  {downloadingEdited ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {downloadingEdited ? "Preparing…" : "Download edited report"}
+                </Button>
               )}
-              {downloading ? "Preparing…" : "Download assessment report"}
-            </Button>
+            </div>
             <div className="flex flex-wrap justify-end gap-1.5">
               <Chip tone={toneFor(student.assessment_status)} dot>
                 Assessment: {labelFor(student.assessment_status)}
