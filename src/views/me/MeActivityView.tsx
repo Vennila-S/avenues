@@ -105,6 +105,8 @@ export default function MeActivityView() {
                 options: [
                   { value: "verified", label: "Verified" },
                   { value: "returned", label: "Returned" },
+                  { value: "resubmitted", label: "Resubmitted" },
+                  { value: "rejected", label: "Rejected" },
                   { value: "exception", label: "Exception" },
                   { value: "pending_verification", label: "Pending Verification" },
                 ],

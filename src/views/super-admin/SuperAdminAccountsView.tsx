@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
-import { SCHOOLS } from "@/lib/mockData";
+import { SCHOOLS, syncAdminStudentsFromStudents } from "@/lib/mockData";
 import { registerStudentRecord } from "@/lib/demoStoreOps";
 import { WORKSPACES } from "@/lib/workspaces";
 
@@ -916,16 +916,59 @@ export default function SuperAdminAccountsView() {
       (state, store) => {
         state.accounts = state.accounts.map((a: any) => (a.id === id ? { ...a, ...patch } : a));
         if (target) {
-          const u = (store.User || []).find((row: any) => row.email === target.email);
+          const prevEmailLower = String(target.email || "").toLowerCase();
+          const u = (store.User || []).find((row: any) => String(row.email || "").toLowerCase() === prevEmailLower);
           if (u) {
             if (patch.workspace) u.workspace = patch.workspace;
             if (patch.full_name) u.full_name = patch.full_name;
             if (patch.email) u.email = patch.email;
           }
+          const nextRole = patch.workspace || target.workspace;
+          const nextName = patch.full_name || target.full_name;
+          const nextEmail = patch.email || target.email;
+          const meta = patch.role_meta || {};
+
+          if (nextRole === "student") {
+            const stu = (store.Student || []).find(
+              (s: any) => String(s.email || "").toLowerCase() === prevEmailLower,
+            );
+            if (stu) {
+              stu.full_name = nextName;
+              stu.email = nextEmail;
+              if (meta.phone !== undefined) stu.phone = meta.phone;
+              if (meta.school) stu.school = meta.school;
+              if (meta.district) stu.district = meta.district;
+              if (meta.block) stu.block = meta.block;
+              if (meta.institution_category) stu.institution_category = meta.institution_category;
+              if (meta.grade) stu.grade = meta.grade;
+              if (meta.stream) stu.stream = meta.stream;
+              if (meta.gender) stu.gender = meta.gender;
+              if (meta.date_of_birth) stu.date_of_birth = meta.date_of_birth;
+              stu.updated_date = new Date().toISOString();
+              syncAdminStudentsFromStudents(store);
+            }
+          } else if (nextRole === "counsellor") {
+            const syncCoach = (arr: any[] | undefined) => {
+              (arr || []).forEach((item: any) => {
+                if (String(item.counsellor_email || "").toLowerCase() === prevEmailLower) {
+                  item.counsellor_email = nextEmail;
+                  item.counsellor_name = nextName;
+                }
+              });
+            };
+            syncCoach(store.Student);
+            syncCoach(store.CounsellingRequest);
+            syncCoach(store.Session);
+            syncCoach(store.FollowUp);
+            syncCoach(store.GuidanceRecord);
+            syncCoach(store.CounsellingGroup);
+            syncCoach(state.assignments);
+            syncAdminStudentsFromStudents(store);
+          }
         }
       },
     );
-    toast.success("Account updated & synced to login flow");
+    toast.success("Account updated & synced to login flow and records");
   }
 
   function buildScopeSummary(d: RoleDraft) {

@@ -29,7 +29,13 @@ type SuperAdminContextValue = {
 
 const SuperAdminContext = createContext<SuperAdminContextValue | null>(null);
 
-export function SuperAdminProvider({ children }: { children: ReactNode }) {
+export function SuperAdminProvider({
+  children,
+  allowDelegatedAdmin = false,
+}: {
+  children: ReactNode;
+  allowDelegatedAdmin?: boolean;
+}) {
   const { user } = useAuth();
   const [tick, setTick] = useState(0);
   const [search, setSearch] = useState("");
@@ -41,8 +47,9 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
   }, [user?.email]);
 
   const workspace = workspaceOf(user);
-  const allowed = workspace === "super_admin";
-  const actorName = (user as { full_name?: string })?.full_name || "Avenues Platform Lead";
+  const allowed = workspace === "super_admin" || (allowDelegatedAdmin && workspace === "admin");
+  const actorName = (user as { full_name?: string })?.full_name || (workspace === "admin" ? "Programme Administrator" : "Avenues Platform Lead");
+  const actorRole = workspace === "admin" ? "Admin" : "Super Admin";
 
   const value = useMemo<SuperAdminContextValue>(() => {
     void tick;
@@ -66,11 +73,11 @@ export function SuperAdminProvider({ children }: { children: ReactNode }) {
       setSearch,
       refresh,
       mutate: (action, target, detail, fn) => {
-        mutateSuperAdmin(actorName, action, target, detail, fn);
+        mutateSuperAdmin(actorName, action, target, detail, fn, actorRole);
         refresh();
       },
     };
-  }, [allowed, actorName, tick, search, refresh]);
+  }, [allowed, actorName, actorRole, tick, search, refresh]);
 
   return <SuperAdminContext.Provider value={value}>{children}</SuperAdminContext.Provider>;
 }

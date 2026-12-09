@@ -170,38 +170,6 @@ export function LoginPage() {
                         </button>
                       );
                     })}
-                  {accounts
-                    .filter(
-                      (acc) =>
-                        acc.workspace === "student" &&
-                        !STUDENT_DEMO_SCENARIOS.some((s) => s.email.toLowerCase() === String(acc.email || "").toLowerCase()),
-                    )
-                    .map((acc) => {
-                      const selected = email.trim().toLowerCase() === String(acc.email || "").toLowerCase();
-                      return (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={() => {
-                            setEmail(acc.email);
-                            setPassword("demo1234");
-                            setError("");
-                          }}
-                          className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                            selected ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                            <span className="font-semibold">{acc.full_name}</span>
-                            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
-                              Newly registered
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-[10.5px] text-muted-foreground">{acc.scope}</p>
-                          <p className="mt-0.5 font-mono text-[10px] text-primary">{acc.email}</p>
-                        </button>
-                      );
-                    })}
                 </div>
               </div>
             )}

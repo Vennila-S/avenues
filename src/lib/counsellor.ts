@@ -261,15 +261,24 @@ export function initialsOf(value) {
     .join("");
 }
 
-// A counsellor works their own caseload; app admins and programme leads see the district.
+// A counsellor works only with M&E-verified students assigned to them after assessment;
+// admins / super admins see the verified programme cohort.
 export function scopedStudents(students, user) {
   if (!user || user.role === "admin" || user.role === "super_admin") return students;
   const mine = students.filter(
-    (student) => !student.counsellor_email || student.counsellor_email === user.email,
+    (student) =>
+      student.registration_status === "verified" &&
+      Boolean(student.counsellor_email) &&
+      student.counsellor_email === user.email,
   );
-  // Demo sessions: if email assignment drifted, still surface the shared mock caseload.
+  // Demo fallback: if a demo counsellor logs in with a custom email, show verified assigned cohort (never unverified Registration Base).
   if (mine.length === 0 && (user?.data?.demo || String(user?.email || "").includes("demo.avenues.local"))) {
-    return students;
+    return students.filter(
+      (student) =>
+        student.registration_status === "verified" &&
+        ["completed", "reviewed"].includes(student.assessment_status) &&
+        Boolean(student.counsellor_email),
+    );
   }
   return mine;
 }

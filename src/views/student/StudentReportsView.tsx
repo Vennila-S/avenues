@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import {
   BookOpen,
@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { CAREER_LIBRARY, COLLEGE_LIBRARY, SKILL_RESOURCES } from "@/lib/studentCatalog";
+import { getLiveCareers, getLiveColleges, getLiveSkills } from "@/lib/studentLiveCatalog";
 import {
   downloadCompletePortfolioPdf,
   downloadSessionReportPdf,
@@ -51,13 +51,36 @@ export default function StudentReportsView() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
+  const [liveCareers, setLiveCareers] = useState<ReturnType<typeof getLiveCareers>>([]);
+  const [liveColleges, setLiveColleges] = useState<ReturnType<typeof getLiveColleges>>([]);
+  const [liveSkills, setLiveSkills] = useState<ReturnType<typeof getLiveSkills>>([]);
+
+  useEffect(() => {
+    setLiveCareers(getLiveCareers());
+    setLiveColleges(getLiveColleges());
+    setLiveSkills(getLiveSkills());
+  }, []);
 
   if (!student) return null;
 
   const isVerified = student.registration_status === "verified";
   const assessment = isVerified ? (assessments[selectedIdx] || assessments[0]) : null;
   const latestGuidance = guidance[0];
+  const canViewReports = hasRbacPermission("student", "assessments_manage", "view");
   const canExport = hasRbacPermission("student", "programme_settings", "export");
+
+  if (!canViewReports) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Permission restricted" title="My reports & history" description="Access controlled by Super Admin RBAC Permissions." />
+        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+          <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
+          <h2 className="mt-3 font-heading text-lg font-semibold">Assessment reports are currently restricted</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Contact your programme administrator or Super Admin to restore access.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!assessment) {
     return (
@@ -121,7 +144,7 @@ export default function StudentReportsView() {
 
   const topRiasec = riasecChartData[0]?.name || "Investigative";
   const secondRiasec = riasecChartData[1]?.name || "Social";
-  const matchedByCluster = CAREER_LIBRARY.filter(
+  const matchedByCluster = liveCareers.filter(
     (c) =>
       c.cluster.toLowerCase().includes(String(assessment.interest_primary || "").toLowerCase()) ||
       c.riasec === assessment.interest_primary ||
@@ -129,9 +152,9 @@ export default function StudentReportsView() {
       c.riasec === topRiasec ||
       c.riasec === secondRiasec,
   );
-  const matchedCareers = (matchedByCluster.length ? matchedByCluster : CAREER_LIBRARY).slice(0, 4);
-  const suggestedColleges = COLLEGE_LIBRARY.slice(0, 3);
-  const suggestedSkills = SKILL_RESOURCES.slice(0, 3);
+  const matchedCareers = (matchedByCluster.length ? matchedByCluster : liveCareers).slice(0, 4);
+  const suggestedColleges = liveColleges.slice(0, 3);
+  const suggestedSkills = liveSkills.slice(0, 3);
 
   async function handlePdf() {
     setDownloading(true);

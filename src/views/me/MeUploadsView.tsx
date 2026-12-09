@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { applyBulkDocumentAssignments, discardDuplicateStudent, reviewStudentByME } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore } from "@/lib/mockData";
@@ -27,8 +28,9 @@ export default function MeUploadsView() {
     Array<{ id: string; fileName: string; docType: string; studentId: string; autoMatched: boolean }>
   >([]);
   const [docAttachSummary, setDocAttachSummary] = useState<{ attachedCount: number; transitionedCount: number } | null>(null);
-  const canDeleteDup = hasRbacPermission("me", "student_records_delete", "delete");
-  const canUploadDocs = hasRbacPermission("me", "me_verification", "upload");
+  const role = workspaceOf(user);
+  const canDeleteDup = hasRbacPermission(role, "student_records_delete", "delete");
+  const canUploadDocs = hasRbacPermission(role, "me_verification", "upload");
 
   const studentsMissingDocs = useMemo(
     () => students.filter((s) => !(s.documents?.length || s.id_document)),

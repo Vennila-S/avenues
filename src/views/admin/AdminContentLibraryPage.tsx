@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, RotateCcw, Upload } from "lucide-react";
+import { SuperAdminProvider } from "@/components/super-admin/SuperAdminProvider";
+import SuperAdminContentView from "@/views/super-admin/SuperAdminContentView";
+import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, Panel } from "@/components/counsellor/ui";
+import { useAuth } from "@/lib/AuthContext";
+import { getMockStore, persistMockStore } from "@/lib/mockData";
+import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import {
   clearUploadedContent,
   CONTENT_KIND_META,
@@ -28,6 +35,10 @@ const KINDS: CounsellorContentKind[] = [
 ];
 
 export default function AdminContentLibraryPage() {
+  const { user } = useAuth();
+  const role = workspaceOf(user);
+  const canEditContent = hasRbacPermission(role, "content_library", "edit");
+  const hasFullPower = hasRbacPermission(role, "content_library", "approve");
   const [kind, setKind] = useState<CounsellorContentKind>("scholarship");
   const [rows, setRows] = useState<ContentRow[]>([]);
   const [uploaded, setUploaded] = useState(false);
@@ -47,7 +58,18 @@ export default function AdminContentLibraryPage() {
 
   const previewCols = useMemo(() => meta.fields.slice(0, 4).map((f) => f.key), [meta]);
 
+  if (hasFullPower) {
+    return (
+      <AdminRbacGate resourceKey="content_library" title="Content & question bank">
+        <SuperAdminProvider allowDelegatedAdmin>
+          <SuperAdminContentView />
+        </SuperAdminProvider>
+      </AdminRbacGate>
+    );
+  }
+
   return (
+    <AdminRbacGate resourceKey="content_library" title="Content library uploads">
     <div className="space-y-4">
       <PageHeader
         eyebrow="Content library"
@@ -125,8 +147,25 @@ export default function AdminContentLibraryPage() {
                     return;
                   }
                   saveUploadedContent(kind, parsed);
+                  const store = getMockStore();
+                  if (store._superAdmin?.auditTrail) {
+                    store._superAdmin.auditTrail.unshift({
+                      id: `aud-${Date.now()}`,
+                      actor: (user as { full_name?: string })?.full_name || "Admin",
+                      role: workspaceOf(user) === "super_admin" ? "Super Admin" : "Admin",
+                      action: `Uploaded ${meta.title} CSV`,
+                      action_type: "bulk_upload",
+                      target: `${parsed.length} rows`,
+                      district: "East Khasi Hills",
+                      institution: "Programme-wide",
+                      status: "applied",
+                      detail: `Updated shared ${kind} library catalogue`,
+                      timestamp: new Date().toISOString(),
+                    });
+                    persistMockStore(store);
+                  }
                   refresh();
-                  setMessage(`Uploaded ${parsed.length} row(s). Counsellors will see this catalogue.`);
+                  setMessage(`Uploaded ${parsed.length} row(s). Counsellors and Students will see this catalogue.`);
                 } catch {
                   setMessage("Could not parse CSV.");
                 } finally {
@@ -137,13 +176,13 @@ export default function AdminContentLibraryPage() {
           />
           <button
             type="button"
-            disabled={parsing}
+            disabled={parsing || !canEditContent}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-[11.5px] font-medium text-primary"
+            className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-[11.5px] font-medium text-primary disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" /> {parsing ? "Parsing…" : "Upload CSV"}
           </button>
-          {uploaded ? (
+          {uploaded && canEditContent ? (
             <button
               type="button"
               onClick={() => {
@@ -199,5 +238,6 @@ export default function AdminContentLibraryPage() {
         </details>
       </Panel>
     </div>
+    </AdminRbacGate>
   );
 }

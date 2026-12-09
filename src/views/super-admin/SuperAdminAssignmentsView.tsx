@@ -218,8 +218,12 @@ export default function SuperAdminAssignmentsView() {
             }
           });
           (store.GuidanceRecord || []).forEach((gr: any) => {
-            if (gr.student_ref === stu.student_ref && !gr.original_counsellor_name) {
-              gr.original_counsellor_name = gr.counsellor_name || prevCoach;
+            if (gr.student_ref === stu.student_ref) {
+              if (gr.counsellor_name && gr.counsellor_name !== coun.full_name && !gr.original_counsellor_name) {
+                gr.original_counsellor_name = gr.counsellor_name || prevCoach;
+              }
+              gr.counsellor_email = coun.email;
+              gr.counsellor_name = coun.full_name;
             }
           });
 
@@ -461,7 +465,7 @@ export default function SuperAdminAssignmentsView() {
       {/* Group / Cohort Filter & Bulk Assignment Section */}
       <SectionCard
         title="Group students by profile & assign / reassign counsellor"
-        description="Filter by district, block, institution, class, MBTI/RIASEC profile or report readiness, select a group of eligible students, and assign or reassign them together."
+        description="Filter by district, block, institution, class, MBTI/RIASEC profile or eligibility status, select a group of eligible students, and assign or reassign them together."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -511,7 +515,7 @@ export default function SuperAdminAssignmentsView() {
               },
               {
                 key: "eligibility",
-                label: "Group / Readiness",
+                label: "Group / Eligibility",
                 value: eligibilityFilter,
                 onChange: (v) => { setEligibilityFilter(v); setPage(1); },
                 options: [

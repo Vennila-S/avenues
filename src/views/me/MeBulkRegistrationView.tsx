@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { bulkImportByME } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import { downloadTableCsv, downloadTableExcel } from "@/lib/reportExports";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDate } from "@/lib/format";
@@ -35,7 +36,7 @@ export default function MeBulkRegistrationView() {
   const [fileName, setFileName] = useState("");
   const [lastBatchResult, setLastBatchResult] = useState<{ imported: number; duplicates: number; discrepancies: number; batchId: string } | null>(null);
 
-  const canImport = hasRbacPermission("me", "bulk_import", "import");
+  const canImport = hasRbacPermission(workspaceOf(user), "bulk_import", "import");
 
   const existingEmails = useMemo(
     () => new Set(students.map((s) => String(s.email || "").toLowerCase())),

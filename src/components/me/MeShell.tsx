@@ -19,6 +19,7 @@ import { MeProvider, useMe } from "@/components/me/MeProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
+import { hasRbacPermission } from "@/lib/rbac";
 import { resetAllDemoData } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
@@ -67,7 +68,9 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
           <div key={group.label}>
             <p className={shellNavGroupLabel}>{group.label}</p>
             <div className="mt-2 space-y-1">
-              {group.items.map((item) => {
+              {group.items
+                .filter((item: any) => !item.rbacKey || hasRbacPermission("me", item.rbacKey, item.minMode || "view"))
+                .map((item) => {
                 const Icon = item.icon;
                 const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
                 return (

@@ -3,6 +3,7 @@ import { Link } from "@/lib/router";
 import { toast } from "sonner";
 import { ChevronDown, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { Btn, Chip, EmptyRow, Field, Panel, Segmented, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import {
   addDaysISO,
@@ -138,6 +139,7 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
         source: form.source,
         objective: form.objective,
         counsellor_email: user?.email || "",
+        counsellor_name: user?.full_name || "Career counsellor",
         due_date: form.due_date,
         mode: form.mode,
         status: isBeforeToday(form.due_date) ? "overdue" : "open",
@@ -148,6 +150,20 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
           follow_up_status: isBeforeToday(form.due_date) ? "overdue" : "open",
         });
       }
+      const stuRef = student.student_ref || student.id;
+      notifyStudentFromPortal(
+        stuRef,
+        "New Career Follow-Up Scheduled",
+        `${user?.full_name || "Your counsellor"} scheduled a follow-up due ${form.due_date}: ${form.objective}`,
+        "counselling",
+      );
+      appendCounsellorAudit(
+        user?.full_name || "Career counsellor",
+        "Created student follow-up",
+        `${stuRef} (${student.full_name})`,
+        `Due ${form.due_date} · ${form.mode} · ${form.objective}`,
+        { district: student.district, institution: student.school, status: "open" },
+      );
       toast.success("Follow-up added to the queue");
       setAdding(false);
       setForm({ student_ref: "", source: "individual_session", objective: "", due_date: addDaysISO(14), mode: "in_person" });

@@ -19,6 +19,7 @@ import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 import { SCHOOLS } from "@/lib/mockData";
 import { registerStudentRecord, reviewStudentByME, updateStudentByME } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
@@ -106,9 +107,10 @@ export default function MeQueueView() {
     docType: "School ID Card",
   });
 
-  const canVerify = hasRbacPermission("me", "me_verification", "approve");
-  const canEditDetails = hasRbacPermission("me", "student_records_correct", "edit");
-  const canCreateStudent = hasRbacPermission("me", "student_records_create", "create");
+  const role = workspaceOf(user);
+  const canVerify = hasRbacPermission(role, "me_verification", "approve");
+  const canEditDetails = hasRbacPermission(role, "student_records_correct", "edit");
+  const canCreateStudent = hasRbacPermission(role, "student_records_create", "create");
 
   function openRecord(row: any) {
     setSelected(row);
@@ -344,6 +346,10 @@ export default function MeQueueView() {
     e.preventDefault();
     if (!canCreateStudent) {
       toast.error("Assisted student creation is restricted in Super Admin RBAC.");
+      return;
+    }
+    if (draft.phone && !/^\d{10}$/.test(draft.phone.replace(/\D/g, ""))) {
+      toast.error("Please enter a valid 10-digit mobile number.");
       return;
     }
     const created = registerStudentRecord({

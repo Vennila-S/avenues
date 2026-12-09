@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 import { SCHOOLS } from "@/lib/mockData";
+import { hasRbacPermission } from "@/lib/rbac";
 import { formatDateTime } from "@/lib/format";
 
 export default function StudentProfileView() {
@@ -68,9 +69,14 @@ export default function StudentProfileView() {
   const underReview =
     student.registration_status === "pending_verification" || student.registration_status === "resubmitted";
   const returned = student.registration_status === "returned" || student.registration_status === "exception";
+  const canEditOwn = hasRbacPermission("student", "student_records_correct", "edit");
 
   function handleSave(e: React.FormEvent, resubmit = false) {
     e.preventDefault();
+    if (!canEditOwn) {
+      toast.error("Profile editing is currently restricted for Students in Super Admin RBAC Permissions.");
+      return;
+    }
     if (resubmit && !correctionNote.trim()) {
       toast.error("Please summarise what you corrected before resubmitting to M&E.");
       return;

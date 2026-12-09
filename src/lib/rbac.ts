@@ -41,8 +41,25 @@ export function hasRbacPermission(
     return false;
   }
 
-  if (mode === "approve" && lower === "return") {
-    return false;
+  if (mode === "approve") {
+    return (
+      lower === "approve" ||
+      lower === "full control" ||
+      lower === "all" ||
+      lower === "manage" ||
+      lower === "authorised audit"
+    );
+  }
+
+  if (mode === "delete") {
+    return (
+      lower === "full control" ||
+      lower === "all" ||
+      lower === "manage" ||
+      lower === "permitted" ||
+      lower === "allowed" ||
+      lower === "duplicates"
+    );
   }
 
   const readOnlyVal =
@@ -50,6 +67,7 @@ export function hasRbacPermission(
     lower === "view only" ||
     lower === "view status" ||
     lower === "view results" ||
+    lower === "view assigned" ||
     lower === "count only" ||
     lower === "aggregate" ||
     lower === "aggregate only" ||

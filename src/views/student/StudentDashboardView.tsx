@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Link } from "@/lib/router";
 import {
   ArrowRight,
@@ -26,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatDate } from "@/lib/format";
-import { CAREER_LIBRARY } from "@/lib/studentCatalog";
+import { getLiveCareers } from "@/lib/studentLiveCatalog";
 
 const QUICK_LINKS = [
   { to: "/student/profile", title: "My profile & verification", desc: "Personal details & Registration Base status", icon: UserRound },
@@ -43,6 +44,10 @@ const QUICK_LINKS = [
 
 export default function StudentDashboardView() {
   const { student, assessments, retakeRequests, sessions, groups, guidance, followUps, assignedCounsellor } = useStudent();
+  const [liveCareers, setLiveCareers] = useState<ReturnType<typeof getLiveCareers>>([]);
+  useEffect(() => {
+    setLiveCareers(getLiveCareers());
+  }, []);
 
   if (!student) {
     return (
@@ -70,7 +75,7 @@ export default function StudentDashboardView() {
   const canStartWithCode = verified && (codeStatus === "available" || codeStatus === "in_use");
 
   const matchedCareers = hasAssessment
-    ? CAREER_LIBRARY.filter(
+    ? liveCareers.filter(
         (c) => c.riasec === latest.interest_primary || c.riasec === latest.interest_secondary,
       )
     : [];

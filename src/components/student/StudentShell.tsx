@@ -20,7 +20,8 @@ import { StudentProvider, useStudent } from "@/components/student/StudentProvide
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
-import { resetAllDemoData } from "@/lib/demoAuth";
+import { hasRbacPermission } from "@/lib/rbac";
+import { STUDENT_DEMO_SCENARIOS, buildDemoUser, resetAllDemoData, writeDemoSession } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -74,7 +75,9 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
           <div key={group.label}>
             <p className={shellNavGroupLabel}>{group.label}</p>
             <div className="mt-2 space-y-1">
-              {group.items.map((item) => {
+              {group.items
+                .filter((item: any) => !item.rbacKey || hasRbacPermission("student", item.rbacKey, "view"))
+                .map((item) => {
                 const Icon = item.icon;
                 const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
                 return (

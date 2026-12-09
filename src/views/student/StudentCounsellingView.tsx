@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { requestOneOnOneSession, updateStudentAppointment } from "@/lib/demoStoreOps";
 import { downloadSessionReportPdf } from "@/lib/studentAssessmentEngine";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
+import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 
 const DEFAULT_ROADMAP = [
@@ -86,6 +87,20 @@ export default function StudentCounsellingView() {
   }, [sessions, sesQuery, sesStatus, sesMode, dateFrom, dateTo, sortDir]);
 
   if (!student) return null;
+
+  const canViewCounselling = hasRbacPermission("student", "counselling_notes", "view");
+  if (!canViewCounselling) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Permission restricted" title="Counselling, session reviews & roadmap" description="Access controlled by Super Admin RBAC Permissions." />
+        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+          <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
+          <h2 className="mt-3 font-heading text-lg font-semibold">Counselling access is currently restricted</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Contact your programme administrator or Super Admin to restore access.</p>
+        </div>
+      </div>
+    );
+  }
 
   const isVerified = student.registration_status === "verified";
   const hasCompletedAssessment = isVerified && assessments.length > 0;

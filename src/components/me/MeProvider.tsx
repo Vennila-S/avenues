@@ -35,7 +35,13 @@ type MeContextValue = {
 
 const MeContext = createContext<MeContextValue | null>(null);
 
-export function MeProvider({ children }: { children: ReactNode }) {
+export function MeProvider({
+  children,
+  allowDelegatedAdmin = false,
+}: {
+  children: ReactNode;
+  allowDelegatedAdmin?: boolean;
+}) {
   const { user } = useAuth();
   const [tick, setTick] = useState(0);
   const [search, setSearch] = useState("");
@@ -46,7 +52,8 @@ export function MeProvider({ children }: { children: ReactNode }) {
     setTick((n) => n + 1);
   }, [user?.email]);
 
-  const allowed = workspaceOf(user) === "me";
+  const role = workspaceOf(user);
+  const allowed = role === "me" || (allowDelegatedAdmin && role === "admin") || role === "super_admin";
 
   const value = useMemo<MeContextValue>(() => {
     void tick;
