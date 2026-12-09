@@ -28,6 +28,7 @@ import { FilterBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
+import { MACRO_PROFILES, effectiveMacroOf } from "@/lib/macroProfiling";
 
 export default function SuperAdminDashboardView() {
   const { sa, students, assessments, retakeRequests, requests, sessions, groups, followUps, corrections } = useSuperAdmin();
@@ -39,7 +40,7 @@ export default function SuperAdminDashboardView() {
   const [gradeFilter, setGradeFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("all");
   const [ageGroupFilter, setAgeGroupFilter] = useState("all");
-  const [profileFilter, setProfileFilter] = useState("all");
+  const [macroFilter, setMacroFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
@@ -48,7 +49,6 @@ export default function SuperAdminDashboardView() {
   const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
   const categories = [...new Set(students.map((s) => s.institution_category).filter(Boolean))].sort();
   const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
-  const profiles = [...new Set(students.map((s) => s.interest_cluster).filter(Boolean))].sort();
 
   const filteredStudents = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,12 +65,13 @@ export default function SuperAdminDashboardView() {
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
       const genOk = genderFilter === "all" || s.gender === genderFilter;
       const aOk = ageGroupFilter === "all" || ageGrp === ageGroupFilter;
-      const pOk = profileFilter === "all" || s.interest_cluster === profileFilter;
+      const macro = effectiveMacroOf(s);
+      const pOk = macroFilter === "all" || macro?.key === macroFilter;
       const fOk = !dateFrom || regD >= dateFrom;
       const tOk = !dateTo || regD <= dateTo;
       return qOk && dOk && bOk && scOk && cOk && gOk && genOk && aOk && pOk && fOk && tOk;
     });
-  }, [students, query, districtFilter, blockFilter, schoolFilter, categoryFilter, gradeFilter, genderFilter, ageGroupFilter, profileFilter, dateFrom, dateTo]);
+  }, [students, query, districtFilter, blockFilter, schoolFilter, categoryFilter, gradeFilter, genderFilter, ageGroupFilter, macroFilter, dateFrom, dateTo]);
 
   const filteredRefs = useMemo(() => new Set(filteredStudents.map((s) => s.student_ref)), [filteredStudents]);
 
@@ -101,7 +102,8 @@ export default function SuperAdminDashboardView() {
   const profileChartData = useMemo(() => {
     const map: Record<string, { profile: string; count: number }> = {};
     assessedStudents.forEach((s) => {
-      const k = s.interest_cluster || "Investigative";
+      const macro = effectiveMacroOf(s);
+      const k = macro ? `${macro.shortLabel} — ${macro.label}` : "Unassigned";
       if (!map[k]) map[k] = { profile: k, count: 0 };
       map[k].count += 1;
     });
@@ -135,7 +137,7 @@ export default function SuperAdminDashboardView() {
       <PageHeader
         eyebrow="Super admin workspace · Highest platform authority"
         title="Platform governance & executive analytics"
-        description="Executive oversight across Registration Base, Programme Base, Psychometric Profiling, Retake Activity, Counselling Assignment, User Accounts & Audit Trails."
+        description="Executive oversight across Registration Base, Programme Base, Macro Profiling, Retake Activity, Counselling Assignment, User Accounts & Audit Trails."
         actions={
           <>
             <Button asChild variant="outline">
@@ -170,7 +172,16 @@ export default function SuperAdminDashboardView() {
           { key: "grade", label: "Class", value: gradeFilter, onChange: setGradeFilter, options: grades.map((g) => ({ value: g, label: g })) },
           { key: "gender", label: "Gender", value: genderFilter, onChange: setGenderFilter, options: [{ value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "other", label: "Other" }] },
           { key: "age", label: "Age Group", value: ageGroupFilter, onChange: setAgeGroupFilter, options: [{ value: "13_15", label: "13–15 years" }, { value: "16_18", label: "16–18 years" }, { value: "19_plus", label: "19+ years" }] },
-          { key: "profile", label: "Psychometric Profile", value: profileFilter, onChange: setProfileFilter, options: profiles.map((p) => ({ value: p, label: p })) },
+          {
+            key: "macro",
+            label: "Macro profile",
+            value: macroFilter,
+            onChange: setMacroFilter,
+            options: MACRO_PROFILES.map((m) => ({
+              value: m.key,
+              label: `${m.shortLabel} — ${m.label}`,
+            })),
+          },
         ]}
         dateRange={{ from: dateFrom, to: dateTo, onFromChange: setDateFrom, onToChange: setDateTo, label: "Period:" }}
         onClearAll={() => {
@@ -182,7 +193,7 @@ export default function SuperAdminDashboardView() {
           setGradeFilter("all");
           setGenderFilter("all");
           setAgeGroupFilter("all");
-          setProfileFilter("all");
+          setMacroFilter("all");
           setDateFrom("");
           setDateTo("");
         }}
@@ -200,7 +211,7 @@ export default function SuperAdminDashboardView() {
 
       {/* Executive Visualizations */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title="Students by psychometric profile" description="Assessed Programme Base breakdown across career interest clusters">
+        <SectionCard title="Students by macro profile" description="Assessed Programme Base breakdown across the five macro profiles">
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={profileChartData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 4 }}>
