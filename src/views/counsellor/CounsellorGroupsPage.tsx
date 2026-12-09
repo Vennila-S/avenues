@@ -30,7 +30,7 @@ function CounsellorGroupsPage() {
 
   const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
   const groups = useMemo(() => {
-    const isAdmin = user?.role === "admin";
+    const isAdmin = user?.role === "admin" || user?.workspace === "super_admin";
     return groupsQ.items.filter((group) => isAdmin || !group.counsellor_email || group.counsellor_email === user?.email);
   }, [groupsQ.items, user]);
 

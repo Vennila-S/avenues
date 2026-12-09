@@ -25,37 +25,59 @@ type RoleDraft = {
   workspace: string;
   scope: string;
   phone: string;
+  city: string;
+  state: string;
+  pincode: string;
+  preferred_language: string;
   // Student
+  student_category: string;
   date_of_birth: string;
   gender: string;
   school: string;
+  school_board: string;
   district: string;
   block: string;
   institution_category: string;
   grade: string;
   stream: string;
+  college_major: string;
+  college_year: string;
+  guardian_name: string;
+  guardian_phone: string;
   goals: string;
   // M&E
   employee_id: string;
   assigned_blocks: string;
   verification_level: string;
   academic_year: string;
+  supervisor_name: string;
   // Counsellor
   qualification: string;
   career_cell: string;
   languages: string;
   cohorts_handled: string;
   max_caseload: string;
+  years_experience: string;
+  training_plan: string;
+  certification_status: string;
+  certifying_org: string;
   // Admin
   designation: string;
+  employee_code: string;
+  school_id_ref: string;
   admin_scope_tier: string;
   assigned_institutions: string;
+  permission_preset: string;
   // Client
   organisation: string;
+  partner_code: string;
   programme_code: string;
   client_access_tier: string;
+  reporting_frequency: string;
   // Super Admin
+  department: string;
   authority_level: string;
+  audit_retention: string;
   mfa_enforced: boolean;
 };
 
@@ -66,31 +88,53 @@ function makeEmptyDraft(schools: any[], districts: string[], classes: string[], 
     workspace: role,
     scope: districts[0] || "East Khasi Hills",
     phone: "",
+    city: "Shillong",
+    state: "Meghalaya",
+    pincode: "793001",
+    preferred_language: "English",
+    student_category: "Class 11–12",
     date_of_birth: "2008-08-15",
     gender: "female",
     school: schools[0]?.name || SCHOOLS[0].name,
+    school_board: "State Board (MBOSE)",
     district: districts[0] || DISTRICTS[0],
     block: schools[0]?.block || SCHOOLS[0].block,
     institution_category: schools[0]?.category || "government",
     grade: classes[2] || classes[0] || "Class XI",
     stream: "Science",
+    college_major: "",
+    college_year: "1st Year",
+    guardian_name: "",
+    guardian_phone: "",
     goals: "",
     employee_id: "ME-EKH-004",
     assigned_blocks: "Shillong Urban, Mylliem",
     verification_level: "Verify, Upload ID Docs & Approve Retakes",
     academic_year: "2026–27",
+    supervisor_name: "District M&E Lead",
     qualification: "M.Sc. Counselling Psychology",
     career_cell: "District Career Cell, Shillong",
     languages: "English, Khasi",
     cohorts_handled: "All cohorts (IX–XII & College)",
     max_caseload: "40",
+    years_experience: "5",
+    training_plan: "Expert",
+    certification_status: "Certified",
+    certifying_org: "ChooseMyCareer Academy",
     designation: role === "client" ? "District Education Officer" : role === "super_admin" ? "Platform Governance Lead" : "District Programme Coordinator",
+    employee_code: "ADM-EKH-01",
+    school_id_ref: "ALL-EKH",
     admin_scope_tier: "District-wide (Assigned Scope)",
     assigned_institutions: "All institutions in assigned district",
+    permission_preset: "Data Operations & CSV Uploads",
     organisation: "Directorate of School Education & Literacy",
+    partner_code: "PTR-EKH-01",
     programme_code: "EKH-IYEP",
     client_access_tier: "Read-only Aggregates & Filtered Impact Annexures",
+    reporting_frequency: "Monthly",
+    department: "Platform Governance & Audit",
     authority_level: "Unrestricted Multi-District, RBAC & Audit",
+    audit_retention: "Immutable 5-Year Governance Log",
     mfa_enforced: true,
   };
 }
@@ -283,7 +327,35 @@ function RoleSpecificFormFields({
               </select>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label>Student Category *</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.student_category} onChange={(e) => set({ student_category: e.target.value })}>
+                <option value="Class 5–7">Class 5–7</option>
+                <option value="Class 8–10">Class 8–10</option>
+                <option value="Class 11–12">Class 11–12</option>
+                <option value="College Student">College Student</option>
+                <option value="Working Professional">Working Professional</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>School / Education Board *</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.school_board} onChange={(e) => set({ school_board: e.target.value })}>
+                <option value="State Board (MBOSE)">State Board (MBOSE)</option>
+                <option value="CBSE">CBSE</option>
+                <option value="ICSE">ICSE</option>
+                <option value="University / Technical">University / Technical</option>
+                <option value="International Boards">International Boards</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Preferred Guidance Language</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.preferred_language} onChange={(e) => set({ preferred_language: e.target.value })}>
+                {["English", "Khasi", "Garo", "Jaintia", "Hindi", "Bengali", "Assamese"].map((l) => (
+                  <option key={l} value={l}>{l}</option>
+                ))}
+              </select>
+            </div>
             <div className="space-y-1">
               <Label>Academic Stream</Label>
               <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.stream} onChange={(e) => set({ stream: e.target.value })}>
@@ -291,9 +363,39 @@ function RoleSpecificFormFields({
               </select>
             </div>
             <div className="space-y-1">
+              <Label>City / Town</Label>
+              <Input placeholder="e.g. Shillong" value={draft.city} onChange={(e) => set({ city: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>PIN Code</Label>
+              <Input placeholder="793001" value={draft.pincode} onChange={(e) => set({ pincode: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Parent / Guardian Name</Label>
+              <Input placeholder="Guardian full name" value={draft.guardian_name} onChange={(e) => set({ guardian_name: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Parent / Guardian Phone</Label>
+              <Input placeholder="10-digit mobile" value={draft.guardian_phone} onChange={(e) => set({ guardian_phone: e.target.value })} />
+            </div>
+            <div className="space-y-1">
               <Label>Career Interests / Goals</Label>
               <Input placeholder="Optional initial career goals" value={draft.goals} onChange={(e) => set({ goals: e.target.value })} />
             </div>
+            {draft.student_category === "College Student" && (
+              <>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label>Degree / Major Subject</Label>
+                  <Input placeholder="e.g. B.Sc. Biotechnology, B.Com" value={draft.college_major} onChange={(e) => set({ college_major: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label>College Year</Label>
+                  <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.college_year} onChange={(e) => set({ college_year: e.target.value })}>
+                    {["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year"].map((y) => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -347,6 +449,14 @@ function RoleSpecificFormFields({
               >
                 {academicYears.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
               </select>
+            </div>
+            <div className="space-y-1">
+              <Label>City / Town</Label>
+              <Input placeholder="e.g. Shillong" value={draft.city} onChange={(e) => set({ city: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Reporting Officer / Supervisor</Label>
+              <Input placeholder="e.g. District M&E Lead" value={draft.supervisor_name} onChange={(e) => set({ supervisor_name: e.target.value })} />
             </div>
           </div>
         </div>
@@ -418,6 +528,34 @@ function RoleSpecificFormFields({
                 <Input type="number" className="w-20" value={draft.max_caseload} onChange={(e) => set({ max_caseload: e.target.value })} />
               </div>
             </div>
+            <div className="space-y-1">
+              <Label>City / Hub Town</Label>
+              <Input placeholder="Shillong" value={draft.city} onChange={(e) => set({ city: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Years of Experience</Label>
+              <Input type="number" placeholder="5" value={draft.years_experience} onChange={(e) => set({ years_experience: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Counsellor Training Track</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.training_plan} onChange={(e) => set({ training_plan: e.target.value })}>
+                <option value="Foundation">Foundation</option>
+                <option value="Expert">Expert</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Certification Status</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.certification_status} onChange={(e) => set({ certification_status: e.target.value })}>
+                <option value="Certified">Certified</option>
+                <option value="Completed">Completed</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Not Started">Not Started</option>
+              </select>
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Certifying Organisation</Label>
+              <Input placeholder="e.g. ChooseMyCareer Academy" value={draft.certifying_org} onChange={(e) => set({ certifying_org: e.target.value })} />
+            </div>
           </div>
         </div>
       )}
@@ -475,6 +613,26 @@ function RoleSpecificFormFields({
                 placeholder="e.g. Shillong Urban, Mylliem blocks"
                 multiAppend
               />
+            </div>
+            <div className="space-y-1">
+              <Label>Employee / Admin Code</Label>
+              <Input placeholder="ADM-EKH-01" value={draft.employee_code} onChange={(e) => set({ employee_code: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>School / Hub Reference ID</Label>
+              <Input placeholder="ALL-EKH or School Code" value={draft.school_id_ref} onChange={(e) => set({ school_id_ref: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>City / State</Label>
+              <Input placeholder="Shillong, Meghalaya" value={`${draft.city}, ${draft.state}`} onChange={(e) => set({ city: e.target.value.split(",")[0]?.trim() || e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Operational Permission Preset</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.permission_preset} onChange={(e) => set({ permission_preset: e.target.value })}>
+                <option value="Data Operations & CSV Uploads">Data Operations &amp; CSV Uploads</option>
+                <option value="Student Corrections Only">Student Corrections Only</option>
+                <option value="Read-Only Monitoring">Read-Only Monitoring</option>
+              </select>
             </div>
           </div>
         </div>
@@ -552,6 +710,26 @@ function RoleSpecificFormFields({
                 <option value="Executive Summary Reports Only">Executive Summary Reports Only</option>
               </select>
             </div>
+            <div className="space-y-1">
+              <Label>Partner / Department Code</Label>
+              <Input placeholder="PTR-EKH-01" value={draft.partner_code} onChange={(e) => set({ partner_code: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Official Contact Number</Label>
+              <Input placeholder="10-digit mobile" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>City / Headquarters</Label>
+              <Input placeholder="Shillong" value={draft.city} onChange={(e) => set({ city: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label>Reporting Cadence</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.reporting_frequency} onChange={(e) => set({ reporting_frequency: e.target.value })}>
+                <option value="Monthly">Monthly</option>
+                <option value="Quarterly">Quarterly</option>
+                <option value="Weekly">Weekly</option>
+              </select>
+            </div>
           </div>
         </div>
       )}
@@ -582,6 +760,10 @@ function RoleSpecificFormFields({
               <Input placeholder="10-digit emergency contact" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />
             </div>
             <div className="space-y-1">
+              <Label>Governance Department</Label>
+              <Input placeholder="Platform Governance & Audit" value={draft.department} onChange={(e) => set({ department: e.target.value })} />
+            </div>
+            <div className="space-y-1">
               <Label>Governance Authority Scope *</Label>
               <select
                 className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
@@ -590,6 +772,13 @@ function RoleSpecificFormFields({
               >
                 <option value="Unrestricted Multi-District, RBAC & Audit">Unrestricted Multi-District, RBAC &amp; Audit</option>
                 <option value="Multi-District Oversight & Approvals">Multi-District Oversight &amp; Approvals</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Audit Trail Policy</Label>
+              <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.audit_retention} onChange={(e) => set({ audit_retention: e.target.value })}>
+                <option value="Immutable 5-Year Governance Log">Immutable 5-Year Governance Log</option>
+                <option value="Indefinite Compliance Archive">Indefinite Compliance Archive</option>
               </select>
             </div>
           </div>
@@ -750,21 +939,92 @@ export default function SuperAdminAccountsView() {
 
   function buildRoleMeta(d: RoleDraft) {
     if (d.workspace === "student") {
-      return { phone: d.phone, date_of_birth: d.date_of_birth, gender: d.gender, school: d.school, district: d.district, block: d.block, grade: d.grade, stream: d.stream, goals: d.goals };
+      return {
+        phone: d.phone,
+        student_category: d.student_category,
+        date_of_birth: d.date_of_birth,
+        gender: d.gender,
+        school: d.school,
+        school_board: d.school_board,
+        district: d.district,
+        block: d.block,
+        institution_category: d.institution_category,
+        grade: d.grade,
+        stream: d.stream,
+        city: d.city,
+        pincode: d.pincode,
+        preferred_language: d.preferred_language,
+        guardian_name: d.guardian_name,
+        guardian_phone: d.guardian_phone,
+        college_major: d.college_major,
+        college_year: d.college_year,
+        goals: d.goals,
+      };
     }
     if (d.workspace === "me") {
-      return { employee_id: d.employee_id, phone: d.phone, district: d.district, assigned_blocks: d.assigned_blocks, verification_level: d.verification_level, academic_year: d.academic_year };
+      return {
+        employee_id: d.employee_id,
+        phone: d.phone,
+        district: d.district,
+        assigned_blocks: d.assigned_blocks,
+        verification_level: d.verification_level,
+        academic_year: d.academic_year,
+        city: d.city,
+        supervisor_name: d.supervisor_name,
+      };
     }
     if (d.workspace === "counsellor") {
-      return { qualification: d.qualification, phone: d.phone, career_cell: d.career_cell, district: d.district, languages: d.languages, cohorts_handled: d.cohorts_handled, max_caseload: d.max_caseload, institution: d.career_cell };
+      return {
+        qualification: d.qualification,
+        phone: d.phone,
+        career_cell: d.career_cell,
+        district: d.district,
+        city: d.city,
+        languages: d.languages,
+        cohorts_handled: d.cohorts_handled,
+        max_caseload: d.max_caseload,
+        years_experience: d.years_experience,
+        training_plan: d.training_plan,
+        certification_status: d.certification_status,
+        certifying_org: d.certifying_org,
+        institution: d.career_cell,
+      };
     }
     if (d.workspace === "admin") {
-      return { designation: d.designation, phone: d.phone, district: d.district, admin_scope_tier: d.admin_scope_tier, assigned_institutions: d.assigned_institutions };
+      return {
+        designation: d.designation,
+        employee_code: d.employee_code,
+        school_id_ref: d.school_id_ref,
+        phone: d.phone,
+        district: d.district,
+        city: d.city,
+        state: d.state,
+        admin_scope_tier: d.admin_scope_tier,
+        assigned_institutions: d.assigned_institutions,
+        permission_preset: d.permission_preset,
+      };
     }
     if (d.workspace === "client") {
-      return { organisation: d.organisation, designation: d.designation, programme_code: d.programme_code, district: d.district, client_access_tier: d.client_access_tier };
+      return {
+        organisation: d.organisation,
+        designation: d.designation,
+        partner_code: d.partner_code,
+        phone: d.phone,
+        city: d.city,
+        programme_code: d.programme_code,
+        district: d.district,
+        client_access_tier: d.client_access_tier,
+        reporting_frequency: d.reporting_frequency,
+      };
     }
-    return { designation: d.designation, phone: d.phone, authority_level: d.authority_level, mfa_enforced: d.mfa_enforced };
+    return {
+      designation: d.designation,
+      department: d.department,
+      phone: d.phone,
+      authority_level: d.authority_level,
+      audit_retention: d.audit_retention,
+      mfa_enforced: d.mfa_enforced,
+    };
   }
 
   function handleCreate(e: React.FormEvent) {

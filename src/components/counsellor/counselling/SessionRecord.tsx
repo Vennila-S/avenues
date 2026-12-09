@@ -6,6 +6,7 @@ import { Btn, Chip, Field, Panel, inputCls, selectCls, textareaCls } from "@/com
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { addDaysISO, nextRef, todayISO } from "@/lib/counsellor";
 import { hasRbacPermission } from "@/lib/rbac";
+import { appendCounsellorAudit, syncRequestToStudentSession } from "@/lib/demoStoreOps";
 
 const ESCALATION_TARGETS = [
   { key: "programme_lead", label: "Counselling Programme Lead" },
@@ -39,6 +40,16 @@ export function SessionRecord({ request, followups, user, onSaved }) {
     setSaving(true);
     try {
       await base44.entities.CounsellingRequest.update(request.id, patch);
+      syncRequestToStudentSession(request, patch);
+      appendCounsellorAudit(
+        user?.full_name || request.counsellor_name || "Career Counsellor",
+        patch.escalation_flag ? "Escalated counselling case" : "Saved 1-on-1 session notes",
+        `${request.student_ref} (${request.request_ref})`,
+        patch.escalation_flag
+          ? `Referred to ${patch.escalation_target || "review"}`
+          : "Synced summary, discussion points, recommendations & next steps to student portal (confidential notes private)",
+        { institution: request.institution, status: patch.status || "completed" },
+      );
       if (message) toast.success(message);
       onSaved?.();
     } catch (error) {
@@ -104,8 +115,10 @@ export function SessionRecord({ request, followups, user, onSaved }) {
           cohort: request.cohort,
           source: "individual_session",
           previous_reference: request.request_ref,
+          title: record.next_steps || "Follow up on counselling session",
           objective: record.next_steps || "Follow up on the counselling session",
           counsellor_email: request.counsellor_email || user?.email,
+          counsellor_name: request.counsellor_name || user?.full_name || "Career Counsellor",
           due_date: record.next_follow_up || addDaysISO(21),
           mode: request.mode || "in_person",
           status: "open",
