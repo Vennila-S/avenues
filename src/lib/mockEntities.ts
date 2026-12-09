@@ -92,6 +92,7 @@ const ENTITY_NAMES = [
   "Student",
   "Assessment",
   "CounsellingGroup",
+  "ProfilingGroup",
   "CounsellingRequest",
   "GuidanceRecord",
   "FollowUp",

@@ -44,7 +44,8 @@ export function StreamExplorationEditor({
     return (
       <div className="space-y-3">
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          Stream recommendations from the assessment report (Class 9–10 mapping toward Class 11). Select streams to
+          Stream recommendations from the current career profile (edited plan when saved, otherwise the assessment —
+          Class 9–10 mapping toward Class 11). Select streams to
           explore with the student — primary and backup are pre-selected.
         </p>
         <div className="space-y-2">
@@ -91,7 +92,7 @@ export function StreamExplorationEditor({
     return (
       <div className="space-y-3">
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          Subject affinities from the assessment report. Top scores are pre-selected — add or remove subjects the
+          Subject affinities from the current career profile. Top scores are pre-selected — add or remove subjects the
           student should explore before Class 11 choices.
         </p>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -337,7 +338,7 @@ export function StreamExplorationEditor({
   return (
     <div className="space-y-3">
       <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-        Review stream and subject exploration before download or follow-up. All items come from the assessment report
+        Review stream and subject exploration before download or follow-up. Items follow the current career profile
         and counsellor edits.
       </p>
 

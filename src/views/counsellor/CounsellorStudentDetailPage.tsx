@@ -5,10 +5,10 @@ import { Phone, ShieldCheck, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { Panel, Chip } from "@/components/counsellor/ui";
-import { ReflectionCard } from "@/components/counsellor/students/ReflectionCard";
 import { AssessmentCard } from "@/components/counsellor/students/AssessmentCard";
 import { HistoryCard } from "@/components/counsellor/students/HistoryCard";
 import { QuickActions } from "@/components/counsellor/students/QuickActions";
+import { SavedReportsPanel } from "@/components/counsellor/students/SavedReportsPanel";
 import {
   useStudentProfileRecord,
   useStudentProfileRef,
@@ -17,7 +17,7 @@ import { fmtDate, labelFor, toneFor } from "@/lib/counsellor";
 
 function CounsellorStudentDetailPage() {
   const studentRef = useStudentProfileRef();
-  const { studentsQ, student } = useStudentProfileRecord(studentRef);
+  const { student } = useStudentProfileRecord(studentRef);
 
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
@@ -45,7 +45,7 @@ function CounsellorStudentDetailPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
       <div className="space-y-4">
-        <ReflectionCard student={student} onSaved={studentsQ.refresh} />
+        <SavedReportsPanel student={student} guidance={related.guidance} />
         <div id="assessment" className="scroll-mt-20">
           <AssessmentCard student={student} assessments={assessmentsQ.items} />
         </div>

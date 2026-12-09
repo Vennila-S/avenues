@@ -16,6 +16,7 @@ import {
   FileCheck,
   Globe,
   GraduationCap,
+  Layers3,
   LayoutDashboard,
   Library,
   LogOut,
@@ -55,6 +56,7 @@ const NAV = [
     items: [
       { label: "Overview", to: "/counsellor", icon: LayoutDashboard, exact: true },
       { label: "Assigned students", to: "/counsellor/students", icon: Users },
+      { label: "Profiling", to: "/counsellor/profiling", icon: Layers3 },
       { label: "Group counselling", to: "/counsellor/groups", icon: Users },
       { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList },
       { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass },

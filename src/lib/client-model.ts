@@ -1471,7 +1471,7 @@ export function buildModel(dataset, filters) {
         })),
       requests: {
         total: requests.length,
-        referrals: requests.filter((request) => request.referral_source !== "student_request").length,
+        referrals: requests.filter((request) => !request.referral_source || request.referral_source === "student_request").length,
         scheduled: scheduledRequests.length,
         completed: completedRequests.length,
         pending: pendingRequests.length,

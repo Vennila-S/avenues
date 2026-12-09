@@ -1,27 +1,25 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check as CheckIcon, Download, FileText, Loader2, Save, Share2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { PathwayPlanEditor } from "@/components/counsellor/guidance/PathwayPlanEditor";
-import { StreamExplorationEditor } from "@/components/counsellor/guidance/StreamExplorationEditor";
+import { StreamMappingBuilder } from "@/components/counsellor/guidance/StreamMappingBuilder";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { cohortLabel, fmtDate, labelFor, todayISO, toneFor } from "@/lib/counsellor";
 import {
   resolveStudentCareerReport,
-  streamExplorationOptions,
-  subjectExplorationOptions,
   topClusterPathwayPlans,
   type SelectedPathwayPlan,
-  type SelectedStreamOption,
-  type SelectedSubjectOption,
 } from "@/lib/careerReport";
+import { guidanceSourceStudent, hasEditedCareerReport } from "@/lib/editReportPlan";
 import { downloadPathwayPlanPdf } from "@/lib/pathwayPlanPdf";
-import { downloadStreamExplorationPdf } from "@/lib/streamExplorationPdf";
 
 function reportDefaults(student: Record<string, any>, record: Record<string, any> | null | undefined) {
+  const source = guidanceSourceStudent(student);
+  const fromEdited = hasEditedCareerReport(student);
   const report = resolveStudentCareerReport({
-    ...student,
+    ...source,
     grade: student.grade,
     cohort: student.cohort,
   });
@@ -30,65 +28,29 @@ function reportDefaults(student: Record<string, any>, record: Record<string, any
     report.recommendedStreamKey === "arts_humanities" ? "arts" : "undecided",
     record?.selected_pathways || null,
   );
-  const selectedStreams = streamExplorationOptions(
-    report.streamRecommendations,
-    record?.selected_streams || null,
-  );
-  const selectedSubjects = subjectExplorationOptions(
-    report.subjectScores,
-    record?.selected_subjects || null,
-  );
-  const primary = report.streamRecommendations?.find((s) => s.status === "primary");
-  const backup = report.streamRecommendations?.find((s) => s.status === "backup");
   const secondary = (report.clusterScores || [])
     .slice(1, 4)
     .map((c) => c.label)
     .join(", ");
   const chosen = selectedPathways.filter((row) => row.selected);
-  const chosenStreams = selectedStreams.filter((row) => row.selected);
+  const sourceLabel = fromEdited ? "edited career plan" : "assessment report";
 
   return {
     report,
     selectedPathways,
-    selectedStreams,
-    selectedSubjects,
-    primary_profile: record?.primary_profile || student.interest_cluster || chosen[0]?.clusterLabel || primary?.title || "",
+    fromEdited,
+    primary_profile: record?.primary_profile || source.interest_cluster || chosen[0]?.clusterLabel || "",
     secondary_profiles: record?.secondary_profiles || student.secondary_clusters || secondary,
-    stream_recommendations:
-      record?.stream_recommendations ||
-      chosenStreams.map((row) => `${row.title} (${row.statusLabel})`).join(" · ") ||
-      [primary?.title && `Primary: ${primary.title}`, backup?.title && `Backup: ${backup.title}`]
-        .filter(Boolean)
-        .join(" · "),
     assessment_summary:
       record?.assessment_summary ||
-      (student.cohort === "ix_x"
-        ? `Stream mapping from assessment: primary ${primary?.title || "—"}, backup ${backup?.title || "—"}. Top subjects: ${(report.subjectScores || [])
-            .slice()
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 5)
-            .map((s) => `${s.subject} (${s.score}%)`)
-            .join("; ")}.`
-        : `Top clusters: ${(report.clusterScores || [])
-            .slice(0, 5)
-            .map((c) => `${c.label} (${c.score}%)`)
-            .join("; ")}. Pathway options are fetched from the assessment report (entrance exams + roadmaps).`),
+      `Top clusters from ${sourceLabel}: ${(report.clusterScores || [])
+        .slice(0, 5)
+        .map((c) => `${c.label} (${c.score}%)`)
+        .join("; ")}. Pathway options follow the current top clusters (entrance exams + roadmaps).`,
   };
 }
 
-const STREAM_SECTIONS = [
-  { key: "student", label: "Student & context" },
-  { key: "reflection", label: "Reflection" },
-  { key: "assessment", label: "Strengths & assessment" },
-  { key: "streams", label: "Choose streams" },
-  { key: "subjects", label: "Subjects to explore" },
-  { key: "stream_edit", label: "Edit streams & subjects" },
-  { key: "stream_preferences", label: "Stream preferences" },
-  { key: "stream_review", label: "Review exploration" },
-  { key: "next", label: "Next steps & follow-up" },
-];
-
-/** Pathway plan sections only (requirement: develop career action plans). Early context steps removed. */
+/** Pathway plan sections (Classes XI–XII / College). Class IX–X use StreamMappingBuilder. */
 const PATHWAY_SECTIONS = [
   { key: "select", label: "Choose pathways" },
   { key: "edit", label: "Edit pathways" },
@@ -144,8 +106,19 @@ function Check({ label, k, form, set }) {
 }
 
 export function GuidanceBuilder({ student, record, user, onSaved }) {
-  const kind = student.cohort === "ix_x" ? "stream_exploration" : "pathway_plan";
-  const sections = kind === "stream_exploration" ? STREAM_SECTIONS : PATHWAY_SECTIONS;
+  // Class 9–10: simple stream + subject mapping only (separate builder, stable hooks).
+  if (student.cohort === "ix_x") {
+    return <StreamMappingBuilder student={student} record={record} user={user} onSaved={onSaved} />;
+  }
+
+  return (
+    <PathwayPlanBuilder student={student} record={record} user={user} onSaved={onSaved} />
+  );
+}
+
+function PathwayPlanBuilder({ student, record, user, onSaved }) {
+  const kind = "pathway_plan";
+  const sections = PATHWAY_SECTIONS;
   const { online, saveDraft } = useSync();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -154,51 +127,32 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
 
   const seeded = useMemo(() => reportDefaults(student, record), [student, record]);
   const [selectedPathways, setSelectedPathways] = useState<SelectedPathwayPlan[]>(() => seeded.selectedPathways);
-  const [selectedStreams, setSelectedStreams] = useState<SelectedStreamOption[]>(() => seeded.selectedStreams);
-  const [selectedSubjects, setSelectedSubjects] = useState<SelectedSubjectOption[]>(() => seeded.selectedSubjects);
   const [downloading, setDownloading] = useState(false);
+  const editedStamp = student?.edited_career_plan?.updated_at || student?.edited_career_report?.updated_at || "";
+
+  useEffect(() => {
+    if (record?.selected_pathways?.length) return;
+    const next = reportDefaults(student, record);
+    setSelectedPathways(next.selectedPathways);
+    setForm((prev) => ({
+      ...prev,
+      assessment_summary: next.assessment_summary,
+      primary_profile: next.primary_profile,
+      secondary_profiles: next.secondary_profiles,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student?.id, editedStamp]);
 
   const [form, setForm] = useState(() => ({
-    stated_interests: record?.stated_interests || student.stated_interests || "",
-    career_aspirations: record?.career_aspirations || student.career_aspirations || "",
-    personal_preferences: record?.personal_preferences || student.personal_considerations || "",
-    academic_context: record?.academic_context || student.academic_context || "",
-    student_questions: record?.student_questions || student.student_questions || "",
     assessment_summary: seeded.assessment_summary,
     primary_profile: seeded.primary_profile,
     secondary_profiles: seeded.secondary_profiles,
-    aptitude_strengths: record?.aptitude_strengths || "",
-    personality_preferences: record?.personality_preferences || "",
-    assessment_limitations: record?.assessment_limitations || "",
-    further_exploration: record?.further_exploration || "",
     exploration_themes:
       record?.exploration_themes ||
-      (kind === "stream_exploration"
-        ? seeded.selectedStreams
-            .filter((s) => s.selected)
-            .map((s) => s.title)
-            .join(", ")
-        : seeded.selectedPathways
-            .slice(0, 3)
-            .map((p) => p.clusterLabel)
-            .join(", ")),
-    subjects_current:
-      record?.subjects_current ||
-      seeded.selectedSubjects
-        .filter((s) => s.selected)
-        .slice(0, 6)
-        .map((s) => s.subject)
-        .join(", ") ||
-      student.preferred_subjects ||
-      "",
-    combinations_to_explore:
-      record?.combinations_to_explore ||
-      seeded.selectedStreams
-        .filter((s) => s.selected)
-        .map((s) => `${s.title}: ${s.subjects.join(", ")}`)
-        .join(" | "),
-    stream_discussion: record?.stream_discussion || "",
-    stream_recommendations: seeded.stream_recommendations,
+      seeded.selectedPathways
+        .slice(0, 3)
+        .map((p) => p.clusterLabel)
+        .join(", "),
     immediate_next_steps: record?.immediate_next_steps || "",
     duration_estimate: record?.duration_estimate || "",
     cost_estimate: record?.cost_estimate || "",
@@ -249,14 +203,6 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
     () => selectedPathways.filter((row) => row.selected).sort((a, b) => a.preference - b.preference),
     [selectedPathways],
   );
-  const chosenStreams = useMemo(
-    () => selectedStreams.filter((row) => row.selected).sort((a, b) => a.preference - b.preference),
-    [selectedStreams],
-  );
-  const chosenSubjects = useMemo(
-    () => selectedSubjects.filter((row) => row.selected).sort((a, b) => b.score - a.score),
-    [selectedSubjects],
-  );
 
   const payload = useMemo(
     () => ({
@@ -264,48 +210,21 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
       kind,
       selected_pathways: selectedPathways,
       pathways: chosenPathways,
-      selected_streams: selectedStreams,
-      selected_subjects: selectedSubjects,
       top_clusters: (seeded.report.clusterScores || []).slice(0, 5).map((c) => c.label),
-      recommended_stream: chosenStreams[0]?.title || form.stream_recommendations,
-      backup_stream: chosenStreams[1]?.title || "",
-      primary_profile:
-        kind === "stream_exploration" ? chosenStreams[0]?.title || form.primary_profile : chosenPathways[0]?.title || form.primary_profile,
-      stream_recommendations: chosenStreams.map((row) => `${row.title} (${row.statusLabel})`).join(" · ") || form.stream_recommendations,
-      subjects_current: chosenSubjects.map((row) => row.subject).join(", ") || form.subjects_current,
-      combinations_to_explore:
-        chosenStreams.map((row) => `${row.title}: ${row.subjects.join(", ")}`).join(" | ") || form.combinations_to_explore,
-      option_1_name: kind === "stream_exploration" ? chosenStreams[0]?.title || "" : chosenPathways[0]?.title || "",
-      option_1_description:
-        kind === "stream_exploration" ? chosenStreams[0]?.careers || "" : chosenPathways[0]?.summary || "",
+      primary_profile: chosenPathways[0]?.title || form.primary_profile,
+      option_1_name: chosenPathways[0]?.title || "",
+      option_1_description: chosenPathways[0]?.summary || "",
       option_1_relevance:
-        kind === "stream_exploration"
-          ? chosenStreams[0]?.statusLabel || ""
-          : chosenPathways[0]?.score != null
-            ? `${chosenPathways[0].score}% cluster fit`
-            : "",
-      option_2_name: kind === "stream_exploration" ? chosenStreams[1]?.title || "" : chosenPathways[1]?.title || "",
-      option_2_description:
-        kind === "stream_exploration" ? chosenStreams[1]?.careers || "" : chosenPathways[1]?.summary || "",
+        chosenPathways[0]?.score != null ? `${chosenPathways[0].score}% cluster fit` : "",
+      option_2_name: chosenPathways[1]?.title || "",
+      option_2_description: chosenPathways[1]?.summary || "",
       option_2_relevance:
-        kind === "stream_exploration"
-          ? chosenStreams[1]?.statusLabel || ""
-          : chosenPathways[1]?.score != null
-            ? `${chosenPathways[1].score}% cluster fit`
-            : "",
-      option_3_name: kind === "stream_exploration" ? chosenStreams[2]?.title || "" : chosenPathways[2]?.title || "",
-      option_3_description:
-        kind === "stream_exploration" ? chosenStreams[2]?.careers || "" : chosenPathways[2]?.summary || "",
+        chosenPathways[1]?.score != null ? `${chosenPathways[1].score}% cluster fit` : "",
+      option_3_name: chosenPathways[2]?.title || "",
+      option_3_description: chosenPathways[2]?.summary || "",
       option_3_relevance:
-        kind === "stream_exploration"
-          ? chosenStreams[2]?.statusLabel || ""
-          : chosenPathways[2]?.score != null
-            ? `${chosenPathways[2].score}% cluster fit`
-            : "",
-      entry_subjects:
-        kind === "stream_exploration"
-          ? chosenSubjects.map((row) => `${row.subject} (${row.score}%)`).join(" · ")
-          : chosenPathways.map((row) => `${row.title}: ${row.subjects}`).join(" | "),
+        chosenPathways[2]?.score != null ? `${chosenPathways[2].score}% cluster fit` : "",
+      entry_subjects: chosenPathways.map((row) => `${row.title}: ${row.subjects}`).join(" | "),
       entry_exams: chosenPathways.map((row) => `${row.title}: ${row.entrance_exams}`).join(" | "),
       entry_qualifications: chosenPathways.map((row) => row.entry_qualifications).filter(Boolean).join(" | "),
       entry_eligibility: chosenPathways.map((row) => row.entry_eligibility).filter(Boolean).join(" | "),
@@ -324,32 +243,13 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
       version: record?.version || 1,
       career_report: seeded.report,
     }),
-    [
-      form,
-      kind,
-      student,
-      user,
-      record,
-      selectedPathways,
-      chosenPathways,
-      selectedStreams,
-      selectedSubjects,
-      chosenStreams,
-      chosenSubjects,
-      seeded.report,
-    ],
+    [form, kind, student, user, record, selectedPathways, chosenPathways, seeded.report],
   );
 
   async function save(nextStatus) {
-    if (["shared", "acknowledged"].includes(nextStatus || "")) {
-      if (kind === "pathway_plan" && !chosenPathways.length) {
-        toast.error("Select at least one pathway from the top 5 clusters before sharing.");
-        return;
-      }
-      if (kind === "stream_exploration" && !chosenStreams.length && !chosenSubjects.length) {
-        toast.error("Select at least one stream or subject from the assessment report before sharing.");
-        return;
-      }
+    if (["shared", "acknowledged"].includes(nextStatus || "") && !chosenPathways.length) {
+      toast.error("Select at least one pathway from the top 5 clusters before sharing.");
+      return;
     }
     setSaving(true);
     const body = { ...payload, status: nextStatus || status };
@@ -367,7 +267,7 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
         setRecordId(created.id);
       }
       if (nextStatus) setStatus(nextStatus);
-      if (student.id && kind === "pathway_plan") {
+      if (student.id) {
         await base44.entities.Student.update(student.id, { pathway_status: nextStatus || status });
       }
       toast.success(
@@ -386,12 +286,12 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
     }
   }
 
-  async function savePlanOnStudentProfile(filename: string, planKind: string) {
+  async function savePlanOnStudentProfile(filename: string) {
     if (!student?.id) return;
     const entry = {
       id: `doc-${Date.now().toString(36)}`,
-      kind: planKind,
-      title: planKind === "stream_exploration" ? "Stream & subject exploration PDF" : "Career pathway plan PDF",
+      kind: "pathway_plan",
+      title: "Career pathway plan PDF",
       filename,
       status,
       counsellor_name: payload.counsellor_name,
@@ -400,62 +300,43 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
     const existing = Array.isArray(student.plan_documents) ? student.plan_documents : [];
     await base44.entities.Student.update(student.id, {
       plan_documents: [entry, ...existing].slice(0, 20),
-      ...(planKind === "pathway_plan" ? { pathway_status: status || "shared" } : {}),
+      pathway_status: status || "shared",
     });
   }
 
   async function downloadPlan() {
     if (downloading) return;
+    if (!chosenPathways.length) {
+      toast.error("Select at least one pathway before downloading the plan PDF.");
+      return;
+    }
     setDownloading(true);
     try {
-      let filename = "";
-      if (kind === "stream_exploration") {
-        filename = await downloadStreamExplorationPdf({
-          student,
-          streams: selectedStreams,
-          subjects: selectedSubjects,
-          counsellorName: payload.counsellor_name,
-          status,
-          nextSteps: form.immediate_next_steps,
-        });
-        await savePlanOnStudentProfile(filename, "stream_exploration");
-      } else {
-        if (!chosenPathways.length) {
-          toast.error("Select at least one pathway before downloading the plan PDF.");
-          setDownloading(false);
-          return;
+      const filename = await downloadPathwayPlanPdf({
+        student,
+        pathways: selectedPathways,
+        counsellorName: payload.counsellor_name,
+        status,
+        planExtras: {
+          duration_estimate: form.duration_estimate,
+          cost_estimate: form.cost_estimate,
+          cost_notes: form.cost_notes,
+          immediate_next_steps:
+            [form.step_1_action, form.step_2_action, form.step_3_action].filter(Boolean).join("; ") ||
+            form.immediate_next_steps,
+          scholarships: [form.scholarship_1_name, form.scholarship_2_name].filter(Boolean).join("; "),
+        },
+      });
+      await savePlanOnStudentProfile(filename);
+      try {
+        const body = { ...payload, status: status || "draft", selected_pathways: selectedPathways };
+        if (recordId) await base44.entities.GuidanceRecord.update(recordId, body);
+        else {
+          const created = await base44.entities.GuidanceRecord.create(body);
+          setRecordId(created.id);
         }
-        filename = await downloadPathwayPlanPdf({
-          student,
-          pathways: selectedPathways,
-          counsellorName: payload.counsellor_name,
-          status,
-          planExtras: {
-            duration_estimate: form.duration_estimate,
-            cost_estimate: form.cost_estimate,
-            cost_notes: form.cost_notes,
-            immediate_next_steps: [
-              form.step_1_action,
-              form.step_2_action,
-              form.step_3_action,
-            ]
-              .filter(Boolean)
-              .join("; ") || form.immediate_next_steps,
-            scholarships: [form.scholarship_1_name, form.scholarship_2_name].filter(Boolean).join("; "),
-          },
-        });
-        await savePlanOnStudentProfile(filename, "pathway_plan");
-        // Keep guidance record in sync without a second toast.
-        try {
-          const body = { ...payload, status: status || "draft", selected_pathways: selectedPathways };
-          if (recordId) await base44.entities.GuidanceRecord.update(recordId, body);
-          else {
-            const created = await base44.entities.GuidanceRecord.create(body);
-            setRecordId(created.id);
-          }
-        } catch {
-          // Profile save already succeeded; draft sync can retry via Save draft.
-        }
+      } catch {
+        // Profile save already succeeded; draft sync can retry via Save draft.
       }
       toast.success(`Downloaded ${filename} · saved on student profile`);
       onSaved?.();
@@ -473,9 +354,7 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
     <div className="grid gap-4 lg:grid-cols-[190px_1fr]">
       <aside className="lg:sticky lg:top-16 lg:self-start">
         <div className="rounded-lg border border-border bg-card px-2.5 py-2">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {kind === "stream_exploration" ? "Exploration record" : "Pathway plan"}
-          </p>
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Pathway plan</p>
           <p className="mt-0.5 text-[11px] font-medium">{cohortLabel(student.cohort)}</p>
           <p className="text-[10px] text-muted-foreground">{sections.length} sections</p>
         </div>
@@ -509,10 +388,10 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
       </aside>
 
       <div className="space-y-3">
-        {kind === "stream_exploration" && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] leading-relaxed text-amber-900">
-            This is exploratory stream and subject guidance. It is not a final stream determination, and the student is not
-            required to follow it.
+        {seeded.fromEdited && (
+          <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-[10.5px] leading-relaxed text-foreground">
+            Pathways are seeded from this student&apos;s <strong>edited career plan</strong>. The original assessment
+            report is unchanged.
           </div>
         )}
 
@@ -525,79 +404,6 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
             </Btn>
           }
         >
-          {kind === "stream_exploration" && current.key === "student" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Detail label="Student reference" value={student.student_ref} />
-              <Detail label="Student name" value={student.full_name} />
-              <Detail label="Institution" value={student.school || "—"} />
-              <Detail label="District / block" value={`${student.district || "East Khasi Hills"} · ${student.block || "—"}`} />
-              <Detail label="Cohort" value={cohortLabel(student.cohort)} />
-              <Detail label="Class / year" value={student.grade || "—"} />
-            </div>
-          )}
-
-          {kind === "stream_exploration" && current.key === "reflection" && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Text label="Stated interests" k="stated_interests" form={form} set={set} />
-              <Text label="Career aspirations" k="career_aspirations" form={form} set={set} />
-              <Text label="Personal preferences" k="personal_preferences" form={form} set={set} />
-              <Text label="Academic context" k="academic_context" form={form} set={set} />
-              <Text label="Student's own career questions" k="student_questions" form={form} set={set} span />
-            </div>
-          )}
-
-          {kind === "stream_exploration" && current.key === "assessment" && (
-            <div className="space-y-2">
-              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[10px] leading-relaxed text-amber-900">
-                Assessment results are indicative guidance only. Interpret them with the student&apos;s interests, aspirations,
-                academic context and circumstances.
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Text label="Assessment findings" k="assessment_summary" form={form} set={set} span />
-                <Text label="Primary interest profile" k="primary_profile" form={form} set={set} />
-                <Text label="Secondary interest areas" k="secondary_profiles" form={form} set={set} />
-                <Text label="Aptitude strengths" k="aptitude_strengths" form={form} set={set} />
-                <Text label="Personality preferences" k="personality_preferences" form={form} set={set} />
-                <Text label="Assessment limitations" k="assessment_limitations" form={form} set={set} />
-                <Text label="Areas requiring further exploration" k="further_exploration" form={form} set={set} />
-              </div>
-            </div>
-          )}
-
-          {(current.key === "streams" ||
-            current.key === "subjects" ||
-            current.key === "stream_edit" ||
-            current.key === "stream_preferences" ||
-            current.key === "stream_review") && (
-            <StreamExplorationEditor
-              mode={
-                current.key === "streams"
-                  ? "streams"
-                  : current.key === "subjects"
-                    ? "subjects"
-                    : current.key === "stream_edit"
-                      ? "edit"
-                      : current.key === "stream_preferences"
-                        ? "preferences"
-                        : "review"
-              }
-              streams={selectedStreams}
-              subjects={selectedSubjects}
-              onStreamsChange={setSelectedStreams}
-              onSubjectsChange={setSelectedSubjects}
-            />
-          )}
-
-          {current.key === "next" && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Text label="Immediate next steps" k="immediate_next_steps" form={form} set={set} span />
-              <Line label="Follow-up date" k="follow_up_date" form={form} set={set} type="date" />
-              <div className="flex items-end">
-                <Check label="Guidance acknowledged by student" k="student_acknowledged" form={form} set={set} />
-              </div>
-            </div>
-          )}
-
           {(current.key === "select" ||
             current.key === "edit" ||
             current.key === "preferences" ||
@@ -724,11 +530,7 @@ export function GuidanceBuilder({ student, record, user, onSaved }) {
               ) : (
                 <Download className="h-3 w-3" aria-hidden="true" />
               )}
-              {downloading
-                ? "Preparing…"
-                : kind === "stream_exploration"
-                  ? "Download exploration PDF"
-                  : "Download plan PDF"}
+              {downloading ? "Preparing…" : "Download plan PDF"}
             </Btn>
             <Btn variant="outline" onClick={() => save("shared")} disabled={saving}>
               <Share2 className="h-3 w-3" aria-hidden="true" /> Mark shared

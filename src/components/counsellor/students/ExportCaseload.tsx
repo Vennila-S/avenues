@@ -37,9 +37,6 @@ function filtersSummary(filters) {
   if (filters.referral) parts.push(`Referral: ${labelFor(filters.referral)}`);
   if (filters.pathway) parts.push(`Pathway: ${labelFor(filters.pathway)}`);
   if (filters.followup) parts.push(`Follow-up: ${labelFor(filters.followup)}`);
-  if (filters.language) parts.push(`Language: ${filters.language}`);
-  if (filters.access === "yes") parts.push("Accessibility support recorded");
-  if (filters.access === "no") parts.push("No accessibility support recorded");
   return parts.length ? parts.join(" · ") : "All students in counsellor scope";
 }
 

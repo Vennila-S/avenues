@@ -393,6 +393,43 @@ export const DEFAULT_STREAM_RECOMMENDATIONS: StreamRecommendation[] = [
   },
 ];
 
+/**
+ * Re-rank Class 9–10 stream recommendations from top career clusters
+ * (used when a counsellor edits top clusters / macro on the action plan).
+ */
+export function streamRecommendationsFromTopClusters(
+  topClusterKeys: CareerClusterKey[],
+  base: StreamRecommendation[] = DEFAULT_STREAM_RECOMMENDATIONS,
+): StreamRecommendation[] {
+  if (!topClusterKeys.length) return base;
+
+  const scoreKeys: (StreamKey | "arts_humanities")[] = ["pcm", "pcmb", "pcb", "commerce", "arts_humanities"];
+  const ranked = scoreKeys
+    .map((streamKey) => {
+      const mapKey = (streamKey === "arts_humanities" ? "arts" : streamKey) as StreamKey;
+      const clusters = STREAM_CLUSTER_MAP[mapKey] || [];
+      const score = topClusterKeys.reduce((sum, key, index) => {
+        if (!clusters.includes(key)) return sum;
+        return sum + Math.max(1, 6 - index);
+      }, 0);
+      return { streamKey, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const primary = ranked[0]?.score > 0 ? ranked[0].streamKey : null;
+  const backup = ranked[1]?.score > 0 ? ranked[1].streamKey : null;
+
+  return base.map((row) => {
+    if (row.key === primary) {
+      return { ...row, status: "primary" as const, statusLabel: "Recommended primary stream" };
+    }
+    if (row.key === backup) {
+      return { ...row, status: "backup" as const, statusLabel: "Recommended backup stream" };
+    }
+    return { ...row, status: "not_recommended" as const, statusLabel: "Not recommended" };
+  });
+}
+
 /** Build selectable Class 9–10 streams from the Sameera stream recommendation section. */
 export function streamExplorationOptions(
   recommendations: StreamRecommendation[] | null | undefined,

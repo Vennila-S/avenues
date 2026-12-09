@@ -649,6 +649,7 @@ export function requestOneOnOneSession(student: any, payload: {
 }) {
   const store = getMockStore();
   const reqRef = `REQ-EKH-${String((store.CounsellingRequest?.length || 0) + 1).padStart(3, "0")}`;
+  // Request only — counsellor accepts, then creates the individual Session.
   const req = {
     id: `req-${Date.now().toString(36)}`,
     request_ref: reqRef,
@@ -663,41 +664,23 @@ export function requestOneOnOneSession(student: any, payload: {
     status: "requested",
     priority: "routine",
     source: "student_request",
+    referral_source: "student_request",
     presenting_concern: payload.focus,
     objective: payload.isFollowUp ? "Follow-up guidance session" : "One-on-one career counselling",
     request_date: today(),
     appointment_date: payload.preferredDate,
     start_time: payload.preferredTime || "10:30",
-    mode: payload.mode === "online" ? "online" : "in_person",
+    mode: payload.mode === "online" ? "video" : "in_person",
     counsellor_email: student.counsellor_email || DEMO_COUNSELLOR,
     counsellor_name: student.counsellor_name || DEMO_COUNSELLOR_NAME,
+    waiting_days: 0,
     escalation_flag: false,
-    escalation_status: "resolved",
+    escalation_status: "none",
     created_date: nowIso(),
     updated_date: nowIso(),
   };
 
-  const session = {
-    id: `ses-${Date.now().toString(36)}`,
-    student_id: student.id,
-    student_email: student.email,
-    student_ref: student.student_ref,
-    counsellor_name: student.counsellor_name || DEMO_COUNSELLOR_NAME,
-    counsellor_email: student.counsellor_email || DEMO_COUNSELLOR,
-    focus: payload.focus,
-    status: "requested",
-    scheduled_for: `${payload.preferredDate}T${payload.preferredTime || "10:30"}:00.000Z`,
-    mode: payload.mode === "online" ? "video" : "in_person",
-    venue_or_link: payload.mode === "online" ? "https://meet.avenues.demo/ekh-slot-pending" : "District Career Cell, Shillong",
-    permitted_summary: "",
-    recommendations: "",
-    confidential_note: "",
-    notes: "Requested by student",
-    created_date: nowIso(),
-  };
-
   store.CounsellingRequest.unshift(req);
-  store.Session.unshift(session);
 
   const target = (store.Student || []).find((s: any) => s.id === student.id);
   if (target) {
@@ -714,7 +697,7 @@ export function requestOneOnOneSession(student: any, payload: {
     `${payload.preferredDate} · ${payload.mode} · ${payload.focus}`,
   );
   persistMockStore(store);
-  return { req, session };
+  return { req };
 }
 
 /** Update Super Admin state cleanly and record to audit trail. */

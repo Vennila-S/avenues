@@ -23,6 +23,14 @@ type StudentLike = {
   stream?: string;
   email?: string;
   career_report?: StudentCareerReport | null;
+  edited_career_plan?: any;
+  edited_career_report?: StudentCareerReport | null;
+  macro_profile_key?: string | null;
+};
+
+export type CareerReportDownloadOptions = {
+  /** original = psychometric assessment; edited = counsellor action plan */
+  variant?: "original" | "edited";
 };
 
 type JsPdfInstance = {
@@ -90,27 +98,47 @@ function statusColor(status: StreamRecommendation["status"]): [number, number, n
 }
 
 /**
- * Builds and downloads the student's career assessment report PDF
- * (streams, subjects, 21 clusters, pathways) from shared student data.
+ * Builds and downloads a student career report PDF.
+ * Use variant "original" for the psychometric assessment, "edited" for the counsellor action plan.
  */
-export async function downloadStudentCareerReport(student: StudentLike) {
+export async function downloadStudentCareerReport(
+  student: StudentLike,
+  options: CareerReportDownloadOptions = {},
+) {
   if (typeof window === "undefined") {
     throw new Error("Career report download is only available in the browser.");
   }
 
+  const variant = options.variant || "original";
+  const { originalReportStudent, editedReportStudent } = await import("@/lib/editReportPlan");
+  const source =
+    variant === "edited"
+      ? editedReportStudent(student) || student
+      : originalReportStudent(student);
+
   const { jsPDF } = await import("jspdf");
-  const seed = Number(String(student.student_ref || student.ref || "").replace(/\D/g, "").slice(-2) || 0);
+  const seed = Number(String(source.student_ref || source.ref || "").replace(/\D/g, "").slice(-2) || 0);
   const fallback = buildDemoCareerReport(seed);
   const report = {
     ...fallback,
-    ...(student.career_report || {}),
-    dimensions: student.career_report?.dimensions || fallback.dimensions,
+    ...(source.career_report || {}),
+    dimensions: source.career_report?.dimensions || fallback.dimensions,
   };
-  const name = student.full_name || student.name || "Student";
-  const ref = student.student_ref || student.ref || "";
-  const school = student.school || student.institution || "";
+  const name = source.full_name || source.name || "Student";
+  const ref = source.student_ref || source.ref || "";
+  const school = source.school || source.institution || "";
   const pageWidth = 210;
   const contentWidth = pageWidth - 32;
+  const isEdited = variant === "edited";
+  const reportTitle = isEdited ? "Edited Career Action Plan" : "Individual Assessment Report";
+  const reportSubtitle = isEdited
+    ? "Avenues · Counsellor-edited plan · Saved on student profile"
+    : "Avenues · East Khasi Hills IYEP · Psychometric assessment results";
+  const reportTag = isEdited
+    ? "Does not replace the original assessment report"
+    : "Sameera-style report · shared across Student, Counsellor and Admin";
+  const footerLabel = isEdited ? "Edited report" : "Assessment report";
+  const filenamePrefix = isEdited ? "Edited-Report" : "Assessment-Report";
 
   const doc = new jsPDF({ unit: "mm", format: "a4" }) as unknown as JsPdfInstance;
 
@@ -119,12 +147,12 @@ export async function downloadStudentCareerReport(student: StudentLike) {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("Individual Assessment Report", 16, 18);
+  doc.text(reportTitle, 16, 18);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text("Avenues · East Khasi Hills IYEP · Psychometric assessment results", 16, 26);
+  doc.text(reportSubtitle, 16, 26);
   doc.setFontSize(9);
-  doc.text("Sameera-style report · shared across Student, Counsellor and Admin", 16, 34);
+  doc.text(reportTag, 16, 34);
 
   let y = 52;
   doc.setTextColor(15, 23, 42);
@@ -135,7 +163,7 @@ export async function downloadStudentCareerReport(student: StudentLike) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
-  const meta = [ref, student.grade, school, student.district || "East Khasi Hills", student.stream]
+  const meta = [ref, source.grade, school, source.district || "East Khasi Hills", source.stream]
     .filter(Boolean)
     .join("  ·  ");
   doc.text(meta || "Student profile", 16, y);
@@ -252,6 +280,83 @@ export async function downloadStudentCareerReport(student: StudentLike) {
     y += 2;
   }
 
+  const { macroOutcomesOf } = await import("@/lib/macroProfiling");
+  const outcomes = macroOutcomesOf({ ...source, career_report: report });
+  const edited = isEdited ? source.edited_career_plan : undefined;
+  if (outcomes.macro || outcomes.softSkills.length || outcomes.vocationalTracks.length) {
+    y = sectionTitle(doc, "Macro profiling", y);
+    if (outcomes.macro) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${outcomes.macro.shortLabel} · ${outcomes.macro.label}`, 16, y);
+      y += 5;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      const blurbLines = doc.splitTextToSize(outcomes.macro.blurb, contentWidth);
+      doc.text(blurbLines, 16, y);
+      y += blurbLines.length * 4 + 3;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Soft skills (behavioral readiness)", 16, y);
+    y += 4.5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    for (const skill of outcomes.softSkills) {
+      y = ensureSpace(doc, y, 5);
+      doc.text(`• ${skill}`, 16, y);
+      y += 4.2;
+    }
+    y += 2;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Vocational & skill tracks", 16, y);
+    y += 4.5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    for (const track of outcomes.vocationalTracks) {
+      y = ensureSpace(doc, y, 5);
+      const lines = doc.splitTextToSize(`• ${track}`, contentWidth);
+      doc.text(lines, 16, y);
+      y += lines.length * 4.2;
+    }
+    y += 4;
+  }
+
+  if (Array.isArray(edited?.colleges) && edited.colleges.length) {
+    y = sectionTitle(doc, "Colleges (counsellor plan)", y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    for (const college of edited.colleges) {
+      y = ensureSpace(doc, y, 5);
+      const lines = doc.splitTextToSize(`• ${college}`, contentWidth);
+      doc.text(lines, 16, y);
+      y += lines.length * 4.2;
+    }
+    y += 3;
+  }
+
+  if (Array.isArray(edited?.entrance_exams) && edited.entrance_exams.length) {
+    y = sectionTitle(doc, "Entrance exams (counsellor plan)", y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    for (const exam of edited.entrance_exams) {
+      y = ensureSpace(doc, y, 5);
+      const lines = doc.splitTextToSize(`• ${exam}`, contentWidth);
+      doc.text(lines, 16, y);
+      y += lines.length * 4.2;
+    }
+    y += 3;
+  }
+
   y = sectionTitle(doc, "Profile clusters (21)", y);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
@@ -336,14 +441,14 @@ export async function downloadStudentCareerReport(student: StudentLike) {
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
     doc.text(
-      `${name}${ref ? ` · ${ref}` : ""} · Assessment report · Page ${i} of ${pageCount}`,
+      `${name}${ref ? ` · ${ref}` : ""} · ${footerLabel} · Page ${i} of ${pageCount}`,
       pageWidth / 2,
       doc.internal.pageSize.getHeight() - 8,
       { align: "center" },
     );
   }
 
-  const filename = `Assessment-Report-${safeName(name)}${ref ? `-${safeName(ref)}` : ""}.pdf`;
+  const filename = `${filenamePrefix}-${safeName(name)}${ref ? `-${safeName(ref)}` : ""}.pdf`;
   doc.save(filename);
   return filename;
 }

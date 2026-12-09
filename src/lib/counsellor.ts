@@ -57,19 +57,14 @@ export function journeyLabel(stage) {
   return JOURNEY_STAGES.find((item) => item.key === stage)?.label || "Registered";
 }
 
-export const REFERRAL_SOURCES = [
-  { key: "student_request", label: "Student request" },
-  { key: "institution", label: "Institution / nodal person" },
-  { key: "teacher", label: "Teacher / school referral" },
-  { key: "assessment_observation", label: "Assessment observation" },
-  { key: "group_observation", label: "Group counselling observation" },
-  { key: "counsellor_referral", label: "Counsellor referral" },
-  { key: "district_career_cell", label: "District Career Cell" },
-  { key: "other", label: "Other authorised source" },
-];
+/** Individual counselling is always student-requested (requirements: request/schedule 1:1). */
+export const STUDENT_REQUEST_SOURCE = "student_request";
+
+export const REFERRAL_SOURCES = [{ key: STUDENT_REQUEST_SOURCE, label: "Student request" }];
 
 export function referralLabel(key) {
-  return REFERRAL_SOURCES.find((source) => source.key === key)?.label || "Referral";
+  if (!key || key === STUDENT_REQUEST_SOURCE) return "Student request";
+  return REFERRAL_SOURCES.find((source) => source.key === key)?.label || "Student request";
 }
 
 export const PRIORITIES = [
@@ -81,9 +76,9 @@ export const PRIORITIES = [
 
 export const REQUEST_STATUS = [
   { key: "requested", label: "Requested", tone: "caution" },
-  { key: "acknowledged", label: "Acknowledged", tone: "info" },
+  { key: "acknowledged", label: "Accepted", tone: "info" },
   { key: "under_review", label: "Under review", tone: "info" },
-  { key: "scheduled", label: "Scheduled", tone: "violet" },
+  { key: "scheduled", label: "Session created", tone: "violet" },
   { key: "completed", label: "Completed", tone: "positive" },
   { key: "escalated", label: "Escalated", tone: "critical" },
   { key: "closed", label: "Closed", tone: "neutral" },

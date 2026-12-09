@@ -38,7 +38,12 @@ function CounsellorGuidanceDetailPage() {
   const record = useMemo(() => {
     if (!student) return null;
     const ref = student.student_ref || student.id;
-    return guidanceQ.items.find((row) => row.student_ref === ref) || null;
+    const kind = student.cohort === "ix_x" ? "stream_exploration" : "pathway_plan";
+    return (
+      guidanceQ.items.find((row) => row.student_ref === ref && row.kind === kind) ||
+      guidanceQ.items.find((row) => row.student_ref === ref) ||
+      null
+    );
   }, [guidanceQ.items, student]);
 
   if (studentsQ.loading) return <Loading label="Preparing the guidance record…" />;

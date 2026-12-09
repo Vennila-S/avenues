@@ -21,7 +21,7 @@ export function RequestQueue({ requests }) {
       <div className="p-4">
         <EmptyRow
           title="No individual counselling requests are pending"
-          description="Requests appear here when a student asks for support, an institution refers them, or a group session identifies a need."
+          description="When a student requests a 1-on-1 session, it appears here for you to accept and then create the individual session."
         />
       </div>
     );
@@ -35,7 +35,7 @@ export function RequestQueue({ requests }) {
             <th className="px-4 py-2 font-semibold">Request</th>
             <th className="px-3 py-2 font-semibold">Student</th>
             <th className="px-3 py-2 font-semibold">Institution</th>
-            <th className="px-3 py-2 font-semibold">Source</th>
+            <th className="px-3 py-2 font-semibold">Request source</th>
             <th className="px-3 py-2 font-semibold">Presenting concern</th>
             <th className="px-3 py-2 font-semibold">Priority</th>
             <th className="px-3 py-2 font-semibold">Waiting</th>
@@ -80,7 +80,7 @@ export function RequestQueue({ requests }) {
                   </p>
                 </td>
                 <td className="px-3 py-2.5 text-[11px]">{request.institution || "—"}</td>
-                <td className="px-3 py-2.5 text-[10.5px]">{referralLabel(request.referral_source)}</td>
+                <td className="px-3 py-2.5 text-[10.5px]">{referralLabel(request.referral_source || request.source)}</td>
                 <td className="px-3 py-2.5">
                   <p className="max-w-[220px] truncate text-[11px]" title={request.presenting_concern}>
                     {request.presenting_concern || "—"}
@@ -114,7 +114,7 @@ export function RequestQueue({ requests }) {
                 </td>
                 <td className="px-3 py-2.5">
                   <Chip tone={toneFor(request.status)} dot>
-                    {labelFor(request.status)}
+                    {request.status === "requested" ? "Awaiting accept" : labelFor(request.status)}
                   </Chip>
                 </td>
                 <td className="px-3 py-2.5 text-right">

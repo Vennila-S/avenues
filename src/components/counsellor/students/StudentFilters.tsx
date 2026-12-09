@@ -3,18 +3,25 @@
 import { useMemo, useState } from "react";
 import { Filter, RotateCcw } from "lucide-react";
 import { inputCls, selectCls } from "@/components/counsellor/ui";
-import { COHORTS, LANGUAGES } from "@/lib/counsellor";
+import { COHORTS } from "@/lib/counsellor";
 import {
   CAREER_CLUSTERS,
   CLASS_11_12_STREAMS,
   CLASS_9_10_FOCUS,
-  GRADE_BANDS,
   clusterOptionsForFilters,
   type CareerClusterKey,
   type CareerFilterState,
   type GradeBand,
   type StreamKey,
 } from "@/lib/careerReport";
+
+/** Programme cohort (ix_x / xi_xii / college) ↔ career report grade band. */
+function cohortToGradeBand(cohort: string): GradeBand | "" {
+  if (cohort === "ix_x") return "class_9_10";
+  if (cohort === "xi_xii") return "class_11_12";
+  if (cohort === "college") return "college";
+  return "";
+}
 
 const EMPTY = {
   q: "",
@@ -32,8 +39,6 @@ const EMPTY = {
   referral: "",
   pathway: "",
   followup: "",
-  language: "",
-  access: "",
 };
 
 export const emptyFilters = EMPTY;
@@ -102,23 +107,27 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
           ))}
         </select>
         <select
-          value={filters.gradeBand}
-          onChange={(event) =>
+          value={filters.cohort}
+          onChange={(event) => {
+            const cohort = event.target.value;
             setFilters({
               ...filters,
-              gradeBand: event.target.value,
+              cohort,
+              // Cohort and class band are the same programme split — keep gradeBand
+              // in sync so cluster / stream scoping stays correct.
+              gradeBand: cohortToGradeBand(cohort),
               stream: "",
               focus910: "all",
               cluster: "",
-            })
-          }
-          aria-label="Class band"
-          className={`${selectCls} sm:w-[150px]`}
+            });
+          }}
+          aria-label="Cohort"
+          className={`${selectCls} sm:w-[160px]`}
         >
-          <option value="">All class bands</option>
-          {GRADE_BANDS.map((band) => (
-            <option key={band.key} value={band.key}>
-              {band.label}
+          <option value="">All cohorts</option>
+          {COHORTS.map((cohort) => (
+            <option key={cohort.key} value={cohort.key}>
+              {cohort.label}
             </option>
           ))}
         </select>
@@ -162,15 +171,6 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
           {clusterOptions.map((cluster) => (
             <option key={cluster.key} value={cluster.key}>
               {cluster.label}
-            </option>
-          ))}
-        </select>
-
-        <select value={filters.cohort} onChange={set("cohort")} aria-label="Cohort" className={`${selectCls} sm:w-[150px]`}>
-          <option value="">All cohorts</option>
-          {COHORTS.map((cohort) => (
-            <option key={cohort.key} value={cohort.key}>
-              {cohort.label}
             </option>
           ))}
         </select>
@@ -263,9 +263,9 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             <option value="scheduled">Scheduled</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={filters.pathway} onChange={set("pathway")} aria-label="Pathway plan" className={selectCls}>
-            <option value="">Any guidance status</option>
-            <option value="not_applicable">Not applicable (IX–X)</option>
+          <select value={filters.pathway} onChange={set("pathway")} aria-label="Pathway plan status" className={selectCls}>
+            <option value="">Any pathway plan status</option>
+            <option value="not_applicable">Not applicable (IX–X · stream exploration)</option>
             <option value="not_started">Not started</option>
             <option value="draft">Draft</option>
             <option value="shared">Shared</option>
@@ -280,19 +280,6 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             <option value="due">Due</option>
             <option value="overdue">Overdue</option>
             <option value="closed">Closed</option>
-          </select>
-          <select value={filters.language} onChange={set("language")} aria-label="Preferred language" className={selectCls}>
-            <option value="">Any language</option>
-            {LANGUAGES.map((language) => (
-              <option key={language} value={language}>
-                {language}
-              </option>
-            ))}
-          </select>
-          <select value={filters.access} onChange={set("access")} aria-label="Accessibility support" className={selectCls}>
-            <option value="">Any access need</option>
-            <option value="yes">Accessibility support recorded</option>
-            <option value="no">No support recorded</option>
           </select>
         </div>
       )}
