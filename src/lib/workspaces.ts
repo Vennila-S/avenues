@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   UploadCloud,
+  UserPlus,
   UserRound,
   Users,
   type LucideIcon,
@@ -161,8 +162,9 @@ export const WORKSPACE_NAV = {
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
           { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue" },
+          { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration" },
+          { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads" },
           { label: "Retake approvals", icon: Sparkles, to: "/me/retakes" },
-          { label: "Bulk upload & quality", icon: FileUp, to: "/me/uploads" },
           { label: "Coverage & reports", icon: Database, to: "/me/coverage" },
           { label: "Review history", icon: FileClock, to: "/me/activity" },
         ],

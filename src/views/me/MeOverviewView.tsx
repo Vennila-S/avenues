@@ -121,8 +121,8 @@ export default function MeOverviewView() {
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/me/uploads">
-                <FileUp className="mr-1.5 h-4 w-4" /> Bulk upload &amp; quality
+              <Link to="/me/bulk-registration">
+                <FileUp className="mr-1.5 h-4 w-4" /> Bulk register students
               </Link>
             </Button>
             <Button asChild>
@@ -320,8 +320,9 @@ export default function MeOverviewView() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { to: "/me/queue", title: "Registration queue", desc: "Register on behalf, multi-doc ID proof, edit & verify", icon: ClipboardCheck },
+          { to: "/me/bulk-registration", title: "Bulk student registration", desc: "Upload CSV/Excel student rosters into Registration Base", icon: Users },
+          { to: "/me/uploads", title: "Bulk ID docs & quality", desc: "Bulk upload ID proofs, match students & resolve duplicates", icon: FileUp },
           { to: "/me/retakes", title: "Retake approvals", desc: "Review & approve student assessment retake requests", icon: Sparkles },
-          { to: "/me/uploads", title: "Bulk upload & quality", desc: "Import CSV/Excel, match docs & resolve duplicates", icon: FileUp },
           { to: "/me/coverage", title: "Coverage & reports", desc: "Filtered PDF, Excel & CSV reports", icon: Database },
           { to: "/me/activity", title: "Review history", desc: "Audit trail of M&E verification actions", icon: FileClock },
         ].map((card) => {

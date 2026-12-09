@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Download, Eye, FileCheck2, FilePlus2, FileSpreadsheet, FileText, History, Pencil, RefreshCw, ShieldAlert, UserPlus, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Eye, FileCheck2, FilePlus2, FileSpreadsheet, FileText, FileUp, History, Pencil, RefreshCw, ShieldAlert, UserPlus, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { useSearch } from "@/lib/router";
+import { Link, useSearch } from "@/lib/router";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
@@ -459,9 +459,16 @@ export default function MeQueueView() {
               <FileText className="mr-1.5 h-3.5 w-3.5" /> Filtered PDF
             </Button>
             {canCreateStudent ? (
-              <Button onClick={() => setNewOpen(true)}>
-                <UserPlus className="mr-1.5 h-4 w-4" /> Register student on behalf
-              </Button>
+              <>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/me/bulk-registration">
+                    <FileUp className="mr-1.5 h-3.5 w-3.5" /> Bulk register students
+                  </Link>
+                </Button>
+                <Button onClick={() => setNewOpen(true)}>
+                  <UserPlus className="mr-1.5 h-4 w-4" /> Register student on behalf
+                </Button>
+              </>
             ) : null}
           </div>
         }
