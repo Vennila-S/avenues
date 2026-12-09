@@ -5,7 +5,35 @@ import { fmtDate, journeyIndex, labelFor, toneFor } from "@/lib/counsellor";
 
 export function HistoryCard({ student, groups, requests, guidance, followups }) {
   const planDocs = Array.isArray(student.plan_documents) ? student.plan_documents : [];
+  const streamGuidance = student.stream_guidance;
+  const editedPlan = student.edited_career_plan;
   const items = [
+    ...(editedPlan?.updated_at
+      ? [
+          {
+            key: "edited-report",
+            date: editedPlan.updated_at,
+            icon: FileText,
+            title: "Edited career action plan",
+            detail: `Saved by ${editedPlan.updated_by || "counsellor"}`,
+            status: "shared",
+            href: `/counsellor/students/${student.student_ref || student.id}/report`,
+          },
+        ]
+      : []),
+    ...(streamGuidance?.updated_at
+      ? [
+          {
+            key: "stream-guidance",
+            date: streamGuidance.updated_at,
+            icon: Compass,
+            title: "Stream & subject mapping",
+            detail: streamGuidance.filename || `Updated by ${streamGuidance.updated_by || "counsellor"}`,
+            status: streamGuidance.status || "shared",
+            href: `/counsellor/guidance/${student.student_ref || student.id}`,
+          },
+        ]
+      : []),
     ...planDocs.map((doc) => ({
       key: `d-${doc.id}`,
       date: doc.created_date,

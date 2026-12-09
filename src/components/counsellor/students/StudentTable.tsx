@@ -2,6 +2,7 @@ import { Link } from "@/lib/router";
 import { ArrowUpRight } from "lucide-react";
 import { Chip } from "@/components/counsellor/ui";
 import { cohortShort, fmtDate, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
+import { effectiveMacroOf } from "@/lib/macroProfiling";
 
 const TH = "px-3 py-2 text-left text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -68,10 +69,17 @@ export function StudentTable({ students }) {
                 </p>
               </td>
               <td className="px-3 py-2.5">
-                <p className="text-[11.5px]">{student.interest_cluster || "Not classified"}</p>
-                {student.secondary_clusters && (
-                  <p className="text-[10px] text-muted-foreground">{student.secondary_clusters}</p>
-                )}
+                {(() => {
+                  const macro = effectiveMacroOf(student);
+                  return (
+                    <>
+                      <p className="text-[11.5px] font-medium">{macro ? macro.shortLabel : "—"}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {student.interest_cluster || "Cluster not classified"}
+                      </p>
+                    </>
+                  );
+                })()}
               </td>
               <td className="px-3 py-2.5">
                 <StatusCell value={student.assessment_status} />

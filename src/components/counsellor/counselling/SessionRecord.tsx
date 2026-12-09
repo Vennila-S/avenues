@@ -78,6 +78,34 @@ export function SessionRecord({ request, followups, user, onSaved }) {
       "Counselling record saved",
     );
 
+    try {
+      const sessions = await base44.entities.Session.list({ sort: "-scheduled_for", limit: 200 });
+      const linked = (sessions || []).find(
+        (session) =>
+          session.request_ref === request.request_ref ||
+          (session.student_ref === request.student_ref && session.status === "scheduled"),
+      );
+      if (linked?.id) {
+        await base44.entities.Session.update(linked.id, {
+          status: "completed",
+          permitted_summary: record.session_summary || linked.permitted_summary || "",
+          discussion_points: record.discussion_points || linked.discussion_points || "",
+          recommendations: record.recommendations || linked.recommendations || "",
+          next_steps: record.next_steps || linked.next_steps || "",
+          notes: record.observations || linked.notes || "",
+        });
+      }
+      const students = await base44.entities.Student.list({ sort: "full_name", limit: 400 });
+      const student = (students || []).find(
+        (row) => (row.student_ref || row.id) === request.student_ref || row.id === request.student_id,
+      );
+      if (student?.id) {
+        await base44.entities.Student.update(student.id, { referral_status: "completed" });
+      }
+    } catch {
+      // Request record is the source of truth if session sync fails in demo mode.
+    }
+
     if (record.follow_up_required) {
       try {
         await base44.entities.FollowUp.create({

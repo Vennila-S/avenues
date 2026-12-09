@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { Panel, Detail } from "@/components/counsellor/ui";
+import { toast } from "sonner";
+import { Download } from "lucide-react";
+import { Btn, Panel, Detail } from "@/components/counsellor/ui";
+import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import {
   COHORTS,
   cohortLabel,
@@ -113,7 +116,7 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
 
       <Block title="Individual guidance">
         <Row label="Requests" value={requests.length} />
-        <Row label="Referrals" value={requests.filter((r) => r.referral_source && r.referral_source !== "student_request").length} />
+        <Row label="Student requests" value={requests.filter((r) => !r.referral_source || r.referral_source === "student_request").length} />
         <Row label="Appointments scheduled" value={requests.filter((r) => r.appointment_date).length} />
         <Row label="Completed sessions" value={requests.filter((r) => r.status === "completed").length} />
         <Row label="Average pending waiting time" value={`${model.averageWait} days`} hint={`${model.waitingCount} request(s) waiting`} />
@@ -284,29 +287,54 @@ export function StudentHistoryReport({ students, groups, requests, guidance, fol
 }
 
 export function GroupReport({ groups, participants }) {
-  const [ref, setRef] = useState(groups[0]?.group_ref || "");
-  const group = groups.find((row) => row.group_ref === ref);
+  const completedGroups = groups.filter((row) => row.status === "completed");
+  const choices = completedGroups.length ? completedGroups : groups;
+  const [ref, setRef] = useState(choices[0]?.group_ref || "");
+  const [downloading, setDownloading] = useState(false);
+  const group = choices.find((row) => row.group_ref === ref) || choices[0];
 
   if (!group) return <p className="text-[11.5px] text-muted-foreground">No group sessions available for this report.</p>;
 
   const members = participants.filter((participant) => participant.group_ref === group.group_ref);
+  const canDownload = group.status === "completed";
+
+  async function handleDownload() {
+    if (downloading || !canDownload) return;
+    setDownloading(true);
+    try {
+      const filename = await downloadGroupSessionReport(group, members);
+      toast.success(`Downloaded ${filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not generate the group session report");
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <div className="space-y-3">
-      <label className="block max-w-sm">
-        <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Group</span>
-        <select
-          value={ref}
-          onChange={(event) => setRef(event.target.value)}
-          className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12px]"
-        >
-          {groups.map((row) => (
-            <option key={row.id} value={row.group_ref}>
-              {row.group_ref} · {row.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <label className="block min-w-[220px] flex-1 max-w-sm">
+          <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Group</span>
+          <select
+            value={group.group_ref}
+            onChange={(event) => setRef(event.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12px]"
+          >
+            {choices.map((row) => (
+              <option key={row.id} value={row.group_ref}>
+                {row.group_ref} · {row.name}
+                {row.status === "completed" ? "" : " (not completed)"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Btn onClick={handleDownload} disabled={!canDownload || downloading}>
+          <Download className="h-3 w-3" aria-hidden="true" />
+          {downloading ? "Preparing…" : "Download session report"}
+        </Btn>
+      </div>
 
       <Panel eyebrow="Group counselling report" title={group.name}>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -341,6 +369,7 @@ export function GroupReport({ groups, participants }) {
 
         <p className="mt-2 text-[9.5px] leading-relaxed text-muted-foreground">
           Individual confidential counselling information and raw assessment responses are never included in a group report.
+          {!canDownload && " Complete the session before downloading the PDF report."}
         </p>
       </Panel>
     </div>

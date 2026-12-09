@@ -8,15 +8,15 @@ import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls, selectCls } from "@/components/counsellor/ui";
-import { NewRequestForm } from "@/components/counsellor/counselling/NewRequestForm";
 import { RequestQueue } from "@/components/counsellor/counselling/RequestQueue";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
-import { PRIORITIES, labelFor, scopedStudents, toneFor, todayISO } from "@/lib/counsellor";
+import { PRIORITIES, labelFor, toneFor, todayISO } from "@/lib/counsellor";
 
 const STATUS_FILTERS = [
   { key: "open", label: "Open" },
-  { key: "requested", label: "Requested" },
-  { key: "scheduled", label: "Scheduled" },
+  { key: "requested", label: "Awaiting accept" },
+  { key: "acknowledged", label: "Accepted" },
+  { key: "scheduled", label: "Session created" },
   { key: "completed", label: "Completed" },
   { key: "escalated", label: "Escalated" },
   { key: "all", label: "All" },
@@ -29,11 +29,8 @@ function CounsellorCounsellingPage() {
   const [query, setQuery] = useState("");
 
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
-  const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const ticketsQ = useCollection(() => base44.entities.SupportTicket.list({ sort: "-received_date", limit: 100 }), []);
 
-  const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
-  const caseloadRefs = useMemo(() => new Set(caseload.map((s) => s.student_ref)), [caseload]);
   const requests = useMemo(() => {
     const isAdmin = user?.role === "admin";
     return requestsQ.items.filter(
@@ -87,7 +84,7 @@ function CounsellorCounsellingPage() {
       <PageHeader
         eyebrow="Individual counselling & referrals"
         title="Targeted counselling"
-        description="Schedule and record one-on-one sessions. Click any request to open the full session details, notes and recommendations."
+        description="Student requests appear here. Open a request, accept it, then create the individual session."
         actions={<Chip tone={counts.escalated ? "critical" : "neutral"}>{counts.escalated} escalated</Chip>}
       />
 
@@ -95,20 +92,10 @@ function CounsellorCounsellingPage() {
 
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Total requests" value={counts.total} hint={`${counts.waiting} currently waiting`} icon={ClipboardList} tone="ember" />
-        <Metric label="New requests" value={counts.new} hint="Awaiting acknowledgement" icon={Clock} tone="caution" />
+        <Metric label="New requests" value={counts.new} hint="Awaiting your acceptance" icon={Clock} tone="caution" />
         <Metric label="High priority" value={counts.high} hint="Routine guidance is not an emergency" icon={AlertTriangle} tone="critical" />
-        <Metric label="Appointments scheduled" value={counts.scheduled} hint={`${counts.completed} completed`} tone="info" />
+        <Metric label="Sessions created" value={counts.scheduled} hint={`${counts.completed} completed`} tone="info" />
       </div>
-
-      <NewRequestForm
-        students={caseload}
-        requests={requests}
-        user={user}
-        onCreated={() => {
-          requestsQ.refresh();
-          studentsQ.refresh();
-        }}
-      />
 
       <Panel
         eyebrow="Queue"

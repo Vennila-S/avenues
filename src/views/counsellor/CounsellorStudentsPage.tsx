@@ -110,9 +110,6 @@ function CounsellorStudentsPage() {
       if (filters.referral && student.referral_status !== filters.referral) return false;
       if (filters.pathway && student.pathway_status !== filters.pathway) return false;
       if (filters.followup && student.follow_up_status !== filters.followup) return false;
-      if (filters.language && student.preferred_language !== filters.language) return false;
-      if (filters.access === "yes" && !student.accessibility_support) return false;
-      if (filters.access === "no" && student.accessibility_support) return false;
       return true;
     });
   }, [caseload, filters]);

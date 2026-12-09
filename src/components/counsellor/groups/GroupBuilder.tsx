@@ -1,36 +1,72 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { CriteriaPanel } from "@/components/counsellor/groups/CriteriaPanel";
-import FilterPanel from "@/components/counsellor/groups/FilterPanel";
 import { MatchTable } from "@/components/counsellor/groups/MatchTable";
 import { SessionForm } from "@/components/counsellor/groups/SessionForm";
+import { Btn, Chip, EmptyRow, Panel, Segmented } from "@/components/counsellor/ui";
+import { buildAssessmentIndex, profileFor } from "@/lib/assessmentFilters";
+import { CAREER_CLUSTER_BY_KEY, type CareerClusterKey } from "@/lib/careerReport";
+import { addDaysISO, cohortObjective, cohortShort, fmtDate, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
 import {
-  activeFilterCount,
-  buildAssessmentIndex,
-  buildOptions,
-  matchesFilters,
-  profileFor,
-} from "@/lib/assessmentFilters";
-import { addDaysISO, cohortObjective, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
-import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
+  MACRO_PROFILE_BY_KEY,
+  type MacroProfileKey,
+  effectiveMacroOf,
+  topClusterKeyOf,
+} from "@/lib/macroProfiling";
+import { cn } from "@/lib/utils";
 
-// One screen: pick the institution, set the assessment filters, tick the matching
-// students and schedule the session. There is no step-by-step wizard.
-export function GroupBuilder({ user, students, groups, assessments, onDone }) {
+function studentMatchesCluster(student: any, clusterKey: string) {
+  if (!clusterKey) return true;
+  const top = topClusterKeyOf(student);
+  if (top === clusterKey) return true;
+  const label = CAREER_CLUSTER_BY_KEY[clusterKey as CareerClusterKey]?.label;
+  if (label && student.interest_cluster === label) return true;
+  return student.career_cluster_key === clusterKey;
+}
+
+// One screen: pick students by location/macro/cluster or from a saved profiling group,
+// then schedule the session. There is no step-by-step wizard.
+export function GroupBuilder({
+  user,
+  students,
+  groups,
+  assessments,
+  profilingGroups = [],
+  onDone,
+  initialMemberRefs = [],
+  initialMacro = "",
+  initialPath = "filters",
+  initialProfilingGroupId = "",
+}: {
+  user: any;
+  students: any[];
+  groups: any[];
+  assessments: any[];
+  profilingGroups?: any[];
+  onDone: (group: any, error?: any) => void;
+  initialMemberRefs?: string[];
+  initialMacro?: string;
+  initialPath?: "filters" | "profiling";
+  initialProfilingGroupId?: string;
+}) {
   const { online, saveDraft } = useSync();
+  const macroDef = initialMacro ? MACRO_PROFILE_BY_KEY[initialMacro as MacroProfileKey] : null;
+  const [path, setPath] = useState<"filters" | "profiling">(initialPath);
   const [cohort, setCohort] = useState("ix_x");
   const [district, setDistrict] = useState("");
   const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const [memberRefs, setMemberRefs] = useState<string[]>([]);
+  const [macro, setMacro] = useState(initialMacro || "");
+  const [cluster, setCluster] = useState("");
+  const [memberRefs, setMemberRefs] = useState<string[]>(initialMemberRefs);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [profilingGroupId, setProfilingGroupId] = useState(initialProfilingGroupId);
   const [form, setForm] = useState({
     name: "",
-    theme: "",
-    purpose: "",
+    theme: macroDef ? `Macro · ${macroDef.shortLabel}` : "",
+    purpose: macroDef ? `Group counselling for ${macroDef.shortLabel} (${macroDef.label}) students` : "",
     objective: cohortObjective("ix_x"),
     date: addDaysISO(7),
     start: "10:00",
@@ -41,9 +77,40 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
   const caseload = useMemo(() => scopedStudents(students, user), [students, user]);
   const index = useMemo(() => buildAssessmentIndex(assessments), [assessments]);
 
+  const visibleProfilingGroups = useMemo(
+    () =>
+      profilingGroups.filter(
+        (group) =>
+          group.status !== "archived" &&
+          (!user?.email || !group.counsellor_email || group.counsellor_email === user.email || user?.role === "admin"),
+      ),
+    [profilingGroups, user],
+  );
+
+  const seededProfilingRef = useRef(false);
+  useEffect(() => {
+    if (seededProfilingRef.current || !initialProfilingGroupId || !visibleProfilingGroups.length) return;
+    const group = visibleProfilingGroups.find((item) => item.id === initialProfilingGroupId);
+    if (!group) return;
+    seededProfilingRef.current = true;
+    setProfilingGroupId(group.id);
+    setMemberRefs(group.member_refs || []);
+    if (group.cohort) setCohort(group.cohort);
+    if (group.macro_profile_key) setMacro(group.macro_profile_key);
+    if (group.institution) setInstitution(group.institution);
+    const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
+    setForm((prev) => ({
+      ...prev,
+      name: group.name || prev.name,
+      theme: def ? `Macro · ${def.shortLabel}` : prev.theme,
+      purpose: def
+        ? `Group counselling for ${def.shortLabel} (${def.label}) — from profiling group “${group.name}”`
+        : prev.purpose,
+      objective: group.cohort ? cohortObjective(group.cohort) : prev.objective,
+    }));
+  }, [initialProfilingGroupId, visibleProfilingGroups]);
+
   const cohortStudents = useMemo(() => caseload.filter((student) => student.cohort === cohort), [caseload, cohort]);
-  // Only M&E-verified students who have completed an assessment are eligible
-  // for profile-based group counselling.
   const eligibleCohortStudents = useMemo(
     () =>
       cohortStudents.filter(
@@ -82,36 +149,24 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     [eligibleCohortStudents, district, block],
   );
 
-  // Filter options describe the cohort/district/block in scope; matching is limited to the
-  // single institution the group is being formed at.
-  const scope = useMemo(
+  const matched = useMemo(
     () =>
       eligibleCohortStudents.filter(
         (student) =>
-          (!district || student.district === district) && (!block || student.block === block),
+          (!district || student.district === district) &&
+          (!block || student.block === block) &&
+          (!institution || student.school === institution) &&
+          (!macro || effectiveMacroOf(student)?.key === macro) &&
+          studentMatchesCluster(student, cluster),
       ),
-    [eligibleCohortStudents, district, block],
+    [eligibleCohortStudents, district, block, institution, macro, cluster],
   );
-  // The list covers the whole cohort and block in scope, so a filter always shows
-  // the students it matches. The institution narrows it once the group is under way.
-  const candidates = useMemo(
-    () => (institution ? scope.filter((student) => student.school === institution) : scope),
-    [scope, institution],
-  );
+
   const profiles = useMemo(
-    () => new Map(candidates.map((student) => [student.id, profileFor(student, index)])),
-    [candidates, index],
+    () => new Map(matched.map((student) => [student.id, profileFor(student, index)])),
+    [matched, index],
   );
-  // Options and their counts describe exactly the students being filtered: each
-  // menu is counted over the students the other applied filters allow.
-  const dimensions = useMemo(
-    () => buildOptions([...profiles.values()], cohort, filters),
-    [profiles, cohort, filters],
-  );
-  const matched = useMemo(
-    () => candidates.filter((student) => matchesFilters(profiles.get(student.id), filters)),
-    [candidates, profiles, filters],
-  );
+
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return matched;
@@ -122,35 +177,39 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     () => caseload.filter((student) => memberRefs.includes(student.student_ref || student.id)),
     [caseload, memberRefs],
   );
-  // The group's institution is the one chosen above or, before that, the school of
-  // the students already ticked.
   const groupInstitution = institution || selectedStudents[0]?.school || "";
   const context = useMemo(() => {
-    const sample = selectedStudents[0] || candidates[0];
+    const sample = selectedStudents[0] || matched[0];
     return {
       institution: sample?.school || institution || "",
       district: sample?.district || district || "",
       block: sample?.block || block || "",
       students: matched.length,
     };
-  }, [selectedStudents, candidates, matched, institution, district, block]);
+  }, [selectedStudents, matched, institution, district, block]);
 
-  const activeCount = activeFilterCount(filters);
-  const autoTheme = [filters.cluster, filters.personality].filter(Boolean).join(" · ");
+  const autoTheme = [
+    cluster ? CAREER_CLUSTER_BY_KEY[cluster as CareerClusterKey]?.label : "",
+    macro ? MACRO_PROFILE_BY_KEY[macro as MacroProfileKey]?.shortLabel : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const warnings = useMemo(() => {
     const list = [];
     if (selectedStudents.length === 0) {
       list.push({ key: "empty", tone: "critical", text: "Select at least one matching student before saving." });
     }
-    const matchedIds = new Set(matched.map((student) => student.id));
-    const stale = selectedStudents.filter((student) => !matchedIds.has(student.id));
-    if (stale.length) {
-      list.push({
-        key: "stale",
-        tone: "caution",
-        text: `${stale.length} selected student(s) no longer match the current filters or institution.`,
-      });
+    if (path === "filters") {
+      const matchedIds = new Set(matched.map((student) => student.id));
+      const stale = selectedStudents.filter((student) => !matchedIds.has(student.id));
+      if (stale.length) {
+        list.push({
+          key: "stale",
+          tone: "caution",
+          text: `${stale.length} selected student(s) no longer match the current filters or institution.`,
+        });
+      }
     }
     const incomplete = selectedStudents.filter((student) => !profileFor(student, index).assessed);
     if (incomplete.length) {
@@ -160,7 +219,7 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
         text: `${incomplete.length} selected student(s) have not completed M&E verification and psychometric assessment.`,
       });
     }
-    if (excludedCount > 0) {
+    if (excludedCount > 0 && path === "filters") {
       list.push({
         key: "excluded",
         tone: "info",
@@ -182,7 +241,7 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
       });
     }
     return list;
-  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount]);
+  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path]);
 
   const groupRef = useMemo(() => nextRef("EKH-GRP", groups, "group_ref"), [groups]);
   const ready = Boolean(
@@ -193,22 +252,12 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  function setFilter(key, value) {
-    setFilters((prev) => {
-      const next = { ...prev };
-      if (value) next[key] = value;
-      else delete next[key];
-      return next;
-    });
-  }
-
   function changeCohort(next) {
     setCohort(next);
     setInstitution("");
     setDistrict("");
     setBlock("");
     setMemberRefs([]);
-    setFilters({});
     setField("objective", cohortObjective(next));
   }
 
@@ -230,13 +279,57 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     setMemberRefs([]);
   }
 
+  function changeMacro(next) {
+    setMacro(next);
+    setCluster("");
+    setMemberRefs([]);
+    const def = next ? MACRO_PROFILE_BY_KEY[next as MacroProfileKey] : null;
+    if (def) {
+      setForm((prev) => ({
+        ...prev,
+        theme: prev.theme || `Macro · ${def.shortLabel}`,
+        purpose: prev.purpose || `Group counselling for ${def.shortLabel} (${def.label}) students`,
+      }));
+    }
+  }
+
+  function changeCluster(next) {
+    setCluster(next);
+    setMemberRefs([]);
+    const label = next ? CAREER_CLUSTER_BY_KEY[next as CareerClusterKey]?.label : "";
+    if (label) {
+      setForm((prev) => ({
+        ...prev,
+        theme: prev.theme || label,
+      }));
+    }
+  }
+
   function toggleMember(student) {
     const ref = student.student_ref || student.id;
     const adding = !memberRefs.includes(ref);
-    // The first student ticked decides the institution, so the rest of the list
-    // stays inside that school.
     if (adding && !institution && student.school) setInstitution(student.school);
     setMemberRefs((prev) => (prev.includes(ref) ? prev.filter((item) => item !== ref) : [...prev, ref]));
+  }
+
+  function applyProfilingGroup(group) {
+    if (!group) return;
+    setProfilingGroupId(group.id);
+    const refs = group.member_refs || [];
+    setMemberRefs(refs);
+    if (group.cohort) setCohort(group.cohort);
+    if (group.macro_profile_key) setMacro(group.macro_profile_key);
+    if (group.institution) setInstitution(group.institution);
+    const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
+    setForm((prev) => ({
+      ...prev,
+      name: group.name || prev.name,
+      theme: def ? `Macro · ${def.shortLabel}` : prev.theme,
+      purpose: def
+        ? `Group counselling for ${def.shortLabel} (${def.label}) — from profiling group “${group.name}”`
+        : prev.purpose,
+      objective: group.cohort ? cohortObjective(group.cohort) : prev.objective,
+    }));
   }
 
   async function submit(status) {
@@ -270,6 +363,9 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
       excused_refs: [],
       cross_institution: false,
       cross_institution_reason: "",
+      profiling_group_id: profilingGroupId || "",
+      macro_profile_key: macro || "",
+      career_cluster_key: cluster || "",
     };
 
     try {
@@ -318,60 +414,132 @@ export function GroupBuilder({ user, students, groups, assessments, onDone }) {
     }
   }
 
+  const sessionColumn = (
+    <div className="min-w-0">
+      <SessionForm
+        form={form}
+        setField={setField}
+        groupRef={groupRef}
+        selectedCount={memberRefs.length}
+        warnings={warnings}
+        onSubmit={submit}
+        saving={saving}
+        ready={ready}
+        online={online}
+      />
+    </div>
+  );
+
   return (
     <div className="space-y-4">
-      <CriteriaPanel
-        cohort={cohort}
-        onCohort={changeCohort}
-        district={district}
-        onDistrict={changeDistrict}
-        districts={districts}
-        block={block}
-        onBlock={changeBlock}
-        blocks={blocks}
-        institutions={institutions}
-        institution={institution}
-        onInstitution={changeInstitution}
-        context={context}
-      />
-
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-4">
-          <FilterPanel
-            dimensions={dimensions}
-            filters={filters}
-            onChange={setFilter}
-            onClear={() => setFilters({})}
-            activeCount={activeCount}
-            matchCount={matched.length}
-          />
-          <MatchTable
-            students={visible}
-            profiles={profiles}
-            memberRefs={memberRefs}
-            onToggle={toggleMember}
-            onSelectAll={() => setMemberRefs(visible.map((student) => student.student_ref || student.id))}
-            onClear={() => setMemberRefs([])}
-            search={search}
-            onSearch={setSearch}
-            institution={institution}
-          />
-        </div>
-
-        <div className="xl:sticky xl:top-16 xl:self-start">
-          <SessionForm
-            form={form}
-            setField={setField}
-            groupRef={groupRef}
-            selectedCount={memberRefs.length}
-            warnings={warnings}
-            onSubmit={submit}
-            saving={saving}
-            ready={ready}
-            online={online}
-          />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          options={[
+            { key: "filters", label: "Create by filters" },
+            { key: "profiling", label: "From profiling groups", count: visibleProfilingGroups.length },
+          ]}
+          value={path}
+          onChange={(key) => setPath(key as "filters" | "profiling")}
+        />
+        <p className="text-[11px] text-muted-foreground">
+          {path === "filters"
+            ? "Filter by location, macro and cluster, tick students, then fill the session record."
+            : "Pick a saved profiling group, then fill the session record."}
+        </p>
       </div>
+
+      {path === "filters" ? (
+        <>
+          <CriteriaPanel
+            cohort={cohort}
+            onCohort={changeCohort}
+            district={district}
+            onDistrict={changeDistrict}
+            districts={districts}
+            block={block}
+            onBlock={changeBlock}
+            blocks={blocks}
+            institutions={institutions}
+            institution={institution}
+            onInstitution={changeInstitution}
+            macro={macro}
+            onMacro={changeMacro}
+            cluster={cluster}
+            onCluster={changeCluster}
+            context={context}
+          />
+
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <MatchTable
+              students={visible}
+              profiles={profiles}
+              memberRefs={memberRefs}
+              onToggle={toggleMember}
+              onSelectAll={() => setMemberRefs(visible.map((student) => student.student_ref || student.id))}
+              onClear={() => setMemberRefs([])}
+              search={search}
+              onSearch={setSearch}
+              institution={institution}
+            />
+            {sessionColumn}
+          </div>
+        </>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <Panel
+            eyebrow="Profiling groups"
+            title="Choose a saved group"
+            description="These are groups you named on Profiling. Selecting one loads the students into the session form."
+            action={<Chip tone="neutral">{visibleProfilingGroups.length} available</Chip>}
+          >
+            {visibleProfilingGroups.length === 0 ? (
+              <EmptyRow
+                title="No profiling groups yet"
+                description="Open Profiling, confirm macros, save a named group, then return here to schedule the session."
+                action={
+                  <Btn variant="outline" onClick={() => setPath("filters")}>
+                    Use filters instead
+                  </Btn>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-border/70 rounded-xl border border-border">
+                {visibleProfilingGroups.map((group) => {
+                  const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
+                  const selected = profilingGroupId === group.id;
+                  return (
+                    <li key={group.id}>
+                      <button
+                        type="button"
+                        onClick={() => applyProfilingGroup(group)}
+                        className={cn(
+                          "flex w-full flex-wrap items-start justify-between gap-3 px-3 py-3 text-left transition-colors",
+                          selected ? "bg-primary/8 ring-1 ring-inset ring-primary/25" : "hover:bg-secondary/40",
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-medium text-foreground">{group.name}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {def ? `${def.shortLabel} — ${def.label}` : "Macro not set"} ·{" "}
+                            {(group.member_refs || []).length} students
+                            {group.institution ? ` · ${group.institution}` : ""}
+                            {group.cohort ? ` · ${cohortShort(group.cohort)}` : ""}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] text-muted-foreground">
+                            Saved {fmtDate(group.created_date)}
+                          </p>
+                        </div>
+                        {selected ? <Chip tone="positive">Selected</Chip> : <Chip tone="neutral">Use for session</Chip>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+          {sessionColumn}
+        </div>
+      )}
     </div>
   );
 }

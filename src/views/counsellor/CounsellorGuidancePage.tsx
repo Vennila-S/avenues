@@ -12,13 +12,13 @@ import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { cohortShort, fmtDate, labelFor, scopedStudents, toneFor } from "@/lib/counsellor";
 
 const TABS = [
-  { key: "stream", label: "Stream & subject exploration" },
-  { key: "pathway", label: "Career pathway plans" },
+  { key: "stream", label: "Stream & subject mapping (IX–X)" },
+  { key: "pathway", label: "Career pathway plans (XI+)" },
 ];
 
 export function CounsellorGuidancePage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("pathway");
+  const [tab, setTab] = useState("stream");
 
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const guidanceQ = useCollection(() => base44.entities.GuidanceRecord.list({ sort: "-updated_date", limit: 300 }), []);
@@ -53,7 +53,7 @@ export function CounsellorGuidancePage() {
       <PageHeader
         eyebrow="Pathway plans & stream guidance"
         title="Guidance records"
-        description="Career action plans from assessment pathways (XI–XII / College). Class IX–X use stream exploration. Open a student to build, download and save the plan on their profile."
+        description="Class IX–X: simple stream and subject mapping from the assessment. Classes XI–XII / College: career pathway plans. Select a student, edit recommendations, then save and download the report on their profile."
       />
 
       <OfflineNotice />
@@ -67,14 +67,18 @@ export function CounsellorGuidancePage() {
         <Metric label="Action underway" value={stats.actioned} hint={`${stats.completed} completed`} icon={Compass} tone="positive" />
       </div>
 
-      <Panel eyebrow="Register" title={tab === "stream" ? "Stream & subject exploration records" : "Career pathway plans"} dense>
+      <Panel
+        eyebrow="Register"
+        title={tab === "stream" ? "Stream & subject mapping reports" : "Career pathway plans"}
+        dense
+      >
         {kindRecords.length === 0 ? (
           <div className="p-4">
             <EmptyRow
-              title={tab === "stream" ? "No exploration records yet" : "No pathway plans yet"}
+              title={tab === "stream" ? "No stream mapping reports yet" : "No pathway plans yet"}
               description={
                 tab === "stream"
-                  ? "Start with a student from Classes IX–X. Guidance stays exploratory and is never presented as a permanent stream decision."
+                  ? "Pick a Class IX–X student → review info → edit stream recommendations → pick subjects → save & download."
                   : "Start with a student in Classes XI–XII or College. Plans can offer several realistic options rather than one recommendation."
               }
             />
@@ -135,8 +139,8 @@ export function CounsellorGuidancePage() {
 
       <Panel
         eyebrow="Not started"
-        title={tab === "stream" ? "Students awaiting exploration guidance" : "Students without a pathway plan"}
-        description="Individual counselling and plans are only required where the cohort calls for them. Starting a plan does not oblige the student to follow it."
+        title={tab === "stream" ? "Class IX–X students without mapping yet" : "Students without a pathway plan"}
+        description="Only eligible cohorts appear here. Class IX–X get stream & subject mapping; XI+ get pathway plans."
       >
         {notStarted.length === 0 ? (
           <p className="text-[11.5px] text-muted-foreground">Every eligible student has a record. Nothing is outstanding.</p>

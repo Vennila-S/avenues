@@ -15,8 +15,9 @@ import {
   subjectExplorationOptions,
   topClusterPathwayPlans,
 } from "@/lib/careerReport";
+import { macroForCluster } from "@/lib/macroProfiling";
 
-const STORE_STORAGE_KEY = "avenues.demo.store.v11";
+const STORE_STORAGE_KEY = "avenues.demo.store.v10";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysFromNow = (n: number) => {
@@ -356,6 +357,12 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
           : "",
       interest_cluster: topCluster?.label || interest || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].label,
       career_cluster_key: topCluster?.key || CAREER_CLUSTERS[index % CAREER_CLUSTERS.length].key,
+      macro_profile_key:
+        isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus)
+          ? macroForCluster(topCluster?.key)?.key || null
+          : null,
+      macro_profile_source:
+        isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus) ? "assessment" : null,
       career_report,
       mbti_type: isVerified ? mbti : "",
       learning_style: isVerified ? LEARNING_STYLES[index % LEARNING_STYLES.length] : "",
@@ -602,8 +609,8 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
       cohort: student.cohort,
       status,
       priority: index % 4 === 0 ? "urgent" : index % 3 === 0 ? "high" : "routine",
-      source: index % 2 ? "student_request" : "assessment_observation",
-      referral_source: index % 2 ? "student_request" : "assessment_observation",
+      source: "student_request",
+      referral_source: "student_request",
       presenting_concern:
         index === 0
           ? "Reviewing Social & Investigative profile & allied health options"
@@ -1315,6 +1322,7 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
     Student: students,
     Assessment: buildMockAssessments(students),
     CounsellingGroup: groups,
+    ProfilingGroup: [],
     CounsellingRequest: buildMockRequests(students, counsellorEmail),
     GuidanceRecord: buildMockGuidance(students, counsellorEmail),
     FollowUp: buildMockFollowUps(students, counsellorEmail),

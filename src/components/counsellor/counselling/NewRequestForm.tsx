@@ -2,15 +2,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Btn, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
-import { PRIORITIES, REFERRAL_SOURCES, cohortShort, nextRef, todayISO } from "@/lib/counsellor";
+import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { PRIORITIES, STUDENT_REQUEST_SOURCE, cohortShort, nextRef, todayISO } from "@/lib/counsellor";
 
 export function NewRequestForm({ students, requests, user, onCreated }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     student_ref: "",
-    referral_source: "student_request",
     presenting_concern: "",
     priority: "routine",
   });
@@ -40,7 +39,8 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
         institution: selected.school || "",
         cohort: selected.cohort,
         request_date: todayISO(),
-        referral_source: form.referral_source,
+        referral_source: STUDENT_REQUEST_SOURCE,
+        source: STUDENT_REQUEST_SOURCE,
         presenting_concern: form.presenting_concern,
         priority: form.priority,
         status: "requested",
@@ -53,8 +53,8 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
       if (selected.id) {
         await base44.entities.Student.update(selected.id, { referral_status: "requested" });
       }
-      toast.success("Counselling request logged");
-      setForm({ student_ref: "", referral_source: "student_request", presenting_concern: "", priority: "routine" });
+      toast.success("Student counselling request logged");
+      setForm({ student_ref: "", presenting_concern: "", priority: "routine" });
       setOpen(false);
       onCreated?.();
     } catch (error) {
@@ -72,9 +72,9 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
         className="flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-2.5 text-left text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
       >
         <span className="inline-flex items-center gap-1.5">
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Log a new counselling request or referral
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Log a student counselling request
         </span>
-        <span className="text-[10px]">Only where a request, referral or identified need exists</span>
+        <span className="text-[10px]">Individual sessions start from a student request</span>
       </button>
     );
   }
@@ -82,8 +82,8 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
   return (
     <Panel
       eyebrow="New request"
-      title="Log a counselling request"
-      description="Individual counselling is targeted and request-based. Record where the request came from and what the student needs."
+      title="Log a student counselling request"
+      description="Individual counselling is request-based. Source is always the student — record what they asked for and priority."
       action={
         <Btn variant="ghost" onClick={() => setOpen(false)}>
           <X className="h-3 w-3" aria-hidden="true" /> Close
@@ -105,19 +105,7 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
             ))}
           </select>
         </Field>
-        <Field label="Referral source">
-          <select
-            value={form.referral_source}
-            onChange={(event) => setForm({ ...form, referral_source: event.target.value })}
-            className={selectCls}
-          >
-            {REFERRAL_SOURCES.map((source) => (
-              <option key={source.key} value={source.key}>
-                {source.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <Detail label="Request source" value="Student request" />
         <Field label="Priority" hint="Routine career guidance is not a safeguarding emergency.">
           <select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className={selectCls}>
             {PRIORITIES.map((priority) => (
@@ -130,11 +118,11 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
         <Field label="Institution" className="sm:col-span-1">
           <input value={selected?.school || ""} readOnly className={inputCls} placeholder="Set by the student record" />
         </Field>
-        <Field label="Presenting concern" className="sm:col-span-2">
+        <Field label="Presenting concern" className="sm:col-span-2" hint="What the student has asked to discuss.">
           <textarea
             value={form.presenting_concern}
             onChange={(event) => setForm({ ...form, presenting_concern: event.target.value })}
-            placeholder="What the student or referrer has raised"
+            placeholder="What the student has raised"
             className={textareaCls}
           />
         </Field>

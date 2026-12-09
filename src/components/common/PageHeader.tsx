@@ -1,4 +1,4 @@
-export function PageHeader({ eyebrow, title, description, actions }) {
+export function PageHeader({ eyebrow, title, description, actions = undefined }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-6">
       <div className="min-w-0">
