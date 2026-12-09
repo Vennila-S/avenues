@@ -66,7 +66,21 @@ export default function StudentReportsView() {
   const isVerified = student.registration_status === "verified";
   const assessment = isVerified ? (assessments[selectedIdx] || assessments[0]) : null;
   const latestGuidance = guidance[0];
+  const canViewReports = hasRbacPermission("student", "assessments_manage", "view");
   const canExport = hasRbacPermission("student", "programme_settings", "export");
+
+  if (!canViewReports) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Permission restricted" title="My reports & history" description="Access controlled by Super Admin RBAC Permissions." />
+        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+          <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
+          <h2 className="mt-3 font-heading text-lg font-semibold">Assessment reports are currently restricted</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Contact your programme administrator or Super Admin to restore access.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!assessment) {
     return (

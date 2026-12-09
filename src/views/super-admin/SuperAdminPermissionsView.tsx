@@ -280,10 +280,7 @@ const ROW_METADATA: Record<
     defaults: { student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
     options: {
       student: [{ value: "—", label: "No access" }],
-      me: [
-        { value: "—", label: "No access" },
-        { value: "View only", label: "View assignments only" },
-      ],
+      me: [{ value: "—", label: "No access" }],
       counsellor: [
         { value: "View assigned", label: "View assigned caseload" },
         { value: "—", label: "Restricted" },
@@ -329,10 +326,7 @@ const ROW_METADATA: Record<
     defaults: { student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
     options: {
       student: [{ value: "—", label: "No access" }],
-      me: [
-        { value: "—", label: "No access" },
-        { value: "View only", label: "View accounts only" },
-      ],
+      me: [{ value: "—", label: "No access" }],
       counsellor: [{ value: "—", label: "No access" }],
       admin: [
         { value: "Restricted", label: "Blocked (Super Admin only)" },

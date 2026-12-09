@@ -465,7 +465,7 @@ export default function SuperAdminAssignmentsView() {
       {/* Group / Cohort Filter & Bulk Assignment Section */}
       <SectionCard
         title="Group students by profile & assign / reassign counsellor"
-        description="Filter by district, block, institution, class, MBTI/RIASEC profile or report readiness, select a group of eligible students, and assign or reassign them together."
+        description="Filter by district, block, institution, class, MBTI/RIASEC profile or eligibility status, select a group of eligible students, and assign or reassign them together."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -515,7 +515,7 @@ export default function SuperAdminAssignmentsView() {
               },
               {
                 key: "eligibility",
-                label: "Group / Readiness",
+                label: "Group / Eligibility",
                 value: eligibilityFilter,
                 onChange: (v) => { setEligibilityFilter(v); setPage(1); },
                 options: [

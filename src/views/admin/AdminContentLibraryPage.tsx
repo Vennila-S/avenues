@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, RotateCcw, Upload } from "lucide-react";
+import { SuperAdminProvider } from "@/components/super-admin/SuperAdminProvider";
+import SuperAdminContentView from "@/views/super-admin/SuperAdminContentView";
 import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, Panel } from "@/components/counsellor/ui";
@@ -34,7 +36,9 @@ const KINDS: CounsellorContentKind[] = [
 
 export default function AdminContentLibraryPage() {
   const { user } = useAuth();
-  const canEditContent = hasRbacPermission(workspaceOf(user), "content_library", "edit");
+  const role = workspaceOf(user);
+  const canEditContent = hasRbacPermission(role, "content_library", "edit");
+  const hasFullPower = hasRbacPermission(role, "content_library", "approve");
   const [kind, setKind] = useState<CounsellorContentKind>("scholarship");
   const [rows, setRows] = useState<ContentRow[]>([]);
   const [uploaded, setUploaded] = useState(false);
@@ -53,6 +57,16 @@ export default function AdminContentLibraryPage() {
   }, [refresh]);
 
   const previewCols = useMemo(() => meta.fields.slice(0, 4).map((f) => f.key), [meta]);
+
+  if (hasFullPower) {
+    return (
+      <AdminRbacGate resourceKey="content_library" title="Content & question bank">
+        <SuperAdminProvider allowDelegatedAdmin>
+          <SuperAdminContentView />
+        </SuperAdminProvider>
+      </AdminRbacGate>
+    );
+  }
 
   return (
     <AdminRbacGate resourceKey="content_library" title="Content library uploads">
