@@ -68,7 +68,8 @@ function textOrDash(value?: string) {
 export async function downloadGroupSessionReport(
   group: GroupLike,
   participants: ParticipantLike[] = [],
-): Promise<string> {
+  options: { returnBlob?: boolean } = {},
+): Promise<string | { filename: string; blob: Blob }> {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -251,6 +252,9 @@ export async function downloadGroupSessionReport(
   }
 
   const filename = `${safeName(group.group_ref || group.name || "group")}-session-report.pdf`;
+  if (options.returnBlob) {
+    return { filename, blob: pdf.output("blob") as Blob };
+  }
   pdf.save(filename);
   return filename;
 }

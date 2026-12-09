@@ -34,7 +34,7 @@ export default function CounsellorProfilingPage() {
       <PageHeader
         eyebrow="Profiling"
         title="Profile students into 5 macro groups"
-        description="Confirm Technology, Biology, Commerce, Psychology or Legal for assessed students. Save named profiling groups here, then schedule sessions from Group counselling."
+        description="Confirm Technology, Biology, Commerce, Psychology or Legal, then group by district, block and institution so students are not combined on macro alone. Schedule sessions from Group counselling."
         actions={
           <Segmented
             options={[

@@ -31,9 +31,36 @@ type Props = {
   onGroupSaved?: () => void;
 };
 
+/** Distinct non-empty values among selected students for a location field. */
+function distinctLocations(students: any[], field: "district" | "block" | "school") {
+  return [...new Set(students.map((s) => String(s[field] || "").trim()).filter(Boolean))];
+}
+
+/**
+ * Group formation must stay geographically coherent: same macro alone is not enough.
+ * Returns an error message when district / block / institution disagree across the selection.
+ */
+function geographyGroupError(picked: any[]) {
+  const districts = distinctLocations(picked, "district");
+  const blocks = distinctLocations(picked, "block");
+  const schools = distinctLocations(picked, "school");
+  if (districts.length > 1) {
+    return "Selected students span more than one district — filter by district (or pick one location) before grouping";
+  }
+  if (blocks.length > 1) {
+    return "Selected students span more than one block — filter by block (or pick one location) before grouping";
+  }
+  if (schools.length > 1) {
+    return "Selected students span more than one institution — filter by institution (or pick one school) before grouping";
+  }
+  return null;
+}
+
 export function MacroProfilingBoard({ user, students, loading, onChanged, onGroupSaved }: Props) {
   const [macroFilter, setMacroFilter] = useState<MacroProfileKey | "">("");
   const [cohort, setCohort] = useState("");
+  const [district, setDistrict] = useState("");
+  const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
   const [onlyUnconfirmed, setOnlyUnconfirmed] = useState(false);
   const [search, setSearch] = useState("");
@@ -47,14 +74,36 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
   const caseload = useMemo(() => scopedStudents(students, user), [students, user]);
   const assessed = useMemo(() => caseload.filter(studentIsAssessed), [caseload]);
 
-  const institutions = useMemo(() => {
-    const names: string[] = [];
-    for (const student of assessed) {
-      const school = String(student.school || "").trim();
-      if (school && !names.includes(school)) names.push(school);
-    }
-    return names.sort((a, b) => a.localeCompare(b));
-  }, [assessed]);
+  const districts = useMemo(
+    () => [...new Set(assessed.map((s) => String(s.district || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [assessed],
+  );
+
+  const blocks = useMemo(
+    () =>
+      [
+        ...new Set(
+          assessed
+            .filter((s) => !district || s.district === district)
+            .map((s) => String(s.block || "").trim())
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    [assessed, district],
+  );
+
+  const institutions = useMemo(
+    () =>
+      [
+        ...new Set(
+          assessed
+            .filter((s) => (!district || s.district === district) && (!block || s.block === block))
+            .map((s) => String(s.school || "").trim())
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    [assessed, district, block],
+  );
 
   const counts = useMemo(() => {
     const map = Object.fromEntries(MACRO_PROFILES.map((m) => [m.key, 0])) as Record<MacroProfileKey, number>;
@@ -78,13 +127,27 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       .filter((row) => {
         if (macroFilter && row.effective?.key !== macroFilter && row.draft !== macroFilter) return false;
         if (cohort && row.student.cohort !== cohort) return false;
+        if (district && row.student.district !== district) return false;
+        if (block && row.student.block !== block) return false;
         if (institution && row.student.school !== institution) return false;
         if (onlyUnconfirmed && row.confirmed) return false;
         if (!term) return true;
-        const hay = `${row.student.full_name} ${row.student.student_ref || ""} ${row.effective?.shortLabel || ""}`.toLowerCase();
+        const hay =
+          `${row.student.full_name} ${row.student.student_ref || ""} ${row.student.district || ""} ${row.student.block || ""} ${row.student.school || ""} ${row.effective?.shortLabel || ""}`.toLowerCase();
         return hay.includes(term);
       });
-  }, [assessed, cohort, drafts, institution, macroFilter, onlyUnconfirmed, search]);
+  }, [assessed, block, cohort, district, drafts, institution, macroFilter, onlyUnconfirmed, search]);
+
+  function setDistrictFilter(value: string) {
+    setDistrict(value);
+    setBlock("");
+    setInstitution("");
+  }
+
+  function setBlockFilter(value: string) {
+    setBlock(value);
+    setInstitution("");
+  }
 
   function toggle(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -130,7 +193,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
   function openSaveGroup() {
     const picked = assessed.filter((s) => selected.includes(s.id));
     if (picked.length < 2) {
-      toast.error("Select at least 2 students with the same macro profile");
+      toast.error("Select at least 2 students who share macro and location");
       return;
     }
     const macros = new Set(picked.map((s) => effectiveMacroOf(s)?.key || drafts[s.id]).filter(Boolean));
@@ -138,9 +201,26 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       toast.error("Selected students must share one macro profile — filter first, then select");
       return;
     }
+    const geoError = geographyGroupError(picked);
+    if (geoError) {
+      toast.error(geoError);
+      return;
+    }
     const macroKey = [...macros][0] as MacroProfileKey;
     const macro = MACRO_PROFILES.find((m) => m.key === macroKey);
-    setGroupName(macro ? `${macro.shortLabel} group` : "Profiling group");
+    const place =
+      distinctLocations(picked, "school")[0] ||
+      distinctLocations(picked, "block")[0] ||
+      distinctLocations(picked, "district")[0] ||
+      "";
+    const placeShort = place ? place.replace(/ Higher Secondary School$/i, "").replace(/ Secondary School$/i, "") : "";
+    setGroupName(
+      macro
+        ? placeShort
+          ? `${placeShort} · ${macro.shortLabel}`
+          : `${macro.shortLabel} group`
+        : "Profiling group",
+    );
     setNamingOpen(true);
   }
 
@@ -157,18 +237,27 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       toast.error("Selected students must share one macro profile");
       return;
     }
+    const geoError = geographyGroupError(picked);
+    if (geoError) {
+      toast.error(geoError);
+      return;
+    }
     setSavingGroup(true);
     try {
       const existing = await base44.entities.ProfilingGroup.list({ sort: "-created_date", limit: 200 });
       const groupRef = nextRef("EKH-PRF", existing, "group_ref");
-      const schools = [...new Set(picked.map((s) => s.school).filter(Boolean))];
+      const schools = distinctLocations(picked, "school");
+      const groupDistricts = distinctLocations(picked, "district");
+      const groupBlocks = distinctLocations(picked, "block");
       await base44.entities.ProfilingGroup.create({
         group_ref: groupRef,
         name,
         macro_profile_key: macroKey,
         member_refs: picked.map((s) => s.student_ref || s.id),
         member_count: picked.length,
-        institution: schools.length === 1 ? schools[0] : "",
+        district: groupDistricts[0] || "",
+        block: groupBlocks[0] || "",
+        institution: schools[0] || "",
         cohort: picked[0]?.cohort || "",
         counsellor_email: user?.email || "",
         counsellor_name: user?.full_name || "Career counsellor",
@@ -216,7 +305,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
 
       <Panel
         title="Profile assessed students"
-        description="Assessment top cluster → 5 macro groups. Confirm or change, then group students with the same macro."
+        description="Confirm or change macro, then filter by district, block and institution (any combination, or All). Groups must share macro and location — not macro alone."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Chip tone="neutral">{assessed.length} assessed</Chip>
@@ -224,7 +313,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
           </div>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <label className="block">
             <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Macro profile
@@ -233,6 +322,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
               value={macroFilter}
               onChange={(e) => setMacroFilter(e.target.value as MacroProfileKey | "")}
               className={selectCls}
+              aria-label="Macro profile"
             >
               <option value="">All macros</option>
               {MACRO_PROFILES.map((m) => (
@@ -257,9 +347,50 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
           </label>
           <label className="block">
             <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              District
+            </span>
+            <select
+              value={district}
+              onChange={(e) => setDistrictFilter(e.target.value)}
+              className={selectCls}
+              aria-label="District"
+            >
+              <option value="">All districts</option>
+              {districts.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              Block
+            </span>
+            <select
+              value={block}
+              onChange={(e) => setBlockFilter(e.target.value)}
+              className={selectCls}
+              aria-label="Block"
+            >
+              <option value="">All blocks</option>
+              {blocks.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Institution
             </span>
-            <select value={institution} onChange={(e) => setInstitution(e.target.value)} className={selectCls}>
+            <select
+              value={institution}
+              onChange={(e) => setInstitution(e.target.value)}
+              className={selectCls}
+              aria-label="Institution"
+            >
               <option value="">All institutions</option>
               {institutions.map((name) => (
                 <option key={name} value={name}>
@@ -275,11 +406,12 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Name or reference"
+              placeholder="Name, ref, place or school"
               className={selectCls}
+              aria-label="Search"
             />
           </label>
-          <label className="flex items-end gap-2 pb-2">
+          <label className="flex items-end gap-2 pb-2 sm:col-span-2">
             <input
               type="checkbox"
               checked={onlyUnconfirmed}
@@ -293,7 +425,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
 
       <Panel
         title={`${rows.length} student${rows.length === 1 ? "" : "s"}`}
-        description="Suggested macro comes from the top assessment cluster. You can change it before grouping."
+        description="Suggested macro comes from the top assessment cluster. Group only students who share the same macro and the same district, block and institution."
         action={
           <div className="flex flex-wrap gap-2">
             <Btn variant="outline" onClick={toggleAllVisible}>
@@ -359,7 +491,10 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
                           {student.full_name}
                         </Link>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {student.student_ref} · {cohortShort(student.cohort)} · {student.school || "—"}
+                          {student.student_ref} · {cohortShort(student.cohort)}
+                          {student.district ? ` · ${student.district}` : ""}
+                          {student.block ? ` · ${student.block}` : ""}
+                          {` · ${student.school || "—"}`}
                         </p>
                       </td>
                       <td className="px-3 py-2.5">
@@ -437,8 +572,8 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
               Name this profiling group
             </p>
             <p className="mt-1 text-[12px] text-muted-foreground">
-              It will appear under the Groups tab. You can open it later for details, export, or a counselling
-              session.
+              Members share one macro and the same district, block and institution. It appears under Groups for
+              export or a counselling session.
             </p>
             <label className="mt-4 block">
               <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -474,7 +609,10 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
             That cluster maps into one of 5 macros: Technology, Biology, Commerce, Psychology, Legal.
           </li>
           <li>You confirm or change the macro here.</li>
-          <li>Select students in the same macro → save a named profiling group under Groups.</li>
+          <li>
+            Filter by district, block and/or institution (or leave All), select students who share the same macro
+            and location → save a named profiling group under Groups.
+          </li>
           <li>From Groups or Group counselling, turn a profiling group into a session.</li>
         </ol>
       </div>

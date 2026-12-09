@@ -6,26 +6,16 @@ import { MatchTable } from "@/components/counsellor/groups/MatchTable";
 import { SessionForm } from "@/components/counsellor/groups/SessionForm";
 import { Btn, Chip, EmptyRow, Panel, Segmented } from "@/components/counsellor/ui";
 import { buildAssessmentIndex, profileFor } from "@/lib/assessmentFilters";
-import { CAREER_CLUSTER_BY_KEY, type CareerClusterKey } from "@/lib/careerReport";
 import { addDaysISO, cohortObjective, cohortShort, fmtDate, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
+import { appendCounsellorAudit } from "@/lib/demoStoreOps";
 import {
   MACRO_PROFILE_BY_KEY,
   type MacroProfileKey,
   effectiveMacroOf,
-  topClusterKeyOf,
 } from "@/lib/macroProfiling";
 import { cn } from "@/lib/utils";
 
-function studentMatchesCluster(student: any, clusterKey: string) {
-  if (!clusterKey) return true;
-  const top = topClusterKeyOf(student);
-  if (top === clusterKey) return true;
-  const label = CAREER_CLUSTER_BY_KEY[clusterKey as CareerClusterKey]?.label;
-  if (label && student.interest_cluster === label) return true;
-  return student.career_cluster_key === clusterKey;
-}
-
-// One screen: pick students by location/macro/cluster or from a saved profiling group,
+// One screen: pick students by location/macro or from a saved profiling group,
 // then schedule the session. There is no step-by-step wizard.
 export function GroupBuilder({
   user,
@@ -58,7 +48,6 @@ export function GroupBuilder({
   const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
   const [macro, setMacro] = useState(initialMacro || "");
-  const [cluster, setCluster] = useState("");
   const [memberRefs, setMemberRefs] = useState<string[]>(initialMemberRefs);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
@@ -71,6 +60,7 @@ export function GroupBuilder({
     date: addDaysISO(7),
     start: "10:00",
     end: "11:30",
+    mode: "",
     venue: "",
   });
 
@@ -97,6 +87,8 @@ export function GroupBuilder({
     setMemberRefs(group.member_refs || []);
     if (group.cohort) setCohort(group.cohort);
     if (group.macro_profile_key) setMacro(group.macro_profile_key);
+    if (group.district) setDistrict(group.district);
+    if (group.block) setBlock(group.block);
     if (group.institution) setInstitution(group.institution);
     const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
     setForm((prev) => ({
@@ -156,10 +148,9 @@ export function GroupBuilder({
           (!district || student.district === district) &&
           (!block || student.block === block) &&
           (!institution || student.school === institution) &&
-          (!macro || effectiveMacroOf(student)?.key === macro) &&
-          studentMatchesCluster(student, cluster),
+          (!macro || effectiveMacroOf(student)?.key === macro),
       ),
-    [eligibleCohortStudents, district, block, institution, macro, cluster],
+    [eligibleCohortStudents, district, block, institution, macro],
   );
 
   const profiles = useMemo(
@@ -188,12 +179,7 @@ export function GroupBuilder({
     };
   }, [selectedStudents, matched, institution, district, block]);
 
-  const autoTheme = [
-    cluster ? CAREER_CLUSTER_BY_KEY[cluster as CareerClusterKey]?.label : "",
-    macro ? MACRO_PROFILE_BY_KEY[macro as MacroProfileKey]?.shortLabel : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const autoTheme = macro ? MACRO_PROFILE_BY_KEY[macro as MacroProfileKey]?.shortLabel || "" : "";
 
   const warnings = useMemo(() => {
     const list = [];
@@ -240,12 +226,31 @@ export function GroupBuilder({
           .join(", ")}).`,
       });
     }
+    if (!form.mode) {
+      list.push({
+        key: "mode",
+        tone: "caution",
+        text: "Choose whether this session is online or offline.",
+      });
+    } else if (form.mode === "in_person" && !form.venue.trim()) {
+      list.push({
+        key: "venue",
+        tone: "caution",
+        text: "Offline sessions need a venue before you can confirm.",
+      });
+    }
     return list;
-  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path]);
+  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path, form.mode, form.venue]);
 
   const groupRef = useMemo(() => nextRef("EKH-GRP", groups, "group_ref"), [groups]);
   const ready = Boolean(
-    groupInstitution && memberRefs.length > 0 && form.date && form.start && form.end && form.venue.trim(),
+    groupInstitution &&
+      memberRefs.length > 0 &&
+      form.date &&
+      form.start &&
+      form.end &&
+      form.mode &&
+      (form.mode === "online" || form.venue.trim()),
   );
 
   function setField(key, value) {
@@ -281,7 +286,6 @@ export function GroupBuilder({
 
   function changeMacro(next) {
     setMacro(next);
-    setCluster("");
     setMemberRefs([]);
     const def = next ? MACRO_PROFILE_BY_KEY[next as MacroProfileKey] : null;
     if (def) {
@@ -289,18 +293,6 @@ export function GroupBuilder({
         ...prev,
         theme: prev.theme || `Macro · ${def.shortLabel}`,
         purpose: prev.purpose || `Group counselling for ${def.shortLabel} (${def.label}) students`,
-      }));
-    }
-  }
-
-  function changeCluster(next) {
-    setCluster(next);
-    setMemberRefs([]);
-    const label = next ? CAREER_CLUSTER_BY_KEY[next as CareerClusterKey]?.label : "";
-    if (label) {
-      setForm((prev) => ({
-        ...prev,
-        theme: prev.theme || label,
       }));
     }
   }
@@ -319,6 +311,8 @@ export function GroupBuilder({
     setMemberRefs(refs);
     if (group.cohort) setCohort(group.cohort);
     if (group.macro_profile_key) setMacro(group.macro_profile_key);
+    if (group.district) setDistrict(group.district);
+    if (group.block) setBlock(group.block);
     if (group.institution) setInstitution(group.institution);
     const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
     setForm((prev) => ({
@@ -350,8 +344,8 @@ export function GroupBuilder({
       scheduled_date: form.date,
       start_time: form.start,
       end_time: form.end,
-      venue: form.venue,
-      mode: "in_person",
+      venue: form.mode === "online" ? form.venue.trim() || "Online" : form.venue.trim(),
+      mode: form.mode === "online" ? "online" : "in_person",
       objective: form.objective || cohortObjective(cohort),
       status,
       documentation_status: "pending",
@@ -365,7 +359,7 @@ export function GroupBuilder({
       cross_institution_reason: "",
       profiling_group_id: profilingGroupId || "",
       macro_profile_key: macro || "",
-      career_cluster_key: cluster || "",
+      career_cluster_key: "",
     };
 
     try {
@@ -428,7 +422,7 @@ export function GroupBuilder({
         />
         <p className="text-[11px] text-muted-foreground">
           {path === "filters"
-            ? "Filter by location, macro and cluster, tick students, then fill the session record."
+            ? "Filter by location and macro, tick students, then fill the session record."
             : "Pick a saved profiling group, then fill the session record."}
         </p>
       </div>
@@ -449,8 +443,6 @@ export function GroupBuilder({
             onInstitution={changeInstitution}
             macro={macro}
             onMacro={changeMacro}
-            cluster={cluster}
-            onCluster={changeCluster}
             context={context}
           />
 

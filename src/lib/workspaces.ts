@@ -84,6 +84,47 @@ export function navFor(user: any) {
   return WORKSPACES.filter((workspace) => workspace.key === mine);
 }
 
+/** Shared Admin operations — same labels in Admin and Super Admin (path prefix differs). */
+export type AdminOpsNavItem = {
+  key: "dashboard" | "students" | "uploads" | "registration" | "records" | "reports" | "content_library";
+  label: string;
+  icon: LucideIcon;
+  /** Path segment after workspace root (`/admin` or `/super-admin/ops`). Empty = workspace root. */
+  segment: string;
+  exact?: boolean;
+  /** RBAC resource that must allow at least view for the item to appear for Admin. */
+  rbacKey?: string;
+  /** When true, only the Admin workspace shows this item (not Super Admin ops). */
+  adminOnly?: boolean;
+};
+
+export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, segment: "", exact: true },
+  { key: "students", label: "Student records", icon: Users, segment: "students", rbacKey: "student_records_view" },
+  { key: "uploads", label: "Bulk uploads", icon: UploadCloud, segment: "uploads", rbacKey: "bulk_import" },
+  { key: "registration", label: "Verification progress", icon: ClipboardCheck, segment: "registration", rbacKey: "me_verification" },
+  { key: "records", label: "Permitted records", icon: FolderOpen, segment: "records", rbacKey: "student_records_view" },
+  { key: "reports", label: "Reports & downloads", icon: FileText, segment: "reports", rbacKey: "programme_settings" },
+  {
+    key: "content_library",
+    label: "Content library uploads",
+    icon: BookOpen,
+    segment: "content-library",
+    adminOnly: true,
+  },
+];
+
+function adminOpsItems(basePath: string, { includeAdminOnly = false }: { includeAdminOnly?: boolean } = {}) {
+  return ADMIN_OPS_NAV.filter((item) => includeAdminOnly || !item.adminOnly).map((item) => ({
+    label: item.label,
+    icon: item.icon,
+    to: item.segment ? `${basePath}/${item.segment}` : basePath,
+    exact: item.exact,
+    rbacKey: item.rbacKey,
+    key: item.key,
+  }));
+}
+
 export const WORKSPACE_NAV = {
   student: {
     subtitle: "Student workspace",
@@ -134,7 +175,12 @@ export const WORKSPACE_NAV = {
   },
   admin: {
     subtitle: "Admin workspace",
-    groups: [{ label: "Administration", items: [{ label: "Dashboard", icon: ShieldCheck, to: "/admin", exact: true }] }],
+    groups: [
+      {
+        label: "Admin operations",
+        items: adminOpsItems("/admin", { includeAdminOnly: true }),
+      },
+    ],
   },
   super_admin: {
     subtitle: "Super admin",
@@ -153,13 +199,8 @@ export const WORKSPACE_NAV = {
       },
       {
         label: "Admin operations (inherited)",
-        items: [
-          { label: "Student records", icon: Users, to: "/super-admin/ops/students" },
-          { label: "Bulk uploads", icon: UploadCloud, to: "/super-admin/ops/uploads" },
-          { label: "Verification progress", icon: ClipboardCheck, to: "/super-admin/ops/registration" },
-          { label: "Permitted records", icon: FolderOpen, to: "/super-admin/ops/records" },
-          { label: "Reports & downloads", icon: FileText, to: "/super-admin/ops/reports" },
-        ],
+        // Same labels as Admin; Super Admin already has its own Dashboard under Governance.
+        items: adminOpsItems("/super-admin/ops").filter((item) => item.key !== "dashboard"),
       },
     ],
   },

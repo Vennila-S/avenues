@@ -6,8 +6,10 @@ import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
+import { exportGroupSessionSummary, type ExportFormat } from "@/lib/counsellorReportExports";
 import { cohortShort, fmtDate, journeyIndex, todayISO } from "@/lib/counsellor";
 import { appendCounsellorAudit } from "@/lib/demoStoreOps";
+import { hasRbacPermission } from "@/lib/rbac";
 
 const ATTENDANCE_OPTIONS = [
   { key: "present", label: "Present", tone: "positive" },
@@ -96,41 +98,55 @@ export function GroupSession({ group, students, participants, requests, onSaved 
     [outcomes],
   );
 
-  async function downloadReport() {
+  function buildRoster() {
+    return members.map((student) => {
+      const ref = student.student_ref || student.id;
+      const participant = participants.find((row) => row.student_ref === ref);
+      const outcome = outcomeFor(ref);
+      return {
+        id: participant?.id || ref,
+        student_ref: ref,
+        student_name: student.full_name || participant?.student_name || "Student",
+        class_year: student.grade || participant?.class_year || "",
+        attendance: attendance[ref] || participant?.attendance || "not_confirmed",
+        participation_notes: outcome.participation_notes || participant?.participation_notes || "",
+        questions_raised: outcome.questions_raised || participant?.questions_raised || "",
+        exploration_required: outcome.exploration_required,
+        referral_required: outcome.referral_required,
+        follow_up_required: outcome.follow_up_required,
+      };
+    });
+  }
+
+  function sessionPayload() {
+    return {
+      ...group,
+      topics: logger.topics || group.topics,
+      themes: logger.themes || group.themes,
+      common_discussion: logger.common_discussion || group.common_discussion,
+      group_notes: logger.group_notes || group.group_notes,
+      feedback: logger.feedback || group.feedback,
+      recommendations: logger.recommendations || group.recommendations,
+      next_steps: logger.next_steps || group.next_steps,
+    };
+  }
+
+  async function downloadReport(format: ExportFormat = "pdf") {
     if (downloading) return;
+    if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+      toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+      return;
+    }
     setDownloading(true);
     try {
-      const roster = members.map((student) => {
-        const ref = student.student_ref || student.id;
-        const participant = participants.find((row) => row.student_ref === ref);
-        const outcome = outcomeFor(ref);
-        return {
-          id: participant?.id || ref,
-          student_ref: ref,
-          student_name: student.full_name || participant?.student_name || "Student",
-          class_year: student.grade || participant?.class_year || "",
-          attendance: attendance[ref] || participant?.attendance || "not_confirmed",
-          participation_notes: outcome.participation_notes || participant?.participation_notes || "",
-          questions_raised: outcome.questions_raised || participant?.questions_raised || "",
-          exploration_required: outcome.exploration_required,
-          referral_required: outcome.referral_required,
-          follow_up_required: outcome.follow_up_required,
-        };
-      });
-      const filename = await downloadGroupSessionReport(
-        {
-          ...group,
-          topics: logger.topics || group.topics,
-          themes: logger.themes || group.themes,
-          common_discussion: logger.common_discussion || group.common_discussion,
-          group_notes: logger.group_notes || group.group_notes,
-          feedback: logger.feedback || group.feedback,
-          recommendations: logger.recommendations || group.recommendations,
-          next_steps: logger.next_steps || group.next_steps,
-        },
-        roster,
-      );
-      toast.success(`Downloaded ${filename}`);
+      const roster = buildRoster();
+      if (format === "pdf") {
+        const filename = await downloadGroupSessionReport(sessionPayload(), roster);
+        toast.success(`Downloaded ${filename}`);
+      } else {
+        exportGroupSessionSummary({ group: sessionPayload(), participants: roster, format });
+        toast.success(`Downloaded group session ${format.toUpperCase()}`);
+      }
     } catch (error) {
       console.error(error);
       toast.error("Could not generate the group session report");
@@ -445,10 +461,18 @@ export function GroupSession({ group, students, participants, requests, onSaved 
             Back to groups
           </Link>
           {group.status === "completed" && (
-            <Btn variant="outline" onClick={downloadReport} disabled={downloading}>
-              <Download className="h-3 w-3" aria-hidden="true" />
-              {downloading ? "Preparing…" : "Download report"}
-            </Btn>
+            <>
+              <Btn variant="outline" onClick={() => downloadReport("pdf")} disabled={downloading}>
+                <Download className="h-3 w-3" aria-hidden="true" />
+                {downloading ? "Preparing…" : "PDF"}
+              </Btn>
+              <Btn variant="outline" onClick={() => downloadReport("excel")} disabled={downloading}>
+                <Download className="h-3 w-3" aria-hidden="true" /> Excel
+              </Btn>
+              <Btn variant="outline" onClick={() => downloadReport("csv")} disabled={downloading}>
+                <Download className="h-3 w-3" aria-hidden="true" /> CSV
+              </Btn>
+            </>
           )}
           <Btn variant="outline" onClick={save} disabled={saving}>
             <Save className="h-3 w-3" aria-hidden="true" /> Save draft

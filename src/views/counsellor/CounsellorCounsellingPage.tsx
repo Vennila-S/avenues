@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useNavigate } from "@/lib/router";
 import { toast } from "sonner";
 import { AlertTriangle, ClipboardList, Clock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -9,54 +10,81 @@ import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls, selectCls } from "@/components/counsellor/ui";
 import { RequestQueue } from "@/components/counsellor/counselling/RequestQueue";
+import { CreateIndividualSessionForm } from "@/components/counsellor/counselling/CreateIndividualSessionForm";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
-import { PRIORITIES, labelFor, toneFor, todayISO } from "@/lib/counsellor";
+import { PRIORITIES, labelFor, scopedStudents, toneFor, todayISO } from "@/lib/counsellor";
 
 const STATUS_FILTERS = [
-  { key: "open", label: "Open" },
-  { key: "requested", label: "Awaiting accept" },
-  { key: "acknowledged", label: "Accepted" },
-  { key: "scheduled", label: "Session created" },
+  { key: "request", label: "Request" },
+  { key: "pending", label: "Pending" },
   { key: "completed", label: "Completed" },
-  { key: "escalated", label: "Escalated" },
-  { key: "all", label: "All" },
 ];
+
+function matchesStatusFilter(request: any, status: string) {
+  if (status === "request") return request.status === "requested";
+  if (status === "completed") return ["completed", "closed"].includes(request.status);
+  // Pending: accepted, under review, session created, escalated — not yet finished
+  return !["requested", "completed", "closed"].includes(request.status);
+}
 
 function CounsellorCounsellingPage() {
   const { user } = useAuth();
-  const [status, setStatus] = useState("open");
+  const navigate = useNavigate();
+  const [status, setStatus] = useState("request");
   const [priority, setPriority] = useState("");
   const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
 
+  const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
   const ticketsQ = useCollection(() => base44.entities.SupportTicket.list({ sort: "-received_date", limit: 100 }), []);
 
+  const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
+  const caseloadRefs = useMemo(
+    () => new Set(caseload.map((student) => student.student_ref).filter(Boolean)),
+    [caseload],
+  );
+
   const requests = useMemo(() => {
-    const isAdmin = user?.role === "admin";
+    const isAdmin = user?.role === "admin" || user?.role === "super_admin";
     return requestsQ.items.filter(
       (row) => isAdmin || !row.counsellor_email || row.counsellor_email === user?.email || caseloadRefs.has(row.student_ref),
     );
   }, [requestsQ.items, user, caseloadRefs]);
 
-  const counts = useMemo(
+  const filterCounts = useMemo(
     () => ({
-      total: requests.length,
-      new: requests.filter((request) => request.status === "requested").length,
-      awaitingAck: requests.filter((request) => request.status === "requested" && request.waiting_days >= 0).length,
-      high: requests.filter((request) => ["high", "urgent"].includes(request.priority) && !["closed", "completed"].includes(request.status)).length,
-      scheduled: requests.filter((request) => request.status === "scheduled").length,
-      completed: requests.filter((request) => request.status === "completed").length,
-      escalated: requests.filter((request) => request.escalation_flag && request.escalation_status !== "resolved").length,
-      waiting: requests.filter((request) => ["requested", "acknowledged", "under_review"].includes(request.status)).length,
+      request: requests.filter((row) => matchesStatusFilter(row, "request")).length,
+      pending: requests.filter((row) => matchesStatusFilter(row, "pending")).length,
+      completed: requests.filter((row) => matchesStatusFilter(row, "completed")).length,
     }),
     [requests],
   );
 
+  const counts = useMemo(
+    () => ({
+      total: requests.length,
+      new: filterCounts.request,
+      high: requests.filter(
+        (request) => ["high", "urgent"].includes(request.priority) && !["closed", "completed"].includes(request.status),
+      ).length,
+      scheduled: requests.filter((request) => request.status === "scheduled").length,
+      completed: filterCounts.completed,
+      escalated: requests.filter((request) => request.escalation_flag && request.escalation_status !== "resolved").length,
+      waiting: filterCounts.pending,
+    }),
+    [requests, filterCounts],
+  );
+
+  const tabOptions = STATUS_FILTERS.map((item) => ({
+    ...item,
+    count: filterCounts[item.key as keyof typeof filterCounts],
+  }));
+
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return requests.filter((request) => {
-      if (status === "open" && ["closed", "completed"].includes(request.status)) return false;
-      if (status !== "open" && status !== "all" && request.status !== status) return false;
+      if (!matchesStatusFilter(request, status)) return false;
       if (priority && request.priority !== priority) return false;
       if (term) {
         const haystack = `${request.student_name} ${request.request_ref} ${request.institution} ${request.presenting_concern || ""}`.toLowerCase();
@@ -84,18 +112,49 @@ function CounsellorCounsellingPage() {
       <PageHeader
         eyebrow="Individual counselling & referrals"
         title="Targeted counselling"
-        description="Student requests appear here. Open a request, accept it, then create the individual session."
-        actions={<Chip tone={counts.escalated ? "critical" : "neutral"}>{counts.escalated} escalated</Chip>}
+        description="Review student requests, work pending cases, or create an individual session yourself."
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip tone={counts.escalated ? "critical" : "neutral"}>{counts.escalated} escalated</Chip>
+            {!creating && (
+              <CreateIndividualSessionForm
+                students={caseload}
+                requests={requests}
+                user={user}
+                open={false}
+                onOpenChange={setCreating}
+              />
+            )}
+          </div>
+        }
       />
 
       <OfflineNotice />
 
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Total requests" value={counts.total} hint={`${counts.waiting} currently waiting`} icon={ClipboardList} tone="ember" />
+        <Metric label="Total requests" value={counts.total} hint={`${counts.waiting} pending`} icon={ClipboardList} tone="ember" />
         <Metric label="New requests" value={counts.new} hint="Awaiting your acceptance" icon={Clock} tone="caution" />
         <Metric label="High priority" value={counts.high} hint="Routine guidance is not an emergency" icon={AlertTriangle} tone="critical" />
         <Metric label="Sessions created" value={counts.scheduled} hint={`${counts.completed} completed`} tone="info" />
       </div>
+
+      {creating && (
+        <CreateIndividualSessionForm
+          students={caseload}
+          requests={requests}
+          user={user}
+          open={creating}
+          onOpenChange={setCreating}
+          onCreated={(requestRef) => {
+            requestsQ.refresh();
+            studentsQ.refresh();
+            setStatus("pending");
+            if (requestRef) {
+              navigate({ to: "/counsellor/counselling/$requestId", params: { requestId: requestRef } });
+            }
+          }}
+        />
+      )}
 
       <Panel
         eyebrow="Queue"
@@ -122,7 +181,7 @@ function CounsellorCounsellingPage() {
         }
       >
         <div className="border-b border-border px-4 py-2">
-          <Segmented options={STATUS_FILTERS} value={status} onChange={setStatus} />
+          <Segmented options={tabOptions} value={status} onChange={setStatus} />
         </div>
         <RequestQueue requests={visible} />
       </Panel>

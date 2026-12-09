@@ -7,7 +7,6 @@ import { KpiCards } from "@/components/admin/overview/KpiCards";
 import { ActionQueue } from "@/components/admin/overview/ActionQueue";
 import { BaseSummary } from "@/components/admin/overview/BaseSummary";
 import { OpsActivity } from "@/components/admin/overview/OpsActivity";
-import { FreshnessBar } from "@/components/admin/overview/FreshnessBar";
 
 function AdminOverviewPage() {
   return <Overview />;
@@ -20,7 +19,7 @@ function Overview() {
     <div className="space-y-4">
       <PageTitle
         eyebrow="Admin – assigned programme scope"
-        title="Operations overview"
+        title="Dashboard"
         description="Your student data management position for the EKH-IYEP programme: records to review, corrections in flight, imports and the two programme bases."
         actions={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10.5px] font-semibold text-primary">
@@ -31,7 +30,6 @@ function Overview() {
       />
 
       <div className="mt-4 space-y-4">
-        <FreshnessBar />
         <KpiCards />
         <ActionQueue />
         <BaseSummary />

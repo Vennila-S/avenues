@@ -1,6 +1,7 @@
 "use client";
 
 import { useNavigate, useSearch } from "@/lib/router";
+import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { AssessmentRecords } from "@/components/admin/records/AssessmentRecords";
 import { CounsellingRecords } from "@/components/admin/records/CounsellingRecords";
 import { TaskBoard } from "@/components/admin/records/TaskBoard";
@@ -18,10 +19,11 @@ function AdminRecordsPage() {
   const navigate = useNavigate();
 
   return (
+    <AdminRbacGate resourceKey="student_records_view" title="Permitted records">
     <div className="space-y-4">
       <PageTitle
-        eyebrow="Permitted records & operational activities"
-        title="Permitted student, assessment and counselling records"
+        eyebrow="Permitted records"
+        title="Permitted records"
         description="Operational information only, within your assigned permissions. Raw assessment responses, confidential counselling notes and safeguarding records are not available in this workspace."
       />
 
@@ -86,6 +88,7 @@ function AdminRecordsPage() {
         </Card>
       )}
     </div>
+    </AdminRbacGate>
   );
 }
 

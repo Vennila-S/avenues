@@ -8,12 +8,14 @@ import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, Segmented } from "@/components/counsellor/ui";
 import { MonthlyReport, StudentHistoryReport, GroupReport } from "@/components/counsellor/reports/Reports";
+import { DownloadsPanel } from "@/components/counsellor/reports/DownloadsPanel";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { scopedStudents, todayISO } from "@/lib/counsellor";
 import { hasRbacPermission } from "@/lib/rbac";
 import { toast } from "sonner";
 
 const TABS = [
+  { key: "downloads", label: "Downloads" },
   { key: "monthly", label: "Monthly summary" },
   { key: "student", label: "Student history" },
   { key: "group", label: "Group session" },
@@ -21,7 +23,7 @@ const TABS = [
 
 function CounsellorReportsPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("monthly");
+  const [tab, setTab] = useState("downloads");
 
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
@@ -31,21 +33,43 @@ function CounsellorReportsPage() {
   const mentorshipQ = useCollection(() => base44.entities.MentorshipEvent.list({ sort: "event_date", limit: 100 }), []);
   const ticketsQ = useCollection(() => base44.entities.SupportTicket.list({ sort: "-received_date", limit: 100 }), []);
   const participantsQ = useCollection(() => base44.entities.GroupParticipant.list({ limit: 400 }), []);
+  const assessmentsQ = useCollection(() => base44.entities.Assessment.list({ sort: "-taken_date", limit: 400 }), []);
 
   const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
   const refs = useMemo(() => new Set(caseload.map((student) => student.student_ref)), [caseload]);
+  const assessments = useMemo(
+    () =>
+      assessmentsQ.items.filter(
+        (row) => refs.has(row.student_ref) || caseload.some((s) => s.id === row.student_id || s.email === row.student_email),
+      ),
+    [assessmentsQ.items, refs, caseload],
+  );
   const groups = useMemo(
     () => groupsQ.items.filter((group) => !group.counsellor_email || group.counsellor_email === user?.email || user?.role === "admin"),
     [groupsQ.items, user],
   );
   const guidance = useMemo(() => guidanceQ.items.filter((record) => refs.has(record.student_ref)), [guidanceQ.items, refs]);
+  const requests = useMemo(
+    () =>
+      requestsQ.items.filter(
+        (request) => !request.counsellor_email || request.counsellor_email === user?.email || user?.role === "admin" || refs.has(request.student_ref),
+      ),
+    [requestsQ.items, user, refs],
+  );
+  const followups = useMemo(
+    () =>
+      followupsQ.items.filter(
+        (item) => !item.counsellor_email || item.counsellor_email === user?.email || user?.role === "admin" || refs.has(item.student_ref),
+      ),
+    [followupsQ.items, user, refs],
+  );
 
   return (
     <div className="space-y-4">
       <PageHeader
         eyebrow="Reports & programme monitoring"
         title="Operational reporting"
-        description="Aggregated operational information for the counselling programme. Confidential case detail is never included."
+        description="Filter once, pick a pack, then download Excel, CSV or PDF in one click. Confidential case detail is never included."
         actions={
           <button
             type="button"
@@ -58,7 +82,7 @@ function CounsellorReportsPage() {
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/50 hover:text-primary"
           >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print / export
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print view
           </button>
         }
       />
@@ -70,46 +94,60 @@ function CounsellorReportsPage() {
         <p className="text-[10.5px] text-muted-foreground">Reporting period: current cycle · as at {todayISO()}</p>
       </div>
 
-      <Panel
-        eyebrow={tab === "monthly" ? "Annexure F" : tab === "student" ? "Permitted report" : "Session report"}
-        title={
-          tab === "monthly"
-            ? "Monthly operational summary"
-            : tab === "student"
-              ? "Individual student counselling history"
-              : "Group counselling session report"
-        }
-        description={
-          tab === "monthly"
-            ? "Coverage, assessment, counselling, pathway and programme indicators for your authorised scope."
-            : tab === "student"
-              ? "A printable summary of one student's counselling journey, excluding confidential notes."
-              : "A printable session report with attendance and shared discussion themes."
-        }
-      >
-        {tab === "monthly" && (
-          <MonthlyReport
+      {tab === "downloads" ? (
+        <Panel eyebrow="Bulk & filtered exports" title="Report downloads">
+          <DownloadsPanel
             students={caseload}
             groups={groups}
-            requests={requestsQ.items}
+            requests={requests}
             guidance={guidance}
-            followups={followupsQ.items}
-            mentorship={mentorshipQ.items}
-            tickets={ticketsQ.items}
-            availability={user?.data?.counsellor_availability}
+            followups={followups}
+            participants={participantsQ.items}
+            assessments={assessments}
           />
-        )}
-        {tab === "student" && (
-          <StudentHistoryReport
-            students={caseload}
-            groups={groups}
-            requests={requestsQ.items}
-            guidance={guidance}
-            followups={followupsQ.items}
-          />
-        )}
-        {tab === "group" && <GroupReport groups={groups} participants={participantsQ.items} />}
-      </Panel>
+        </Panel>
+      ) : (
+        <Panel
+          eyebrow={tab === "monthly" ? "Annexure F" : tab === "student" ? "Permitted report" : "Session report"}
+          title={
+            tab === "monthly"
+              ? "Monthly operational summary"
+              : tab === "student"
+                ? "Individual student counselling history"
+                : "Group counselling session report"
+          }
+          description={
+            tab === "monthly"
+              ? "Coverage, assessment, counselling, pathway and programme indicators for your authorised scope."
+              : tab === "student"
+                ? "A printable summary of one student's counselling journey, excluding confidential notes."
+                : "A printable session report with attendance and shared discussion themes."
+          }
+        >
+          {tab === "monthly" && (
+            <MonthlyReport
+              students={caseload}
+              groups={groups}
+              requests={requests}
+              guidance={guidance}
+              followups={followups}
+              mentorship={mentorshipQ.items}
+              tickets={ticketsQ.items}
+              availability={user?.data?.counsellor_availability}
+            />
+          )}
+          {tab === "student" && (
+            <StudentHistoryReport
+              students={caseload}
+              groups={groups}
+              requests={requests}
+              guidance={guidance}
+              followups={followups}
+            />
+          )}
+          {tab === "group" && <GroupReport groups={groups} participants={participantsQ.items} />}
+        </Panel>
+      )}
 
       <p className="text-[10px] leading-relaxed text-muted-foreground">
         District expenditure, contract milestones, financial forecasting and district-level staffing vacancies are not part

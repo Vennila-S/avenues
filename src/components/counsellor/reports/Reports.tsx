@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { Btn, Panel, Detail } from "@/components/counsellor/ui";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
+import { exportGroupSessionSummary, exportMonthlySummaryTable, type ExportFormat } from "@/lib/counsellorReportExports";
+import { hasRbacPermission } from "@/lib/rbac";
 import {
   COHORTS,
   cohortLabel,
@@ -82,10 +84,64 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
       followUpsOpen: followups.filter((item) => item.status !== "closed").length,
       followUpsOverdue: followups.filter((item) => item.status !== "closed" && item.due_date < new Date().toISOString().slice(0, 10)).length,
       byLanguage,
+      completedRequests: completedRequests.length,
     };
   }, [students, groups, requests, guidance, followups, mentorship, tickets]);
 
+  const exportRows = useMemo(
+    () => [
+      { section: "Coverage", indicator: "Eligible cohort", value: model.eligible },
+      { section: "Coverage", indicator: "Registered students", value: model.registered },
+      { section: "Coverage", indicator: "Students reached", value: model.reached },
+      { section: "Assessment", indicator: "Assessments assigned", value: model.assessmentAssigned },
+      { section: "Assessment", indicator: "Completed", value: model.assessmentCompleted },
+      { section: "Assessment", indicator: "Reports reviewed", value: model.assessmentReviewed },
+      { section: "Group counselling", indicator: "Groups formed", value: groups.length },
+      { section: "Group counselling", indicator: "Sessions completed", value: groups.filter((g) => g.status === "completed").length },
+      { section: "Group counselling", indicator: "Attendance %", value: model.attendance },
+      { section: "Individual guidance", indicator: "Requests", value: requests.length },
+      { section: "Individual guidance", indicator: "Completed sessions", value: model.completedRequests },
+      { section: "Individual guidance", indicator: "Average wait (days)", value: model.averageWait },
+      { section: "Pathway plans", indicator: "Plans generated", value: model.plansGenerated },
+      { section: "Pathway plans", indicator: "Plans shared", value: model.plansShared },
+      { section: "Pathway plans", indicator: "Plans completed", value: model.plansCompleted },
+      { section: "Follow-ups", indicator: "Open", value: model.followUpsOpen },
+      { section: "Follow-ups", indicator: "Overdue", value: model.followUpsOverdue },
+      { section: "Helpdesk", indicator: "Tickets received", value: model.ticketsReceived },
+      { section: "Helpdesk", indicator: "Tickets resolved", value: model.ticketsResolved },
+      { section: "Mentorship", indicator: "Events completed", value: model.mentorshipCompleted },
+      { section: "Staffing", indicator: "Availability", value: availability || "Available" },
+      { section: "Staffing", indicator: "Assigned workload", value: students.length },
+    ],
+    [model, groups, requests, students, availability],
+  );
+
+  function handleMonthlyExport(format: ExportFormat) {
+    if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+      toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+      return;
+    }
+    try {
+      const result = exportMonthlySummaryTable({ format, rows: exportRows });
+      toast.success(`Downloaded ${result.filename}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not export the monthly summary.");
+    }
+  }
+
   return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Download</span>
+        {(["pdf", "excel", "csv"] as ExportFormat[]).map((format) => (
+          <Btn key={format} variant="outline" onClick={() => handleMonthlyExport(format)}>
+            <Download className="h-3 w-3" aria-hidden="true" />
+            {format.toUpperCase()}
+          </Btn>
+        ))}
+      </div>
+
     <div className="grid gap-3 lg:grid-cols-2">
       <Block title="Coverage">
         <Row label="Eligible cohort" value={model.eligible} />
@@ -186,6 +242,7 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
           milestones and district staffing vacancies sit with authorised management and finance roles.
         </p>
       </div>
+    </div>
     </div>
   );
 }
@@ -298,12 +355,21 @@ export function GroupReport({ groups, participants }) {
   const members = participants.filter((participant) => participant.group_ref === group.group_ref);
   const canDownload = group.status === "completed";
 
-  async function handleDownload() {
+  async function handleDownload(format: ExportFormat = "pdf") {
     if (downloading || !canDownload) return;
+    if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+      toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+      return;
+    }
     setDownloading(true);
     try {
-      const filename = await downloadGroupSessionReport(group, members);
-      toast.success(`Downloaded ${filename}`);
+      if (format === "pdf") {
+        const filename = await downloadGroupSessionReport(group, members);
+        toast.success(`Downloaded ${filename}`);
+      } else {
+        exportGroupSessionSummary({ group, participants: members, format });
+        toast.success(`Downloaded group session ${format.toUpperCase()}`);
+      }
     } catch (error) {
       console.error(error);
       toast.error("Could not generate the group session report");
@@ -330,10 +396,14 @@ export function GroupReport({ groups, participants }) {
             ))}
           </select>
         </label>
-        <Btn onClick={handleDownload} disabled={!canDownload || downloading}>
-          <Download className="h-3 w-3" aria-hidden="true" />
-          {downloading ? "Preparing…" : "Download session report"}
-        </Btn>
+        <div className="flex flex-wrap gap-1.5">
+          {(["pdf", "excel", "csv"] as ExportFormat[]).map((format) => (
+            <Btn key={format} onClick={() => handleDownload(format)} disabled={!canDownload || downloading} variant="outline">
+              <Download className="h-3 w-3" aria-hidden="true" />
+              {downloading ? "…" : format.toUpperCase()}
+            </Btn>
+          ))}
+        </div>
       </div>
 
       <Panel eyebrow="Group counselling report" title={group.name}>

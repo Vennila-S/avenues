@@ -3,6 +3,7 @@
 import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DrilldownTable } from "@/components/client/DrilldownTable";
+import { ExportButtons } from "@/components/client/ExportButtons";
 import { InstitutionTable } from "@/components/client/InstitutionTable";
 import { TrendChart } from "@/components/client/charts";
 import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow } from "@/components/client/ui";
@@ -27,6 +28,9 @@ function ClientCoveragePage() {
         eyebrow="Coverage & participation"
         title="Student coverage and participation"
         description="Registration, verification and actual participation are reported separately so the difference between an enrolled student and a reached student stays visible."
+        actions={
+          <ExportButtons annexureKey="institution_participation" reportName="Student Coverage & Participation" />
+        }
       />
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">

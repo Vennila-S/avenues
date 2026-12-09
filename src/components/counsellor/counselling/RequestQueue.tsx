@@ -21,7 +21,7 @@ export function RequestQueue({ requests }) {
       <div className="p-4">
         <EmptyRow
           title="No individual counselling requests are pending"
-          description="When a student requests a 1-on-1 session, it appears here for you to accept and then create the individual session."
+          description="Nothing matches this filter. Switch tabs, clear search, or create an individual session from the top of the page."
         />
       </div>
     );

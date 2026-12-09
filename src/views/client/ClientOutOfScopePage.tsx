@@ -17,7 +17,7 @@ function ClientOutOfScopePage() {
       />
       <RestrictedBlock
         title="This information is restricted and is not available under your current programme access permissions"
-        message="Equity, helpdesk, counsellor staffing, mentorship and governance modules are outside the Client role defined for this programme. Use the Client navigation for authorised views only."
+        message="Profile & career insights, equity, helpdesk, counsellor staffing, mentorship and governance modules are outside the Client role defined for this programme. Use the Client navigation for authorised views only."
       />
       <div className="flex justify-center">
         <Link to="/client" className={btn.outline}>

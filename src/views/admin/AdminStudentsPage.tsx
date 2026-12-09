@@ -4,6 +4,7 @@ import { useSearch } from "@/lib/router";
 import { useEffect, useState } from "react";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { AdminFilterBar } from "@/components/admin/AdminFilterBar";
+import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { StudentTable } from "@/components/admin/students/StudentTable";
 import { StudentDrawer } from "@/components/admin/students/StudentDrawer";
 import { ExportStudents } from "@/components/admin/students/ExportStudents";
@@ -33,44 +34,46 @@ function AdminStudentsPage() {
   const chips = activeFilterChips(filters);
 
   return (
-    <div className="space-y-4">
-      <PageTitle
-        eyebrow="Student records & data quality"
-        title="Student records"
-        description="Review student records, correct inaccurate entries and spelling errors, and maintain data quality within your assigned scope. Verification and Programme Base decisions stay with M&E."
-        actions={<ExportStudents />}
-      />
+    <AdminRbacGate resourceKey="student_records_view" title="Student records">
+      <div className="space-y-4">
+        <PageTitle
+          eyebrow="Student records"
+          title="Student records"
+          description="Review student records, correct inaccurate entries and spelling errors, and maintain data quality within your assigned scope. Verification and Programme Base decisions stay with M&E."
+          actions={<ExportStudents />}
+        />
 
-      <AdminFilterBar />
+        <AdminFilterBar />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground">{num(students.length)}</span> record
-          {students.length === 1 ? "" : "s"} match your filters
-          {chips.length > 0 && <span className="ml-1.5 text-[10.5px]">· {chips.map((chip) => chip.label).join(" · ")}</span>}
-        </p>
-        <p className="text-[10.5px] text-muted-foreground">Scope: {dataset?.scope?.label || "East Khasi Hills District"}</p>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">{num(students.length)}</span> record
+            {students.length === 1 ? "" : "s"} match your filters
+            {chips.length > 0 && <span className="ml-1.5 text-[10.5px]">· {chips.map((chip) => chip.label).join(" · ")}</span>}
+          </p>
+          <p className="text-[10.5px] text-muted-foreground">Scope: {dataset?.scope?.label || "East Khasi Hills District"}</p>
+        </div>
 
-      <StudentTable
-        students={students}
-        onOpen={(student) => {
-          setOpenId(student.id);
-          setDrawerTab(null);
-        }}
-      />
-
-      {selected && (
-        <StudentDrawer
-          student={selected}
-          initialTab={drawerTab}
-          onClose={() => {
-            setOpenId(null);
+        <StudentTable
+          students={students}
+          onOpen={(student) => {
+            setOpenId(student.id);
             setDrawerTab(null);
           }}
         />
-      )}
-    </div>
+
+        {selected && (
+          <StudentDrawer
+            student={selected}
+            initialTab={drawerTab}
+            onClose={() => {
+              setOpenId(null);
+              setDrawerTab(null);
+            }}
+          />
+        )}
+      </div>
+    </AdminRbacGate>
   );
 }
 

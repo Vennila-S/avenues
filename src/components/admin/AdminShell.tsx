@@ -1,29 +1,25 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@/lib/router";
 import {
   Bell,
-  BookMarked,
   ChevronDown,
   ClipboardCheck,
-  FileText,
-  FolderOpen,
-  LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
   RefreshCw,
   Search,
   ShieldCheck,
-  UploadCloud,
-  Users,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { RestrictedBlock } from "@/components/client/ui";
 import { AdminProvider, useAdmin } from "@/components/admin/AdminProvider";
 import { useAuth } from "@/lib/AuthContext";
+import { hasRbacPermission } from "@/lib/rbac";
+import { WORKSPACE_NAV, workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -35,30 +31,9 @@ import {
   shellNavLink,
   shellSidebarAction,
   shellSidebarCard,
-  shellSidebarCardStrong,
   shellSidebarMuted,
   shellWorkspaceLabel,
 } from "@/lib/shellStyles";
-
-const NAV = [
-  {
-    label: "Operations",
-    items: [
-      { label: "Operations overview", to: "/admin", icon: LayoutDashboard, exact: true },
-      { label: "Student records", to: "/admin/students", icon: Users },
-      { label: "Bulk uploads", to: "/admin/uploads", icon: UploadCloud },
-      { label: "Registration & verification", to: "/admin/registration", icon: ClipboardCheck },
-      { label: "Content library uploads", to: "/admin/content-library", icon: BookMarked },
-    ],
-  },
-  {
-    label: "Records & reporting",
-    items: [
-      { label: "Permitted records", to: "/admin/records", icon: FolderOpen },
-      { label: "Reports & downloads", to: "/admin/reports", icon: FileText },
-    ],
-  },
-];
 
 const initialsOf = (value) =>
   String(value || "Admin")
@@ -80,7 +55,19 @@ function NavItem({ item, active, onNavigate }) {
   );
 }
 
-function SidebarBody({ pathname, dataset, logout, onNavigate }) {
+function adminNavGroups(workspace) {
+  return (WORKSPACE_NAV.admin.groups || [])
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (!item.rbacKey) return true;
+        return hasRbacPermission(workspace, item.rbacKey, "view");
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+function SidebarBody({ pathname, dataset, logout, onNavigate, navGroups }) {
   return (
     <div className="flex h-full flex-col">
       <div className="px-1">
@@ -102,28 +89,16 @@ function SidebarBody({ pathname, dataset, logout, onNavigate }) {
         </p>
       </div>
 
-      <div className={cn("mt-3", shellSidebarCardStrong)}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">Assigned scope</p>
-        <p className="mt-0.5 text-[12px] font-medium leading-snug text-sidebar-foreground">{dataset?.scope.label}</p>
-        <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-          {dataset?.scope.restricted
-            ? "Restricted to assigned locations"
-            : (dataset?.scope.districts || []).length > 1
-              ? "Overall programme scope — filter by district to export"
-              : "Full district scope"}
-        </p>
-      </div>
-
       <nav className="avenues-scroll mt-4 flex-1 space-y-4 overflow-y-auto">
-        {NAV.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label}>
             <p className={shellNavGroupLabel}>{group.label}</p>
             <div className="mt-2 space-y-1">
               {group.items.map((item) => (
                 <NavItem
-                  key={item.label}
+                  key={item.to}
                   item={item}
-                  active={item.exact ? pathname === item.to : pathname.startsWith(item.to)}
+                  active={item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)}
                   onNavigate={onNavigate}
                 />
               ))}
@@ -325,8 +300,10 @@ function TopBar({ dataset, queue, summary, onMenu }) {
 function GuardedFrame({ children }) {
   const { status, error, dataset, queue, summary, refresh } = useAdmin();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileNav, setMobileNav] = useState(false);
+  const workspace = workspaceOf(user);
+  const navGroups = useMemo(() => adminNavGroups(workspace), [workspace]);
 
   if (status === "loading") {
     return (
@@ -367,7 +344,7 @@ function GuardedFrame({ children }) {
   return (
     <div className={shellMain}>
       <aside className={cn("fixed inset-y-0 left-0 z-20 hidden w-[264px] flex-col overflow-y-auto lg:flex", shellAside, shellAsidePad)}>
-        <SidebarBody pathname={pathname} dataset={dataset} logout={logout} />
+        <SidebarBody pathname={pathname} dataset={dataset} logout={logout} navGroups={navGroups} />
       </aside>
 
       {mobileNav && (
@@ -382,7 +359,13 @@ function GuardedFrame({ children }) {
             >
               <X className="h-3.5 w-3.5" />
             </button>
-            <SidebarBody pathname={pathname} dataset={dataset} logout={logout} onNavigate={() => setMobileNav(false)} />
+            <SidebarBody
+              pathname={pathname}
+              dataset={dataset}
+              logout={logout}
+              navGroups={navGroups}
+              onNavigate={() => setMobileNav(false)}
+            />
           </div>
         </div>
       )}
