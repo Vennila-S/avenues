@@ -13,7 +13,7 @@ function AdminRestrictedPage() {
       />
       <div className="flex justify-center">
         <Link to="/admin" className={btn.outline}>
-          Return to operations overview
+          Return to Dashboard
         </Link>
       </div>
     </div>

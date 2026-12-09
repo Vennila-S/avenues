@@ -31,8 +31,10 @@ function CounsellorGroupsNewPage() {
     refs?: string;
     path?: string;
     profilingGroupId?: string;
+    from?: string;
   }>();
   const [created, setCreated] = useState(null);
+  const fromSessions = search.from === "sessions";
 
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
@@ -56,7 +58,11 @@ function CounsellorGroupsNewPage() {
   function handleDone(group, error) {
     if (group) {
       setCreated(group);
-      toast.success(`Group ${group.group_ref} scheduled`);
+      toast.success(`Session ${group.group_ref} scheduled`);
+      if (fromSessions) {
+        navigate({ to: "/counsellor/sessions/$sessionId", params: { sessionId: group.group_ref || group.id } });
+        return;
+      }
       navigate({ to: "/counsellor/groups/$groupId", params: { groupId: group.group_ref || group.id } });
       return;
     }
@@ -70,8 +76,11 @@ function CounsellorGroupsNewPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/counsellor/groups" className="text-[11px] font-medium text-muted-foreground hover:text-foreground">
-          ← Group counselling
+        <Link
+          to={fromSessions ? "/counsellor/sessions" : "/counsellor/groups"}
+          className="text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        >
+          ← {fromSessions ? "Sessions" : "Group counselling"}
         </Link>
         <p className="text-[10.5px] text-muted-foreground">
           {created ? `Group ${created.group_ref} created` : "Filter students or pick a profiling group"}
@@ -81,7 +90,7 @@ function CounsellorGroupsNewPage() {
       <PageHeader
         eyebrow="New group session"
         title="Form a group counselling session"
-        description="Create by cohort, location, macro and cluster, or start from a saved Profiling group. Then fill the session record — reference, name, theme, date, venue, times, purpose and objective."
+        description="Create by cohort, location, macro and cluster, or start from a saved Profiling group. Then fill the session record — choose online or offline (venue required when offline), date, times, purpose and objective."
       />
 
       <OfflineNotice label="You are currently offline. The group can be saved as a draft on this device." />

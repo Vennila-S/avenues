@@ -1,10 +1,17 @@
-import { CalendarCheck2, CalendarClock, ClipboardCheck, Users } from "lucide-react";
+import {
+  CalendarCheck2,
+  ClipboardCheck,
+  ClipboardList,
+  Flag,
+  Percent,
+  Users,
+} from "lucide-react";
 import { Metric } from "@/components/counsellor/ui";
 import { pct } from "@/lib/counsellor";
 
 export function KpiGrid({ kpis, coverage }) {
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
       <Metric
         label="Assigned students"
         value={kpis.assignedStudents}
@@ -14,25 +21,45 @@ export function KpiGrid({ kpis, coverage }) {
         progress={pct(coverage.reached, Math.max(coverage.registered, 1))}
       />
       <Metric
-        label="Assessments reviewed"
-        value={kpis.assessmentsReviewed}
-        hint="Reports reviewed with students"
+        label="Assessment completion"
+        value={`${kpis.assessmentCompletionPct ?? 0}%`}
+        hint="Completed or reviewed among assigned"
+        icon={Percent}
+        tone="positive"
+        progress={kpis.assessmentCompletionPct ?? 0}
+      />
+      <Metric
+        label="Pending review"
+        value={kpis.assessmentPendingReview ?? 0}
+        hint="Completed assessments still needing review"
         icon={ClipboardCheck}
-        tone="positive"
+        tone="caution"
       />
       <Metric
-        label="Group sessions planned"
-        value={kpis.groupsPlanned}
-        hint="Draft, planned or scheduled"
-        icon={CalendarClock}
-        tone="violet"
+        label="Counselling queue"
+        value={kpis.counsellingQueue ?? kpis.openReferrals ?? 0}
+        hint={
+          (kpis.averageWaitDays ?? 0) > 0
+            ? `Open individual requests · avg wait ${kpis.averageWaitDays} day(s)`
+            : "Open individual counselling requests"
+        }
+        icon={ClipboardList}
+        tone="info"
       />
       <Metric
-        label="Group sessions completed"
-        value={kpis.groupsCompleted}
-        hint="Finished this cycle"
+        label="Follow-ups overdue"
+        value={kpis.followUpsOverdue ?? 0}
+        hint={`${kpis.openFollowUps ?? 0} open follow-up(s) in total`}
+        icon={Flag}
+        tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
+      />
+      <Metric
+        label="Group sessions"
+        value={`${kpis.groupsCompleted ?? 0} / ${kpis.groupsPlanned ?? 0}`}
+        hint="Completed / planned or scheduled"
         icon={CalendarCheck2}
-        tone="positive"
+        tone="violet"
+        footnote={`${kpis.groupsPlanned ?? 0} still in pipeline`}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import AdminRegistrationPage from "@/views/admin/AdminRegistrationPage";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Registration · Admin",
+  title: "Verification progress · Admin",
 };
 
 export default function Page() {

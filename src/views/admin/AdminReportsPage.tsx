@@ -6,6 +6,7 @@ import { useServerFn } from "@/lib/useServerFn";
 import { logAdminReport } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { AdminFilterBar } from "@/components/admin/AdminFilterBar";
+import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { ReportLibrary } from "@/components/admin/reports/ReportLibrary";
 import { ReportPreview } from "@/components/admin/reports/ReportPreview";
 import { ReportHistory } from "@/components/admin/reports/ReportHistory";
@@ -13,14 +14,18 @@ import { PageTitle } from "@/components/client/ui";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
 import { filtersSummary, num } from "@/lib/admin-model";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
+import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 
 function AdminReportsPage() {
   const { students, filters, dataset, refresh } = useAdmin();
+  const { user } = useAuth();
   const { report: selected } = useSearch();
   const navigate = useNavigate();
   const logReport = useServerFn(logAdminReport);
   const [notice, setNotice] = useState("");
+  const workspace = workspaceOf(user);
 
   const report = reportByKey(selected || "student_registration");
   const rows = reportRows(report, students);
@@ -51,7 +56,7 @@ function AdminReportsPage() {
   };
 
   const download = async (kind) => {
-    if (!hasRbacPermission("admin", "programme_settings", "export")) {
+    if (!hasRbacPermission(workspace, "programme_settings", "export")) {
       setNotice("Report export is restricted for Admin in Super Admin Role & Permissions.");
       return;
     }
@@ -65,37 +70,39 @@ function AdminReportsPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <PageTitle
-        eyebrow="Reports & downloads"
-        title="Permitted reports"
-        description="Reports are built from the same records that feed the dashboards and tables. Apply district and other filters first — Excel/CSV/PDF downloads use the filtered set. Confidential counselling notes, safeguarding records and raw assessment responses are never included."
-      />
-
-      <AdminFilterBar />
-      <p className="text-[11px] text-muted-foreground">
-        <span className="font-semibold text-foreground">{num(students.length)}</span> record
-        {students.length === 1 ? "" : "s"} in the current filter scope
-        {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
-      </p>
-
-      {notice ? (
-        <p className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">{notice}</p>
-      ) : null}
-
-      <div className="grid gap-3 lg:grid-cols-[280px_1fr]">
-        <ReportLibrary
-          selectedKey={report.key}
-          onSelect={(key) => {
-            setNotice("");
-            navigate({ search: { report: key } });
-          }}
+    <AdminRbacGate resourceKey="programme_settings" title="Reports & downloads">
+      <div className="space-y-4">
+        <PageTitle
+          eyebrow="Reports & downloads"
+          title="Reports & downloads"
+          description="Reports are built from the same records that feed the dashboards and tables. Apply district and other filters first — Excel/CSV/PDF downloads use the filtered set. Confidential counselling notes, safeguarding records and raw assessment responses are never included."
         />
-        <ReportPreview report={report} rows={rows} meta={meta} onDownload={download} />
-      </div>
 
-      <ReportHistory reports={dataset.reports} />
-    </div>
+        <AdminFilterBar />
+        <p className="text-[11px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{num(students.length)}</span> record
+          {students.length === 1 ? "" : "s"} in the current filter scope
+          {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
+        </p>
+
+        {notice ? (
+          <p className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">{notice}</p>
+        ) : null}
+
+        <div className="grid gap-3 lg:grid-cols-[280px_1fr]">
+          <ReportLibrary
+            selectedKey={report.key}
+            onSelect={(key) => {
+              setNotice("");
+              navigate({ search: { report: key } });
+            }}
+          />
+          <ReportPreview report={report} rows={rows} meta={meta} onDownload={download} />
+        </div>
+
+        <ReportHistory reports={dataset.reports} />
+      </div>
+    </AdminRbacGate>
   );
 }
 

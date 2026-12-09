@@ -1,8 +1,9 @@
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
 import { btn } from "@/components/client/ui";
 import { annexureMeta, downloadCsv, downloadExcel } from "@/lib/client-export";
 import { filtersSummary } from "@/lib/client-model";
+import { downloadTablePdf } from "@/lib/reportExports";
 import { cn } from "@/lib/utils";
 
 // Downloads an arbitrary table from the current, already-filtered model, so the
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 export function DataDownload({ name, description, columns, rows, className }) {
   const { model } = useClient();
   const downloads = model.permissions?.downloads || {};
-  if (!downloads.excel && !downloads.csv) {
+  if (!downloads.pdf && !downloads.excel && !downloads.csv) {
     return (
       <span className={cn("text-[10.5px] text-muted-foreground", className)}>
         Export not permitted for this account
@@ -19,15 +20,22 @@ export function DataDownload({ name, description, columns, rows, className }) {
     );
   }
 
+  const filtersText = filtersSummary(model.meta.filters, model.meta.period);
   const annexure = { key: name, name, description: description || name, level: "Programme", columns, rows };
-  const meta = annexureMeta(
-    { name, filtersSummary: filtersSummary(model.meta.filters, model.meta.period) },
-    annexure,
-    model,
-  );
+  const meta = annexureMeta({ name, filtersSummary: filtersText }, annexure, model);
+
+  const exportPdf = () => {
+    downloadTablePdf(name, name, description || filtersText, columns, rows, meta);
+  };
 
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
+    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+      {downloads.pdf && (
+        <button type="button" onClick={exportPdf} className={btn.outline}>
+          <FileText className="h-3 w-3" aria-hidden="true" />
+          PDF
+        </button>
+      )}
       {downloads.excel && (
         <button type="button" onClick={() => downloadExcel(name, annexure, meta)} className={btn.outline}>
           <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />

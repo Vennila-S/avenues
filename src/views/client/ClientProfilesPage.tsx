@@ -2,14 +2,7 @@
 
 import { useClient } from "@/components/client/ClientProvider";
 import { ExportButtons } from "@/components/client/ExportButtons";
-import {
-  AbilityPanel,
-  AptitudePanel,
-  CombinedPanel,
-  GroupingPanel,
-  InterestPanel,
-  PersonalityPanel,
-} from "@/components/client/ProfilePanels";
+import { CombinedPanel, GroupingPanel } from "@/components/client/ProfilePanels";
 import { Card, CardHead, Note, PageTitle } from "@/components/client/ui";
 import { num } from "@/lib/client-model";
 
@@ -41,16 +34,6 @@ function ClientProfilesPage() {
             <p className="mt-1.5 font-heading text-[21px] font-semibold leading-none tabular-nums">{figure.value}</p>
           </div>
         ))}
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <InterestPanel />
-        <AptitudePanel />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <PersonalityPanel />
-        <AbilityPanel />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">

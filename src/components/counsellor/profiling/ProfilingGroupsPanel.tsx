@@ -24,6 +24,8 @@ const EXPORT_COLUMNS = [
   { key: "group_name", label: "Group name" },
   { key: "macro", label: "Macro profile" },
   { key: "member_count", label: "Students" },
+  { key: "district", label: "District" },
+  { key: "block", label: "Block" },
   { key: "institution", label: "Institution" },
   { key: "cohort", label: "Cohort" },
   { key: "student_name", label: "Student" },
@@ -43,6 +45,8 @@ function buildExportRows(groups: any[], students: any[]) {
         group_name: group.name,
         macro: macro ? `${macro.shortLabel} — ${macro.label}` : group.macro_profile_key || "",
         member_count: 0,
+        district: group.district || "",
+        block: group.block || "",
         institution: group.institution || "",
         cohort: cohortShort(group.cohort) || group.cohort || "",
         student_name: "",
@@ -59,6 +63,8 @@ function buildExportRows(groups: any[], students: any[]) {
         group_name: group.name,
         macro: macro ? `${macro.shortLabel} — ${macro.label}` : group.macro_profile_key || "",
         member_count: refs.length,
+        district: group.district || student?.district || "",
+        block: group.block || student?.block || "",
         institution: group.institution || student?.school || "",
         cohort: cohortShort(group.cohort) || group.cohort || "",
         student_name: student?.full_name || ref,
@@ -165,7 +171,7 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
         {visible.length === 0 ? (
           <EmptyRow
             title="No profiling groups yet"
-            description="On the Profiles tab, select students who share a macro and save them as a named group."
+            description="On the Profiles tab, select students who share a macro and the same district, block and institution, then save a named group."
           />
         ) : (
           <>
@@ -226,6 +232,8 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {macro ? `${macro.shortLabel} · ${macro.label}` : "Macro not set"} ·{" "}
                         {(group.member_refs || []).length} students
+                        {group.district ? ` · ${group.district}` : ""}
+                        {group.block ? ` · ${group.block}` : ""}
                         {group.institution ? ` · ${group.institution}` : ""}
                       </p>
                       <p className="mt-0.5 text-[10.5px] text-muted-foreground">
@@ -275,6 +283,8 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
                 return macro ? <Chip tone="ember">{macro.shortLabel}</Chip> : null;
               })()}
               <Chip tone="neutral">{activeMembers.length} students</Chip>
+              {active.district ? <Chip tone="info">{active.district}</Chip> : null}
+              {active.block ? <Chip tone="neutral">{active.block}</Chip> : null}
               {active.institution ? <Chip tone="info">{active.institution}</Chip> : null}
             </div>
             <div className="flex flex-wrap gap-2">

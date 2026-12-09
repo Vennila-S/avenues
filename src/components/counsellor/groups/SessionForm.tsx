@@ -1,4 +1,4 @@
-import { Btn, Detail, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
+import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 
 const WARNING_STYLES = {
   critical: "border-rose-200 bg-rose-50 text-rose-800",
@@ -6,11 +6,33 @@ const WARNING_STYLES = {
   caution: "border-amber-200 bg-amber-50 text-amber-900",
 };
 
-// The session record: what the group is for, when it happens and where. Group
-// counselling is always on the ground at the institution.
-export function SessionForm({ form, setField, groupRef, selectedCount, warnings, onSubmit, saving, ready, online }) {
+const MODE_OPTIONS = [
+  { key: "online", label: "Online" },
+  { key: "in_person", label: "Offline (in person)" },
+];
+
+/** Session schedule fields. Online/offline is required; venue is required only for offline. */
+export function SessionForm({
+  form,
+  setField,
+  groupRef,
+  selectedCount,
+  warnings = [],
+  onSubmit,
+  saving,
+  ready,
+  online,
+  title = "Schedule the group",
+  description = "Choose online or offline. Offline sessions need a venue at the institution.",
+  confirmLabel = "Confirm schedule",
+  draftLabel = "Save as draft",
+  showDraft = true,
+}) {
+  const isOffline = form.mode === "in_person";
+  const isOnline = form.mode === "online";
+
   return (
-    <Panel eyebrow="Session record" title="Schedule the group" description="Group counselling is held in person at the institution.">
+    <Panel eyebrow="Session record" title={title} description={description}>
       <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-2">
         <Detail label="Group reference" value={groupRef} />
         <Detail label="Participants" value={`${selectedCount} student${selectedCount === 1 ? "" : "s"}`} />
@@ -36,13 +58,24 @@ export function SessionForm({ form, setField, groupRef, selectedCount, warnings,
         <Field label="Date">
           <input type="date" value={form.date} onChange={(event) => setField("date", event.target.value)} className={inputCls} />
         </Field>
-        <Field label="Venue" hint="Room or hall at the institution">
-          <input
-            value={form.venue}
-            onChange={(event) => setField("venue", event.target.value)}
-            placeholder="Room or hall at the institution"
-            className={inputCls}
-          />
+        <Field label="Online or offline" hint="Required — offline sessions also need a venue.">
+          <select
+            value={form.mode || ""}
+            onChange={(event) => {
+              const mode = event.target.value;
+              setField("mode", mode);
+              if (mode === "online") setField("venue", "");
+            }}
+            className={selectCls}
+            aria-label="Online or offline"
+          >
+            <option value="">Select online or offline</option>
+            {MODE_OPTIONS.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label="Start time">
           <input type="time" value={form.start} onChange={(event) => setField("start", event.target.value)} className={inputCls} />
@@ -50,6 +83,27 @@ export function SessionForm({ form, setField, groupRef, selectedCount, warnings,
         <Field label="End time">
           <input type="time" value={form.end} onChange={(event) => setField("end", event.target.value)} className={inputCls} />
         </Field>
+        {isOffline && (
+          <Field label="Venue" hint="Required for offline sessions — room or hall at the institution." className="sm:col-span-2">
+            <input
+              value={form.venue}
+              onChange={(event) => setField("venue", event.target.value)}
+              placeholder="Room or hall at the institution"
+              className={inputCls}
+              required
+            />
+          </Field>
+        )}
+        {isOnline && (
+          <Field label="Meeting link (optional)" hint="Students will be told the session is online." className="sm:col-span-2">
+            <input
+              value={form.venue}
+              onChange={(event) => setField("venue", event.target.value)}
+              placeholder="https://… or leave blank"
+              className={inputCls}
+            />
+          </Field>
+        )}
       </div>
 
       <div className="mt-2 space-y-2">
@@ -93,16 +147,19 @@ export function SessionForm({ form, setField, groupRef, selectedCount, warnings,
       )}
 
       <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
-        <Btn variant="outline" onClick={() => onSubmit("draft")} disabled={saving || !ready}>
-          Save as draft
-        </Btn>
+        {showDraft && (
+          <Btn variant="outline" onClick={() => onSubmit("draft")} disabled={saving || !ready}>
+            {draftLabel}
+          </Btn>
+        )}
         <Btn onClick={() => onSubmit("scheduled")} disabled={saving || !ready}>
-          {saving ? "Saving…" : "Confirm schedule"}
+          {saving ? "Saving…" : confirmLabel}
         </Btn>
       </div>
       <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-        Confirming schedules the session and moves each selected student to “Group counselling assigned”. Attendance and
-        discussion points are recorded on the group record afterwards.
+        Confirming schedules the session
+        {isOffline ? " at the venue you entered" : isOnline ? " as an online session" : ""}
+        . Attendance and discussion points are recorded on the group record afterwards.
       </p>
     </Panel>
   );

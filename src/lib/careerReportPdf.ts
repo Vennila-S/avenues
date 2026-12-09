@@ -31,6 +31,8 @@ type StudentLike = {
 export type CareerReportDownloadOptions = {
   /** original = psychometric assessment; edited = counsellor action plan */
   variant?: "original" | "edited";
+  /** When true, return { filename, blob } instead of triggering a browser download */
+  returnBlob?: boolean;
 };
 
 type JsPdfInstance = {
@@ -449,6 +451,9 @@ export async function downloadStudentCareerReport(
   }
 
   const filename = `${filenamePrefix}-${safeName(name)}${ref ? `-${safeName(ref)}` : ""}.pdf`;
+  if (options.returnBlob) {
+    return { filename, blob: (doc as any).output("blob") as Blob };
+  }
   doc.save(filename);
   return filename;
 }

@@ -7,7 +7,6 @@ import {
   Building2,
   ChevronDown,
   ClipboardCheck,
-  Compass,
   FileDown,
   Globe2,
   HeartHandshake,
@@ -45,34 +44,14 @@ import {
 // Nav limited to AVENUES PDF Client role (§6): live dashboards, Reg/Prog Base,
 // participation, assessments, counselling aggregates, impact, filters, reports.
 const NAV = [
-  {
-    label: "1 · Executive overview",
-    items: [{ to: "/client", label: "Programme overview", icon: LayoutDashboard, exact: true, view: "overview" }],
-  },
-  {
-    label: "2 · Participation & cohorts",
-    items: [
-      { to: "/client/registration", label: "Registration & programme base", icon: ClipboardCheck, view: "participation" },
-      { to: "/client/coverage", label: "Coverage & participation", icon: MapPinned, view: "participation" },
-      { to: "/client/demographics", label: "Geography & demographics", icon: Globe2, view: "participation" },
-    ],
-  },
-  {
-    label: "3 · Assessments & outcomes",
-    items: [
-      { to: "/client/assessments", label: "Assessment progress", icon: Sparkles, view: "assessment" },
-      { to: "/client/profiles", label: "Profile & career insights", icon: Compass, view: "assessment" },
-      { to: "/client/impact", label: "Programme impact", icon: TrendingUp, view: "impact" },
-    ],
-  },
-  {
-    label: "4 · Counselling & engagement",
-    items: [{ to: "/client/counselling", label: "Counselling & engagement", icon: HeartHandshake, view: "counselling" }],
-  },
-  {
-    label: "Evidence",
-    items: [{ to: "/client/reports", label: "Reports & downloads", icon: FileDown }],
-  },
+  { to: "/client", label: "Programme overview", icon: LayoutDashboard, exact: true, view: "overview" },
+  { to: "/client/registration", label: "Registration & programme base", icon: ClipboardCheck, view: "participation" },
+  { to: "/client/coverage", label: "Coverage & participation", icon: MapPinned, view: "participation" },
+  { to: "/client/demographics", label: "Geography & demographics", icon: Globe2, view: "participation" },
+  { to: "/client/assessments", label: "Assessment progress", icon: Sparkles, view: "assessment" },
+  { to: "/client/impact", label: "Programme impact", icon: TrendingUp, view: "impact" },
+  { to: "/client/counselling", label: "Counselling & engagement", icon: HeartHandshake, view: "counselling" },
+  { to: "/client/reports", label: "Reports & downloads", icon: FileDown },
 ];
 
 const PAGES = {
@@ -81,7 +60,6 @@ const PAGES = {
   "/client/coverage": { title: "Student Coverage & Participation", crumb: "Participation & cohorts" },
   "/client/demographics": { title: "Geography & Demographics", crumb: "Participation & cohorts" },
   "/client/assessments": { title: "Assessment Progress", crumb: "Assessments & outcomes" },
-  "/client/profiles": { title: "Profile & Career Insights", crumb: "Assessments & outcomes" },
   "/client/impact": { title: "Programme Impact", crumb: "Assessments & outcomes" },
   "/client/counselling": { title: "Counselling & Student Engagement", crumb: "Counselling & engagement" },
   "/client/reports": { title: "Reports & Downloads", crumb: "Reports & downloads" },
@@ -147,28 +125,21 @@ function SidebarBody({ pathname, onNavigate }) {
       </div>
 
       <nav className="avenues-scroll mt-4 flex-1 overflow-y-auto px-2 pb-4">
-        {NAV.map((group) => ({ ...group, items: group.items.filter((item) => !item.view || canView(model.permissions, item.view)) }))
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-          <div key={group.label} className="mb-4">
-            <p className={cn(shellNavGroupLabel, "pb-1.5")}>{group.label}</p>
-            <ul className="space-y-1">
-              {group.items.map((item) => {
-                const active = isActive(pathname, item);
-                const Icon = item.icon;
-                return (
-                  <li key={item.to}>
-                    <Link to={item.to} onClick={onNavigate} className={shellNavLink(active)}>
-                      {active && <span className="shell-nav-active-bar" />}
-                      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 leading-snug">{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        <ul className="space-y-1">
+          {NAV.filter((item) => !item.view || canView(model.permissions, item.view)).map((item) => {
+            const active = isActive(pathname, item);
+            const Icon = item.icon;
+            return (
+              <li key={item.to}>
+                <Link to={item.to} onClick={onNavigate} className={shellNavLink(active)}>
+                  {active && <span className="shell-nav-active-bar" />}
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 leading-snug">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
 
 
