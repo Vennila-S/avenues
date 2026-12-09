@@ -22,7 +22,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
 import { hasRbacPermission } from "@/lib/rbac";
 import { STUDENT_DEMO_SCENARIOS, buildDemoUser, resetAllDemoData, writeDemoSession } from "@/lib/demoAuth";
-import { resetAllDemoData } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
