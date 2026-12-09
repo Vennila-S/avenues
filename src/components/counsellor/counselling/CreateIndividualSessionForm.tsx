@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CalendarPlus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import {
   PRIORITIES,
@@ -168,6 +169,21 @@ export function CreateIndividualSessionForm({
       if (selected.id) {
         await base44.entities.Student.update(selected.id, { referral_status: "scheduled" });
       }
+
+      const stuRef = selected.student_ref || selected.id;
+      notifyStudentFromPortal(
+        stuRef,
+        `1-on-1 Session Scheduled (${requestRef})`,
+        `${user?.full_name || "Your counsellor"} scheduled a session for ${form.appointment_date} at ${form.start_time} (${mode === "video" ? "Online" : "In person"} · ${venue}).`,
+        "counselling",
+      );
+      appendCounsellorAudit(
+        user?.full_name || "Career counsellor",
+        "Scheduled 1-on-1 counselling session",
+        `${stuRef} (${requestRef})`,
+        `${form.appointment_date} ${form.start_time} · ${mode} · ${venue}`,
+        { district: selected.district, institution: selected.school, status: "scheduled" },
+      );
 
       toast.success(`Individual session created · ${requestRef}`);
       setForm({

@@ -95,12 +95,6 @@ const SCHOOLS = [
     block: "Samanda",
     category: "government",
   },
-  { name: "Government Girls Higher Secondary School, Shillong", block: "Shillong Urban", district: "East Khasi Hills", category: "government" },
-  { name: "St. Edmund's Higher Secondary School", block: "Shillong Urban", district: "East Khasi Hills", category: "private" },
-  { name: "Mylliem Higher Secondary School", block: "Mylliem", district: "East Khasi Hills", category: "government" },
-  { name: "Mawphlang Secondary School", block: "Mawphlang", district: "East Khasi Hills", category: "government_aided" },
-  { name: "Pynursla Government Higher Secondary School", block: "Pynursla", district: "East Khasi Hills", category: "government" },
-  { name: "Lady Keane College", block: "Shillong Urban", district: "East Khasi Hills", category: "government" },
 ];
 
 const NAMES = [
@@ -233,7 +227,6 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
     const verifiedAssessmentStatus = isVerified ? assessment_status : "not_assigned";
     const interest = INTERESTS[index % INTERESTS.length];
     const mbti = MBTI_TYPES[index % MBTI_TYPES.length];
-    const readiness = 68 + ((index * 7) % 27);
 
     return {
       id: `stu-${index + 1}`,
@@ -366,8 +359,6 @@ export function buildMockStudents(counsellorEmail = DEMO_COUNSELLOR) {
       career_report,
       mbti_type: isVerified ? mbti : "",
       learning_style: isVerified ? LEARNING_STYLES[index % LEARNING_STYLES.length] : "",
-      readiness_score:
-        isVerified && ["completed", "reviewed"].includes(verifiedAssessmentStatus) ? readiness : null,
       profile_mixed: index % 10 === 0 && index > 0,
       journey_stage: !isVerified
         ? "registered"
@@ -448,7 +439,7 @@ export function buildMockAssessments(students = buildMockStudents()) {
   return students
     .filter((s) => ["completed", "reviewed"].includes(s.assessment_status))
     .map((student, index) => {
-      const score = student.readiness_score || 74 + (index % 20);
+      const score = 74 + (index % 20);
       const band = score >= 82 ? "advanced" : score >= 65 ? "proficient" : "emerging";
       const aptitudes = aptitudeScoresFor(index);
       return {
@@ -1192,6 +1183,8 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
       { key: "bulk_import", label: "Bulk import student spreadsheets & documents", student: "—", me: "Import", counsellor: "—", admin: "Permitted", super_admin: "Full control", client: "—" },
       { key: "assessments_manage", label: "Configure assessment modules & test codes", student: "Take assigned", me: "Issue codes", counsellor: "View results", admin: "View status", super_admin: "Full control", client: "Aggregate" },
       { key: "counselling_notes", label: "Counselling sessions & confidential notes", student: "Permitted summary", me: "—", counsellor: "Assigned", admin: "Restricted", super_admin: "Authorised audit", client: "Restricted" },
+      { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
+      { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "Restricted", super_admin: "Full control", client: "—" },
       { key: "accounts_roles", label: "Create accounts, assign, edit & revoke roles", student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
       { key: "master_data", label: "Manage districts, blocks, institutions, categories & years", student: "—", me: "View", counsellor: "View", admin: "Restricted", super_admin: "Full control", client: "Filter" },
       { key: "programme_settings", label: "Programme settings, audit trails & exports", student: "Own PDF", me: "M&E exports", counsellor: "Case reports", admin: "Permitted reports", super_admin: "Full control", client: "Impact & annexures" },
@@ -1476,6 +1469,17 @@ export function getMockStore() {
   if (!cachedStore) {
     const restored = loadStoreFromStorage();
     cachedStore = restored || createMockStore();
+    if (restored?._superAdmin?.rbacMatrix) {
+      const defaults = [
+        { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
+        { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "Restricted", super_admin: "Full control", client: "—" },
+      ];
+      defaults.forEach((def) => {
+        if (!cachedStore._superAdmin.rbacMatrix.some((r: any) => r.key === def.key)) {
+          cachedStore._superAdmin.rbacMatrix.push(def);
+        }
+      });
+    }
     if (!restored) persistMockStore(cachedStore);
   }
   return cachedStore;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookmarkPlus, Compass, GraduationCap, Route, Sparkles, Target } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { CAREER_LIBRARY, COLLEGE_LIBRARY, ENTRANCE_EXAMS, SKILL_RESOURCES } from "@/lib/studentCatalog";
+import { getLiveCareers, getLiveColleges, getLiveExams, getLiveSkills } from "@/lib/studentLiveCatalog";
 
 export default function StudentSimulationView() {
   const { student, assessments, logCareerHistory } = useStudent();
@@ -20,26 +20,37 @@ export default function StudentSimulationView() {
   const [riasec, setRiasec] = useState<string>(latest?.interest_primary || "Investigative");
   const [goalHorizon, setGoalHorizon] = useState("ug_degree");
   const [skillFocus, setSkillFocus] = useState("digital_analytical");
+  const [liveCareers, setLiveCareers] = useState<ReturnType<typeof getLiveCareers>>([]);
+  const [liveColleges, setLiveColleges] = useState<ReturnType<typeof getLiveColleges>>([]);
+  const [liveExams, setLiveExams] = useState<ReturnType<typeof getLiveExams>>([]);
+  const [liveSkills, setLiveSkills] = useState<ReturnType<typeof getLiveSkills>>([]);
+
+  useEffect(() => {
+    setLiveCareers(getLiveCareers());
+    setLiveColleges(getLiveColleges());
+    setLiveExams(getLiveExams());
+    setLiveSkills(getLiveSkills());
+  }, []);
 
   const simulation = useMemo(() => {
-    const matchedCareers = CAREER_LIBRARY.filter((c) => {
+    const matchedCareers = liveCareers.filter((c) => {
       const streamOk =
         c.stream.toLowerCase().includes(stream.toLowerCase()) || stream === "All" || c.riasec === riasec;
       return streamOk;
     }).sort((a, b) => (a.riasec === riasec ? -1 : 1) - (b.riasec === riasec ? -1 : 1));
 
-    const matchedColleges = COLLEGE_LIBRARY.filter((col) =>
-      col.streams.some((s) => s.toLowerCase() === stream.toLowerCase() || (stream === "Vocational" && s === "Vocational")),
+    const matchedColleges = liveColleges.filter((col) =>
+      col.streams.some((s) => s.toLowerCase().includes(stream.toLowerCase()) || (stream === "Vocational" && s === "Vocational")),
     );
-    const matchedExams = ENTRANCE_EXAMS.filter(
+    const matchedExams = liveExams.filter(
       (ex) => ex.stream.toLowerCase().includes(stream.toLowerCase()) || ex.stream === "All Streams",
     );
-    const matchedSkills = SKILL_RESOURCES.filter((sk) =>
+    const matchedSkills = liveSkills.filter((sk) =>
       skillFocus === "digital_analytical"
-        ? sk.category === "Digital & AI Skills" || sk.category === "Career Guides"
+        ? sk.category.toLowerCase().includes("digital") || sk.category.toLowerCase().includes("guide")
         : skillFocus === "healthcare_community"
-          ? sk.category === "Healthcare & Community" || sk.category === "Vocational & NSQF"
-          : sk.category === "Entrepreneurship" || sk.category === "Vocational & NSQF",
+          ? sk.category.toLowerCase().includes("health") || sk.category.toLowerCase().includes("vocational")
+          : sk.category.toLowerCase().includes("entrepreneur") || sk.category.toLowerCase().includes("vocational"),
     );
 
     const alignmentScore =
@@ -49,10 +60,10 @@ export default function StudentSimulationView() {
 
     return {
       score: Math.min(98, alignmentScore),
-      topCareers: matchedCareers.slice(0, 4),
-      colleges: matchedColleges.slice(0, 3),
-      exams: matchedExams.slice(0, 3),
-      skills: matchedSkills.slice(0, 2),
+      topCareers: (matchedCareers.length ? matchedCareers : liveCareers).slice(0, 4),
+      colleges: (matchedColleges.length ? matchedColleges : liveColleges).slice(0, 3),
+      exams: (matchedExams.length ? matchedExams : liveExams).slice(0, 3),
+      skills: (matchedSkills.length ? matchedSkills : liveSkills).slice(0, 2),
       phases: [
         {
           step: "Immediate (Next 30 days)",
@@ -68,7 +79,7 @@ export default function StudentSimulationView() {
         },
       ],
     };
-  }, [stream, riasec, goalHorizon, skillFocus, latest]);
+  }, [stream, riasec, goalHorizon, skillFocus, latest, liveCareers, liveColleges, liveExams, liveSkills]);
 
   function saveScenario() {
     logCareerHistory({

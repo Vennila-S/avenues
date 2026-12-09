@@ -218,8 +218,12 @@ export default function SuperAdminAssignmentsView() {
             }
           });
           (store.GuidanceRecord || []).forEach((gr: any) => {
-            if (gr.student_ref === stu.student_ref && !gr.original_counsellor_name) {
-              gr.original_counsellor_name = gr.counsellor_name || prevCoach;
+            if (gr.student_ref === stu.student_ref) {
+              if (gr.counsellor_name && gr.counsellor_name !== coun.full_name && !gr.original_counsellor_name) {
+                gr.original_counsellor_name = gr.counsellor_name || prevCoach;
+              }
+              gr.counsellor_email = coun.email;
+              gr.counsellor_name = coun.full_name;
             }
           });
 

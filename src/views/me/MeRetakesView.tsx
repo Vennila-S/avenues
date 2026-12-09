@@ -14,13 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { reviewRetakeRequest } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
+import { workspaceOf } from "@/lib/workspaces";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
 
 export default function MeRetakesView() {
   const { retakeRequests, assessments, counts, refresh } = useMe();
   const { user } = useAuth();
-  const canApproveRetake = hasRbacPermission("me", "retake_manage", "approve");
+  const canApproveRetake = hasRbacPermission(workspaceOf(user), "retake_manage", "approve");
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

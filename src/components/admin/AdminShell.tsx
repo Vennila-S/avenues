@@ -19,7 +19,7 @@ import { RestrictedBlock } from "@/components/client/ui";
 import { AdminProvider, useAdmin } from "@/components/admin/AdminProvider";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
-import { WORKSPACE_NAV, workspaceOf } from "@/lib/workspaces";
+import { ADMIN_DELEGATED_NAV, WORKSPACE_NAV, workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -56,7 +56,7 @@ function NavItem({ item, active, onNavigate }) {
 }
 
 function adminNavGroups(workspace) {
-  return (WORKSPACE_NAV.admin.groups || [])
+  const ops = (WORKSPACE_NAV.admin.groups || [])
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
@@ -65,6 +65,17 @@ function adminNavGroups(workspace) {
       }),
     }))
     .filter((group) => group.items.length > 0);
+
+  const delegated = ADMIN_DELEGATED_NAV.filter(
+    (item) => !item.rbacKey || hasRbacPermission(workspace, item.rbacKey, item.minMode || "view"),
+  );
+  if (delegated.length > 0) {
+    ops.push({
+      label: "Super Admin powers (Delegated)",
+      items: delegated,
+    });
+  }
+  return ops;
 }
 
 function SidebarBody({ pathname, dataset, logout, onNavigate, navGroups }) {
@@ -303,7 +314,7 @@ function GuardedFrame({ children }) {
   const { user, logout } = useAuth();
   const [mobileNav, setMobileNav] = useState(false);
   const workspace = workspaceOf(user);
-  const navGroups = useMemo(() => adminNavGroups(workspace), [workspace]);
+  const navGroups = adminNavGroups(workspace);
 
   if (status === "loading") {
     return (

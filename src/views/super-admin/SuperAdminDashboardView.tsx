@@ -33,14 +33,20 @@ export default function SuperAdminDashboardView() {
   const { sa, students, assessments, retakeRequests, requests, sessions, groups, followUps, corrections } = useSuperAdmin();
   const [query, setQuery] = useState("");
   const [districtFilter, setDistrictFilter] = useState("all");
+  const [blockFilter, setBlockFilter] = useState("all");
   const [schoolFilter, setSchoolFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [gradeFilter, setGradeFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
+  const [ageGroupFilter, setAgeGroupFilter] = useState("all");
   const [profileFilter, setProfileFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
   const districts = [...new Set(students.map((s) => s.district).filter(Boolean))].sort();
+  const blocks = [...new Set(students.map((s) => s.block).filter(Boolean))].sort();
   const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
+  const categories = [...new Set(students.map((s) => s.institution_category).filter(Boolean))].sort();
   const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
   const profiles = [...new Set(students.map((s) => s.interest_cluster).filter(Boolean))].sort();
 
@@ -48,16 +54,23 @@ export default function SuperAdminDashboardView() {
     const q = query.trim().toLowerCase();
     return students.filter((s) => {
       const regD = String(s.registered_on || "").slice(0, 10);
-      const qOk = !q || `${s.full_name} ${s.student_ref} ${s.school} ${s.district}`.toLowerCase().includes(q);
+      const yr = Number(String(s.date_of_birth || "").slice(0, 4));
+      const age = Number.isFinite(yr) && yr > 1980 ? 2026 - yr : 0;
+      const ageGrp = !age ? "unknown" : age <= 15 ? "13_15" : age <= 18 ? "16_18" : "19_plus";
+      const qOk = !q || `${s.full_name} ${s.student_ref} ${s.school} ${s.district} ${s.block}`.toLowerCase().includes(q);
       const dOk = districtFilter === "all" || s.district === districtFilter;
+      const bOk = blockFilter === "all" || s.block === blockFilter;
       const scOk = schoolFilter === "all" || s.school === schoolFilter;
+      const cOk = categoryFilter === "all" || s.institution_category === categoryFilter;
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
+      const genOk = genderFilter === "all" || s.gender === genderFilter;
+      const aOk = ageGroupFilter === "all" || ageGrp === ageGroupFilter;
       const pOk = profileFilter === "all" || s.interest_cluster === profileFilter;
       const fOk = !dateFrom || regD >= dateFrom;
       const tOk = !dateTo || regD <= dateTo;
-      return qOk && dOk && scOk && gOk && pOk && fOk && tOk;
+      return qOk && dOk && bOk && scOk && cOk && gOk && genOk && aOk && pOk && fOk && tOk;
     });
-  }, [students, query, districtFilter, schoolFilter, gradeFilter, profileFilter, dateFrom, dateTo]);
+  }, [students, query, districtFilter, blockFilter, schoolFilter, categoryFilter, gradeFilter, genderFilter, ageGroupFilter, profileFilter, dateFrom, dateTo]);
 
   const filteredRefs = useMemo(() => new Set(filteredStudents.map((s) => s.student_ref)), [filteredStudents]);
 
@@ -151,16 +164,24 @@ export default function SuperAdminDashboardView() {
         searchPlaceholder="Filter analytics by student, ref or institution…"
         selects={[
           { key: "district", label: "District", value: districtFilter, onChange: setDistrictFilter, options: districts.map((d) => ({ value: d, label: d })) },
+          { key: "block", label: "Block", value: blockFilter, onChange: setBlockFilter, options: blocks.map((b) => ({ value: b, label: b })) },
           { key: "school", label: "Institution", value: schoolFilter, onChange: setSchoolFilter, options: schools.map((s) => ({ value: s, label: s })) },
+          { key: "category", label: "Inst. Category", value: categoryFilter, onChange: setCategoryFilter, options: categories.map((c) => ({ value: c, label: c.replaceAll("_", " ") })) },
           { key: "grade", label: "Class", value: gradeFilter, onChange: setGradeFilter, options: grades.map((g) => ({ value: g, label: g })) },
+          { key: "gender", label: "Gender", value: genderFilter, onChange: setGenderFilter, options: [{ value: "female", label: "Female" }, { value: "male", label: "Male" }, { value: "other", label: "Other" }] },
+          { key: "age", label: "Age Group", value: ageGroupFilter, onChange: setAgeGroupFilter, options: [{ value: "13_15", label: "13–15 years" }, { value: "16_18", label: "16–18 years" }, { value: "19_plus", label: "19+ years" }] },
           { key: "profile", label: "Psychometric Profile", value: profileFilter, onChange: setProfileFilter, options: profiles.map((p) => ({ value: p, label: p })) },
         ]}
         dateRange={{ from: dateFrom, to: dateTo, onFromChange: setDateFrom, onToChange: setDateTo, label: "Period:" }}
         onClearAll={() => {
           setQuery("");
           setDistrictFilter("all");
+          setBlockFilter("all");
           setSchoolFilter("all");
+          setCategoryFilter("all");
           setGradeFilter("all");
+          setGenderFilter("all");
+          setAgeGroupFilter("all");
           setProfileFilter("all");
           setDateFrom("");
           setDateTo("");

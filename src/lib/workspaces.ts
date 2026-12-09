@@ -99,6 +99,26 @@ export type AdminOpsNavItem = {
   adminOnly?: boolean;
 };
 
+export type RbacNavItem = {
+  label: string;
+  icon: LucideIcon;
+  to: string;
+  exact?: boolean;
+  rbacKey?: string;
+  minMode?: "view" | "create" | "edit" | "delete" | "upload" | "approve" | "import" | "export";
+};
+
+export const ADMIN_DELEGATED_NAV: RbacNavItem[] = [
+  { label: "Verification queue", icon: ClipboardCheck, to: "/admin/verify", rbacKey: "me_verification", minMode: "approve" },
+  { label: "Retake approvals", icon: Sparkles, to: "/admin/retakes", rbacKey: "retake_manage", minMode: "approve" },
+  { label: "User accounts", icon: Users, to: "/admin/accounts", rbacKey: "accounts_roles", minMode: "view" },
+  { label: "Roles & permissions", icon: ShieldCheck, to: "/admin/permissions", rbacKey: "accounts_roles", minMode: "approve" },
+  { label: "Counsellor & modules", icon: GraduationCap, to: "/admin/assignments", rbacKey: "counsellor_assign", minMode: "view" },
+  { label: "Master data", icon: Database, to: "/admin/master", rbacKey: "master_data", minMode: "edit" },
+  { label: "Programme settings", icon: Settings2, to: "/admin/settings", rbacKey: "programme_settings", minMode: "approve" },
+  { label: "Audit trail", icon: FileClock, to: "/admin/audit", rbacKey: "programme_settings", minMode: "approve" },
+];
+
 export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, segment: "", exact: true },
   { key: "students", label: "Student records", icon: Users, segment: "students", rbacKey: "student_records_view" },
@@ -111,6 +131,7 @@ export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
     label: "Content library uploads",
     icon: BookOpen,
     segment: "content-library",
+    rbacKey: "content_library",
     adminOnly: true,
   },
 ];
@@ -134,22 +155,22 @@ export const WORKSPACE_NAV = {
         label: "My journey",
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/student", exact: true },
-          { label: "My profile & settings", icon: UserRound, to: "/student/profile" },
-          { label: "Assessments", icon: Sparkles, to: "/student/assessments" },
-          { label: "My reports", icon: FileText, to: "/student/reports" },
-          { label: "Counselling", icon: CalendarClock, to: "/student/counselling" },
+          { label: "My profile & settings", icon: UserRound, to: "/student/profile", rbacKey: "student_records_view" },
+          { label: "Assessments", icon: Sparkles, to: "/student/assessments", rbacKey: "assessments_manage" },
+          { label: "My reports", icon: FileText, to: "/student/reports", rbacKey: "assessments_manage" },
+          { label: "Counselling", icon: CalendarClock, to: "/student/counselling", rbacKey: "counselling_notes" },
           { label: "Notifications", icon: ShieldCheck, to: "/student/notifications" },
         ],
       },
       {
         label: "Explore & simulate",
         items: [
-          { label: "Career library", icon: Compass, to: "/student/careers" },
-          { label: "Career simulation", icon: Sparkles, to: "/student/simulation" },
-          { label: "College library", icon: Landmark, to: "/student/colleges" },
-          { label: "Entrance exams", icon: ListChecks, to: "/student/exams" },
-          { label: "Scholarships", icon: Banknote, to: "/student/scholarships" },
-          { label: "Skills & resources", icon: BookOpen, to: "/student/resources" },
+          { label: "Career library", icon: Compass, to: "/student/careers", rbacKey: "content_library" },
+          { label: "Career simulation", icon: Sparkles, to: "/student/simulation", rbacKey: "content_library" },
+          { label: "College library", icon: Landmark, to: "/student/colleges", rbacKey: "content_library" },
+          { label: "Entrance exams", icon: ListChecks, to: "/student/exams", rbacKey: "content_library" },
+          { label: "Scholarships", icon: Banknote, to: "/student/scholarships", rbacKey: "content_library" },
+          { label: "Skills & resources", icon: BookOpen, to: "/student/resources", rbacKey: "content_library" },
         ],
       },
     ],
@@ -161,12 +182,12 @@ export const WORKSPACE_NAV = {
         label: "Verification",
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
-          { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue" },
-          { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration" },
-          { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads" },
-          { label: "Retake approvals", icon: Sparkles, to: "/me/retakes" },
-          { label: "Coverage & reports", icon: Database, to: "/me/coverage" },
-          { label: "Review history", icon: FileClock, to: "/me/activity" },
+          { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue", rbacKey: "student_records_view" },
+          { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration", rbacKey: "bulk_import", minMode: "import" as const },
+          { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads", rbacKey: "me_verification", minMode: "upload" as const },
+          { label: "Retake approvals", icon: Sparkles, to: "/me/retakes", rbacKey: "retake_manage" },
+          { label: "Coverage & reports", icon: Database, to: "/me/coverage", rbacKey: "programme_settings" },
+          { label: "Review history", icon: FileClock, to: "/me/activity", rbacKey: "me_verification" },
         ],
       },
     ],

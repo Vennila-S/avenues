@@ -38,6 +38,7 @@ import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
 import { StudentSearch } from "@/components/counsellor/StudentSearch";
 import { RestrictedBlock } from "@/components/client/ui";
 import { homePathFor, workspaceOf } from "@/lib/workspaces";
+import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -58,28 +59,28 @@ const NAV = [
     label: "Workspace",
     items: [
       { label: "Overview", to: "/counsellor", icon: LayoutDashboard, exact: true },
-      { label: "Assigned students", to: "/counsellor/students", icon: Users },
-      { label: "Profiling", to: "/counsellor/profiling", icon: Layers3 },
-      { label: "Sessions", to: "/counsellor/sessions", icon: CalendarClock },
-      { label: "Group counselling", to: "/counsellor/groups", icon: Users },
-      { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList },
-      { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass },
-      { label: "Follow-ups & mentorship", to: "/counsellor/followups", icon: CalendarDays },
-      { label: "Edit report", to: "/counsellor/edit-report", icon: Map },
+      { label: "Assigned students", to: "/counsellor/students", icon: Users, rbacKey: "student_records_view" },
+      { label: "Profiling", to: "/counsellor/profiling", icon: Layers3, rbacKey: "assessments_manage" },
+      { label: "Sessions", to: "/counsellor/sessions", icon: CalendarClock, rbacKey: "counselling_notes" },
+      { label: "Group counselling", to: "/counsellor/groups", icon: Users, rbacKey: "counselling_notes" },
+      { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList, rbacKey: "counselling_notes" },
+      { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass, rbacKey: "counselling_notes" },
+      { label: "Follow-ups & mentorship", to: "/counsellor/followups", icon: CalendarDays, rbacKey: "counselling_notes" },
+      { label: "Edit report", to: "/counsellor/edit-report", icon: Map, rbacKey: "assessments_manage" },
     ],
   },
   {
     label: "Libraries",
     items: [
-      { label: "Exam Corner", to: "/counsellor/exam-corner", icon: FileCheck },
-      { label: "Scholarships", to: "/counsellor/scholarships", icon: GraduationCap },
-      { label: "Career Library", to: "/counsellor/career-library", icon: Library },
-      { label: "College Library", to: "/counsellor/college-library", icon: Building2 },
-      { label: "Overseas College Library", to: "/counsellor/overseas-library", icon: Globe },
-      { label: "Resources", to: "/counsellor/resources", icon: BookMarked },
+      { label: "Exam Corner", to: "/counsellor/exam-corner", icon: FileCheck, rbacKey: "content_library" },
+      { label: "Scholarships", to: "/counsellor/scholarships", icon: GraduationCap, rbacKey: "content_library" },
+      { label: "Career Library", to: "/counsellor/career-library", icon: Library, rbacKey: "content_library" },
+      { label: "College Library", to: "/counsellor/college-library", icon: Building2, rbacKey: "content_library" },
+      { label: "Overseas College Library", to: "/counsellor/overseas-library", icon: Globe, rbacKey: "content_library" },
+      { label: "Resources", to: "/counsellor/resources", icon: BookMarked, rbacKey: "content_library" },
     ],
   },
-  { label: "Programme", items: [{ label: "Reports & monitoring", to: "/counsellor/reports", icon: BookOpen }] },
+  { label: "Programme", items: [{ label: "Reports & monitoring", to: "/counsellor/reports", icon: BookOpen, rbacKey: "programme_settings" }] },
 ];
 
 const SYNC_COPY = {
@@ -197,17 +198,24 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
       </div>
 
       <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
-        {NAV.map((group) => (
+        {NAV.map((group) => {
+          const role = workspaceOf(user);
+          const visibleItems = group.items.filter(
+            (item: any) => !item.rbacKey || hasRbacPermission(role, item.rbacKey, "view"),
+          );
+          if (!visibleItems.length) return null;
+          return (
           <div key={group.label}>
             <p className={shellNavGroupLabel}>{group.label}</p>
             <div className="mt-2 space-y-1">
-              {group.items.map((item) => {
+              {visibleItems.map((item) => {
                 const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
                 return <NavItem key={item.label} item={item} active={active} />;
               })}
             </div>
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="mt-4 border-t border-white/25 pt-3">

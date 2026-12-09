@@ -163,7 +163,6 @@ export function registerStudentRecord(payload: {
     interest_cluster: "",
     mbti_type: "",
     learning_style: "",
-    readiness_score: null,
     profile_mixed: false,
     journey_stage: "registered",
     report_viewed: false,
@@ -870,7 +869,6 @@ export function bulkImportByME(
       interest_cluster: "",
       mbti_type: "",
       learning_style: "",
-      readiness_score: null,
       profile_mixed: false,
       journey_stage: "registered",
       report_viewed: false,
@@ -1461,18 +1459,19 @@ export function appendCounsellorAudit(
   persistMockStore(store);
 }
 
-/** Update Super Admin state cleanly and record to audit trail. */
+/** Update Super Admin / delegated Admin governance state cleanly and record to audit trail. */
 export function mutateSuperAdmin(
   actorName: string,
   action: string,
   target: string,
   detail: string,
   mutator: (sa: any, store: any) => void,
+  actorRole = "Super Admin",
 ) {
   const store = getMockStore();
   if (!store._superAdmin) return null;
   mutator(store._superAdmin, store);
-  appendAudit(store, actorName, "Super Admin", action, target, detail);
+  appendAudit(store, actorName, actorRole, action, target, detail);
   persistMockStore(store);
   return store._superAdmin;
 }

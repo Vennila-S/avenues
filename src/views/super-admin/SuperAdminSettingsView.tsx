@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { syncAdminStudentsFromStudents } from "@/lib/mockData";
 import { Switch } from "@/components/ui/switch";
 
 const SETTING_DEFS = [
@@ -53,23 +54,39 @@ export default function SuperAdminSettingsView() {
           const target = (store.Student || []).find((s: any) => s.student_ref === item.student_ref);
           if (target) {
             target.registration_status = "pending_verification";
+            target.verified_on = "";
             target.verification_note = `Unlocked for re-verification by Super Admin (${item.detail || "correction approved"})`;
           }
-          const adminRow = (store._adminStudents || []).find((s: any) => s.student_ref === item.student_ref);
+          syncAdminStudentsFromStudents(store);
+          const adminRow = (store._adminStudents || []).find((s: any) => s.ref === item.student_ref);
           if (adminRow) {
-            adminRow.registration_status = "pending_verification";
-            adminRow.verification_status = "pending";
-            adminRow.quality_status = "flagged";
+            adminRow.quality = {
+              ...(adminRow.quality || {}),
+              status: "reverification",
+              reverification: true,
+            };
           }
           if (!Array.isArray(state.meAudit)) state.meAudit = [];
           state.meAudit.unshift({
-            id: `me-${Date.now()}`,
+            id: `mea-${Date.now()}`,
             student_ref: item.student_ref,
             student_name: item.student_name,
             action: "Unlocked for M&E re-verification",
-            actor: "Super Admin",
+            status: "pending_verification",
+            document: target?.id_document?.name || "—",
+            detail: item.detail || "Approved sensitive re-verification request",
+            by: "Super Admin",
+            at: new Date().toISOString(),
+          });
+          if (!Array.isArray(store._notifications)) store._notifications = [];
+          store._notifications.unshift({
+            id: `not-${Date.now()}-sa`,
+            student_ref: item.student_ref,
+            title: "Profile unlocked for M&E re-verification",
+            message: `Sensitive correction approved (${item.detail || "re-verification"}). M&E will complete your re-verification.`,
+            type: "verification",
+            read: false,
             timestamp: new Date().toISOString(),
-            note: item.detail || "Approved sensitive re-verification request",
           });
         }
       },

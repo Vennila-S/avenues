@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, History, LockKeyhole, RotateCcw, ShieldCheck } from "lucide-react";
+import { Crown, Download, History, LockKeyhole, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -53,7 +53,7 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "Assigned scope", label: "Assigned schools / district" },
-        { value: "All", label: "All students" },
+        { value: "All", label: "All students (Same as Super Admin)" },
         { value: "View only", label: "View only" },
         { value: "Restricted", label: "Blocked" },
       ],
@@ -82,6 +82,7 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "Permitted", label: "Allowed (Assigned scope)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "Restricted", label: "Blocked" },
       ],
       client: [{ value: "—", label: "No access (Read-only role)" }],
@@ -108,6 +109,7 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "Permitted", label: "Allowed (Fix typos & details)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "View only", label: "View only (Cannot edit)" },
         { value: "Restricted", label: "Blocked" },
       ],
@@ -128,6 +130,7 @@ const ROW_METADATA: Record<
       counsellor: [{ value: "—", label: "No access" }],
       admin: [
         { value: "Permitted", label: "Archive duplicates (Scope)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "View only", label: "View only" },
         { value: "Restricted", label: "Blocked" },
       ],
@@ -152,6 +155,8 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "View only", label: "View verification status only" },
+        { value: "Approve", label: "Upload IDs & verify (M&E power)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "Restricted", label: "Blocked" },
       ],
       client: [
@@ -180,6 +185,8 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "View status", label: "View retake status only" },
+        { value: "Approve", label: "Approve / reject retakes (M&E power)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "Restricted", label: "Blocked" },
       ],
       client: [
@@ -202,6 +209,7 @@ const ROW_METADATA: Record<
       counsellor: [{ value: "—", label: "No access" }],
       admin: [
         { value: "Permitted", label: "Allowed (Spreadsheet rosters)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "View only", label: "View upload logs only" },
         { value: "Restricted", label: "Blocked" },
       ],
@@ -229,6 +237,7 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "View status", label: "View completion status only" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
         { value: "Restricted", label: "Blocked" },
       ],
       client: [
@@ -257,11 +266,61 @@ const ROW_METADATA: Record<
       admin: [
         { value: "Restricted", label: "Blocked (Privacy protected)" },
         { value: "View status", label: "Session counts only" },
+        { value: "Full control", label: "Full control (Authorised audit)" },
       ],
       client: [
         { value: "Restricted", label: "Blocked (Privacy protected)" },
         { value: "Count only", label: "Session counts only" },
       ],
+    },
+  },
+  counsellor_assign: {
+    category: "Governance & admin",
+    helper: "Controls creating counsellor accounts and assigning / reassigning student cohorts.",
+    defaults: { student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
+    options: {
+      student: [{ value: "—", label: "No access" }],
+      me: [
+        { value: "—", label: "No access" },
+        { value: "View only", label: "View assignments only" },
+      ],
+      counsellor: [
+        { value: "View assigned", label: "View assigned caseload" },
+        { value: "—", label: "Restricted" },
+      ],
+      admin: [
+        { value: "Restricted", label: "Blocked (Super Admin only)" },
+        { value: "View only", label: "View assignments only" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
+      ],
+      client: [{ value: "—", label: "No access" }],
+    },
+  },
+  content_library: {
+    category: "Governance & admin",
+    helper: "Controls uploading/editing Career Library, College Library, Entrance Exams, Scholarships & Language Questions.",
+    defaults: { student: "View only", me: "View only", counsellor: "View only", admin: "Restricted", super_admin: "Full control", client: "—" },
+    options: {
+      student: [
+        { value: "View only", label: "Browse & explore libraries" },
+        { value: "—", label: "Blocked" },
+      ],
+      me: [
+        { value: "View only", label: "View only" },
+        { value: "—", label: "No access" },
+      ],
+      counsellor: [
+        { value: "View only", label: "Browse & recommend libraries" },
+        { value: "Permitted", label: "Allowed to add/update items" },
+        { value: "—", label: "Blocked" },
+      ],
+      admin: [
+        { value: "Restricted", label: "Blocked (Super Admin only)" },
+        { value: "View only", label: "View libraries only" },
+        { value: "Permitted", label: "Allowed (Upload CSVs)" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
+      ],
+      client: [{ value: "—", label: "No access" }],
     },
   },
   accounts_roles: {
@@ -270,11 +329,16 @@ const ROW_METADATA: Record<
     defaults: { student: "—", me: "—", counsellor: "—", admin: "Restricted", super_admin: "Full control", client: "—" },
     options: {
       student: [{ value: "—", label: "No access" }],
-      me: [{ value: "—", label: "No access" }],
+      me: [
+        { value: "—", label: "No access" },
+        { value: "View only", label: "View accounts only" },
+      ],
       counsellor: [{ value: "—", label: "No access" }],
       admin: [
         { value: "Restricted", label: "Blocked (Super Admin only)" },
         { value: "View only", label: "View account list only" },
+        { value: "Permitted", label: "Create & edit user accounts" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
       ],
       client: [{ value: "—", label: "No access" }],
     },
@@ -296,6 +360,7 @@ const ROW_METADATA: Record<
       admin: [
         { value: "Restricted", label: "Blocked (Super Admin only)" },
         { value: "View only", label: "View master lists only" },
+        { value: "Full control", label: "Full control (Same as Super Admin)" },
       ],
       client: [
         { value: "Filter", label: "Use as report filters only" },
@@ -325,6 +390,7 @@ const ROW_METADATA: Record<
       ],
       admin: [
         { value: "Permitted reports", label: "Download permitted Admin reports" },
+        { value: "Full control", label: "Full control (Same as Super Admin: Settings, Audit & Reports)" },
         { value: "View only", label: "View on screen only (No download)" },
         { value: "Restricted", label: "Blocked" },
       ],
@@ -404,16 +470,36 @@ export default function SuperAdminPermissionsView() {
     toast.success("Restored recommended default permissions");
   }
 
+  function handleGrantAdminFullPower() {
+    mutate(
+      "Granted Admin full Super-Admin RBAC power",
+      "Admin Role Permissions",
+      "Delegated Full control / All access to Admin across every capability in RBAC Matrix",
+      (state) => {
+        state.rbacMatrix = (state.rbacMatrix || []).map((r: any) => ({
+          ...r,
+          admin: r.key === "student_records_view" ? "All" : "Full control",
+        }));
+      },
+    );
+    toast.success("Admin now has full Super Admin-level permissions across all modules!");
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Super admin · Access governance"
         title="Roles & RBAC permission matrix"
-        description="Choose plain-English access levels for each role. Dropdowns only show choices that apply to that exact feature. Green = Allowed, Amber = View/Read-only, Red = Blocked."
+        description="Super Admin holds complete platform authority and can grant any power (including full Super Admin capabilities) to Admin or any role. Green = Allowed, Amber = View-only, Red = Blocked."
         actions={
-          <Button size="sm" variant="outline" onClick={handleResetDefaults}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset recommended defaults
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="default" onClick={handleGrantAdminFullPower}>
+              <Crown className="mr-1.5 h-3.5 w-3.5" /> Grant Admin full Super-Admin power
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleResetDefaults}>
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset recommended defaults
+            </Button>
+          </div>
         }
       />
 
