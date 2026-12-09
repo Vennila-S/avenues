@@ -9,7 +9,7 @@ function escapeCsv(value: string) {
 }
 
 function downloadText(filename: string, text: string) {
-  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -35,14 +35,16 @@ export function exportCurrentContent(kind: CounsellorContentKind, rows: ContentR
   downloadText(`${meta.fileStem}-export.csv`, `${headers.join(",")}\n${body}\n`);
 }
 
-function parseCsvLine(line: string): string[] {
-  const out: string[] = [];
+function parseCsvRows(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
   let cur = "";
   let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i];
     if (inQuotes) {
-      if (ch === '"' && line[i + 1] === '"') {
+      if (ch === '"' && clean[i + 1] === '"') {
         cur += '"';
         i += 1;
       } else if (ch === '"') {
@@ -53,27 +55,33 @@ function parseCsvLine(line: string): string[] {
     } else if (ch === '"') {
       inQuotes = true;
     } else if (ch === ",") {
-      out.push(cur);
+      row.push(cur);
       cur = "";
-    } else {
+    } else if (ch === "\n") {
+      row.push(cur);
+      if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+      row = [];
+      cur = "";
+    } else if (ch !== "\r") {
       cur += ch;
     }
   }
-  out.push(cur);
-  return out;
+  row.push(cur);
+  if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+  return rows;
 }
 
 export async function parseContentCsv(kind: CounsellorContentKind, file: File): Promise<ContentRow[]> {
   const meta = CONTENT_KIND_META[kind];
   const text = await file.text();
-  const lines = text.split(/\r?\n/).filter((line) => line.trim());
-  if (lines.length < 2) return [];
+  const matrix = parseCsvRows(text);
+  if (matrix.length < 2) return [];
 
-  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const headers = matrix[0].map((h) => h.trim().toLowerCase());
   const rows: ContentRow[] = [];
 
-  for (let i = 1; i < lines.length; i += 1) {
-    const cells = parseCsvLine(lines[i]);
+  for (let i = 1; i < matrix.length; i += 1) {
+    const cells = matrix[i];
     const row: ContentRow = { id: makeRowId(kind, i) };
     let hasTitle = false;
     meta.fields.forEach((field) => {

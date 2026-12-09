@@ -7,7 +7,7 @@ import { PathwayPlanEditor } from "@/components/counsellor/guidance/PathwayPlanE
 import { StreamMappingBuilder } from "@/components/counsellor/guidance/StreamMappingBuilder";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { cohortLabel, fmtDate, labelFor, todayISO, toneFor } from "@/lib/counsellor";
-import { appendCounsellorAudit } from "@/lib/demoStoreOps";
+import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import {
   resolveStudentCareerReport,
   topClusterPathwayPlans,
@@ -253,7 +253,28 @@ function PathwayPlanBuilder({ student, record, user, onSaved }) {
       return;
     }
     setSaving(true);
-    const body = { ...payload, status: nextStatus || status };
+    const actionSteps = [
+      form.step_1_action
+        ? { step: form.step_1_action, timeline: form.step_1_target || "2–4 weeks", done: form.step_1_status === "completed" }
+        : null,
+      form.step_2_action
+        ? { step: form.step_2_action, timeline: form.step_2_target || "1–2 months", done: form.step_2_status === "completed" }
+        : null,
+      form.step_3_action
+        ? { step: form.step_3_action, timeline: form.step_3_target || "2–3 months", done: form.step_3_status === "completed" }
+        : null,
+    ].filter(Boolean);
+    const summaryText =
+      form.assessment_summary ||
+      `Recommended ${labelFor(kind)} (${chosenPathways.map((p) => p.title).join(", ") || chosenStreams.map((s) => s.title).join(", ") || "Custom plan"})`;
+
+    const body = {
+      ...payload,
+      status: nextStatus || status,
+      summary: summaryText,
+      ...(actionSteps.length ? { action_steps: actionSteps } : {}),
+      recommended_courses: chosenPathways.map((p) => p.title).filter(Boolean),
+    };
     try {
       if (!online) {
         saveDraft(`guidance-${student.student_ref}`, `${labelFor(kind)} · ${student.full_name}`, body);
@@ -270,6 +291,14 @@ function PathwayPlanBuilder({ student, record, user, onSaved }) {
       if (nextStatus) setStatus(nextStatus);
       if (student.id) {
         await base44.entities.Student.update(student.id, { pathway_status: nextStatus || status });
+      }
+      if (nextStatus === "shared" && student.student_ref) {
+        notifyStudentFromPortal(
+          student.student_ref,
+          `${labelFor(kind)} Shared`,
+          `${payload.counsellor_name} shared your updated pathway & next-step milestones. Open Counselling to track progress.`,
+          "counselling",
+        );
       }
       toast.success(
         nextStatus === "shared"

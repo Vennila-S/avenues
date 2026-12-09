@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Building2, Calendar, Database, Layers, MapPin, Pencil, Plus, Tag } from "lucide-react";
+import { useRef, useState } from "react";
+import { Building2, Calendar, Database, Download, Layers, MapPin, Pencil, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -14,6 +14,81 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+type MasterTab = "institutions" | "categories" | "districts" | "blocks" | "classes" | "years";
+
+const MASTER_CSV_SPEC: Record<MasterTab, { label: string; headers: string[]; sample: string[] }> = {
+  institutions: {
+    label: "Institutions",
+    headers: ["Name", "District", "Block", "Category", "Active"],
+    sample: ["Shillong Science College", "East Khasi Hills", "Shillong Urban", "government", "true"],
+  },
+  categories: {
+    label: "Institution Categories",
+    headers: ["Label", "Code", "Description", "Active"],
+    sample: ["Mission Aided", "mission_aided", "Church / Mission-aided institutions", "true"],
+  },
+  districts: {
+    label: "Districts",
+    headers: ["Name", "Code", "State", "Active"],
+    sample: ["South West Khasi Hills", "SWKH", "Meghalaya", "true"],
+  },
+  blocks: {
+    label: "Blocks",
+    headers: ["Name", "District", "Institutions"],
+    sample: ["Mawkyrwat", "South West Khasi Hills", "4"],
+  },
+  classes: {
+    label: "Classes",
+    headers: ["Class Label"],
+    sample: ["Class IX"],
+  },
+  years: {
+    label: "Academic Years",
+    headers: ["Label", "Status", "Active"],
+    sample: ["2027–28", "upcoming", "false"],
+  },
+};
+
+function parseSimpleCsv(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, "");
+  return clean
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+    .map((line) => {
+      const out: string[] = [];
+      let cur = "";
+      let q = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        if (q) {
+          if (ch === '"' && line[i + 1] === '"') {
+            cur += '"';
+            i += 1;
+          } else if (ch === '"') q = false;
+          else cur += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === ",") {
+          out.push(cur.trim());
+          cur = "";
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    });
+}
+
+function downloadCsvFile(filename: string, headers: string[], rows: string[][]) {
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n") + "\n";
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function SuperAdminMasterView() {
   const { sa, mutate } = useSuperAdmin();
   const master = sa.masterData || {
@@ -25,6 +100,9 @@ export default function SuperAdminMasterView() {
     academicYears: [],
   };
 
+  const [activeTab, setActiveTab] = useState<MasterTab>("institutions");
+  const [bulkMode, setBulkMode] = useState<"append" | "replace">("append");
+  const bulkInputRef = useRef<HTMLInputElement>(null);
   const [newDistrict, setNewDistrict] = useState({ name: "", code: "" });
   const [newBlock, setNewBlock] = useState({ name: "", district: "East Khasi Hills" });
   const [newInst, setNewInst] = useState({ name: "", district: "East Khasi Hills", block: "Shillong Urban", category: "government" });
@@ -33,6 +111,112 @@ export default function SuperAdminMasterView() {
   const [newAcademicYear, setNewAcademicYear] = useState("");
   const [editItem, setEditItem] = useState<{ kind: "institution" | "category" | "district" | "block" | "class" | "year"; raw: any } | null>(null);
   const [editDraft, setEditDraft] = useState<any>({});
+
+  function downloadMasterTemplate(tab: MasterTab) {
+    const spec = MASTER_CSV_SPEC[tab];
+    downloadCsvFile(`avenues-master-${tab}-template.csv`, spec.headers, [spec.sample]);
+    toast.success(`Downloaded ${spec.label} CSV template`);
+  }
+
+  async function handleMasterBulkCsv(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const matrix = parseSimpleCsv(await file.text());
+      if (matrix.length < 2) {
+        toast.error("CSV needs a header row and at least 1 data row.");
+        return;
+      }
+      const dataRows = matrix.slice(1);
+      const spec = MASTER_CSV_SPEC[activeTab];
+      mutate(
+        `Bulk uploaded master ${spec.label}`,
+        `${dataRows.length} row(s) (${bulkMode})`,
+        `Updated ${spec.label} master catalogue from CSV`,
+        (state) => {
+          const md = state.masterData;
+          if (activeTab === "institutions") {
+            const parsed = dataRows
+              .filter((r) => r[0])
+              .map((r, i) => ({
+                id: `inst-bulk-${Date.now()}-${i}`,
+                name: r[0],
+                district: r[1] || "East Khasi Hills",
+                block: r[2] || "Shillong Urban",
+                category: r[3] || "government",
+                active: String(r[4] || "true").toLowerCase() !== "false",
+              }));
+            md.institutions = bulkMode === "replace" ? parsed : [...md.institutions, ...parsed];
+          } else if (activeTab === "categories") {
+            const parsed = dataRows
+              .filter((r) => r[0])
+              .map((r, i) => ({
+                id: `cat-bulk-${Date.now()}-${i}`,
+                label: r[0],
+                code: r[1] || r[0].toLowerCase().replace(/\s+/g, "_"),
+                description: r[2] || "Configured institution category",
+                active: String(r[3] || "true").toLowerCase() !== "false",
+              }));
+            md.institutionCategories = bulkMode === "replace" ? parsed : [...(md.institutionCategories || []), ...parsed];
+          } else if (activeTab === "districts") {
+            const parsed = dataRows
+              .filter((r) => r[0])
+              .map((r, i) => ({
+                id: `dist-bulk-${Date.now()}-${i}`,
+                name: r[0],
+                code: (r[1] || r[0].slice(0, 3)).toUpperCase(),
+                state: r[2] || "Meghalaya",
+                active: String(r[3] || "true").toLowerCase() !== "false",
+              }));
+            md.districts = bulkMode === "replace" ? parsed : [...md.districts, ...parsed];
+          } else if (activeTab === "blocks") {
+            const parsed = dataRows
+              .filter((r) => r[0])
+              .map((r, i) => ({
+                id: `blk-bulk-${Date.now()}-${i}`,
+                name: r[0],
+                district: r[1] || "East Khasi Hills",
+                institutions: Number(r[2]) || 0,
+              }));
+            md.blocks = bulkMode === "replace" ? parsed : [...md.blocks, ...parsed];
+          } else if (activeTab === "classes") {
+            const parsed = dataRows.map((r) => r[0]).filter(Boolean);
+            md.classes =
+              bulkMode === "replace" ? [...new Set(parsed)] : [...new Set([...(md.classes || []), ...parsed])];
+          } else if (activeTab === "years") {
+            const parsed = dataRows
+              .filter((r) => r[0])
+              .map((r, i) => ({
+                id: `ay-bulk-${Date.now()}-${i}`,
+                label: r[0],
+                status: r[1] || "upcoming",
+                active: String(r[2] || "false").toLowerCase() === "true",
+              }));
+            md.academicYears = bulkMode === "replace" ? parsed : [...(md.academicYears || []), ...parsed];
+          }
+        },
+      );
+      toast.success(`Imported ${dataRows.length} ${spec.label} row(s) (${bulkMode})`);
+    } catch {
+      toast.error("Could not read CSV file.");
+    }
+  }
+
+  function deleteMasterRow(
+    collection: "institutions" | "institutionCategories" | "districts" | "blocks" | "classes" | "academicYears",
+    targetIdOrLabel: string,
+    label: string,
+  ) {
+    mutate("Removed master data entry", label, `Deleted from ${collection}`, (state) => {
+      if (collection === "classes") {
+        state.masterData.classes = (state.masterData.classes || []).filter((c: string) => c !== targetIdOrLabel);
+      } else {
+        state.masterData[collection] = (state.masterData[collection] || []).filter((r: any) => r.id !== targetIdOrLabel);
+      }
+    });
+    toast.success(`Removed ${label}`);
+  }
 
   function openMasterEdit(kind: "institution" | "category" | "district" | "block" | "class" | "year", raw: any) {
     setEditItem({ kind, raw });
@@ -211,10 +395,36 @@ export default function SuperAdminMasterView() {
       <PageHeader
         eyebrow="Super admin · Master data"
         title="Districts, blocks, institutions, categories & years"
-        description="Structured master catalogue used across registration forms, M&E verification, group counselling and analytics. Restricted from regular Admin."
+        description="Upload or add individual Institutions, Districts, Blocks, Classes, Institution Categories & Academic Years. Only active records uploaded here appear in registration dropdowns."
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label="Bulk upload mode"
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+              value={bulkMode}
+              onChange={(e) => setBulkMode(e.target.value as "append" | "replace")}
+            >
+              <option value="append">Bulk mode: Append</option>
+              <option value="replace">Bulk mode: Replace tab</option>
+            </select>
+            <Button size="sm" variant="outline" onClick={() => downloadMasterTemplate(activeTab)}>
+              <Download className="mr-1 h-3.5 w-3.5" /> {MASTER_CSV_SPEC[activeTab].label} Template
+            </Button>
+            <input
+              ref={bulkInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={handleMasterBulkCsv}
+            />
+            <Button size="sm" onClick={() => bulkInputRef.current?.click()}>
+              <Upload className="mr-1 h-3.5 w-3.5" /> Bulk upload {MASTER_CSV_SPEC[activeTab].label}
+            </Button>
+          </div>
+        }
       />
 
-      <Tabs defaultValue="institutions" className="space-y-4">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as MasterTab)} className="space-y-4">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="institutions">Institutions ({master.institutions.length})</TabsTrigger>
           <TabsTrigger value="categories">Institution Categories ({categories.length})</TabsTrigger>
@@ -226,8 +436,11 @@ export default function SuperAdminMasterView() {
 
         <TabsContent value="institutions">
           <SectionCard title="Institutions master list" description="Schools and colleges enrolled under EKH-IYEP">
-            <form onSubmit={addInstitution} className="mb-4 grid gap-2 sm:grid-cols-[1fr_160px_150px_auto]">
+            <form onSubmit={addInstitution} className="mb-4 grid gap-2 sm:grid-cols-[1fr_150px_140px_140px_auto]">
               <Input placeholder="Institution name" required value={newInst.name} onChange={(e) => setNewInst({ ...newInst, name: e.target.value })} />
+              <select aria-label="District" className="h-10 rounded-md border border-input bg-background px-2 text-xs" value={newInst.district} onChange={(e) => setNewInst({ ...newInst, district: e.target.value })}>
+                {master.districts.map((d: any) => <option key={d.id} value={d.name}>{d.name}</option>)}
+              </select>
               <Input placeholder="Block" value={newInst.block} onChange={(e) => setNewInst({ ...newInst, block: e.target.value })} />
               <select aria-label="Category" className="h-10 rounded-md border border-input bg-background px-2 text-xs" value={newInst.category} onChange={(e) => setNewInst({ ...newInst, category: e.target.value })}>
                 {categories.length > 0
@@ -249,10 +462,13 @@ export default function SuperAdminMasterView() {
                     <p className="flex items-center gap-1.5 font-semibold"><Building2 className="h-3.5 w-3.5 text-primary" /> {inst.name}</p>
                     <p className="mt-0.5 text-muted-foreground">{inst.block} · {inst.district}</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <Badge variant="outline" className="capitalize">{String(inst.category).replaceAll("_", " ")}</Badge>
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${inst.name}`} onClick={() => openMasterEdit("institution", inst)}>
                       <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-700" aria-label={`Delete ${inst.name}`} onClick={() => deleteMasterRow("institutions", inst.id, inst.name)}>
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                     <Switch
                       aria-label={`Toggle ${inst.name}`}
@@ -284,6 +500,9 @@ export default function SuperAdminMasterView() {
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${cat.label}`} onClick={() => openMasterEdit("category", cat)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-700" aria-label={`Delete ${cat.label}`} onClick={() => deleteMasterRow("institutionCategories", cat.id, cat.label)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                     <Switch
                       aria-label={`Toggle ${cat.label}`}
                       checked={cat.active !== false}
@@ -308,10 +527,13 @@ export default function SuperAdminMasterView() {
                 <div key={d.id} className="rounded-xl border p-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 font-semibold"><MapPin className="h-3.5 w-3.5 text-primary" /> {d.name}</span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <Badge variant="outline">{d.code}</Badge>
                       <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${d.name}`} onClick={() => openMasterEdit("district", d)}>
                         <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-700" aria-label={`Delete ${d.name}`} onClick={() => deleteMasterRow("districts", d.id, d.name)}>
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                       <Switch
                         aria-label={`Toggle ${d.name}`}
@@ -348,6 +570,9 @@ export default function SuperAdminMasterView() {
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${b.name}`} onClick={() => openMasterEdit("block", b)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-700" aria-label={`Delete ${b.name}`} onClick={() => deleteMasterRow("blocks", b.id, b.name)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -368,6 +593,9 @@ export default function SuperAdminMasterView() {
                   <button type="button" aria-label={`Edit ${cls}`} className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => openMasterEdit("class", cls)}>
                     <Pencil className="h-3 w-3" />
                   </button>
+                  <button type="button" aria-label={`Delete ${cls}`} className="text-rose-600 hover:text-rose-800" onClick={() => deleteMasterRow("classes", cls, cls)}>
+                    <Trash2 className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -387,9 +615,12 @@ export default function SuperAdminMasterView() {
                     <p className="flex items-center gap-1.5 font-semibold"><Calendar className="h-3.5 w-3.5 text-primary" /> {ay.label}</p>
                     <p className="mt-0.5 capitalize text-muted-foreground">Status: {ay.status}</p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${ay.label}`} onClick={() => openMasterEdit("year", ay)}>
                       <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-rose-700" aria-label={`Delete ${ay.label}`} onClick={() => deleteMasterRow("academicYears", ay.id, ay.label)}>
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                     {ay.active ? (
                       <Badge>Active Cycle</Badge>

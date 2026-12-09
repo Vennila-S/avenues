@@ -365,16 +365,31 @@ export function GroupBuilder({
     try {
       const created = await base44.entities.CounsellingGroup.create(payload);
       await Promise.all(
-        selectedStudents.map((student) =>
-          base44.entities.Student.update(student.id, {
+        selectedStudents.map(async (student) => {
+          const ref = student.student_ref || student.id;
+          await base44.entities.Student.update(student.id, {
             group_status: "assigned",
             ...(student.counsellor_email ? {} : { counsellor_email: user?.email || "", counsellor_name: user?.full_name || "Career counsellor" }),
             journey_stage:
               journeyIndex(student.journey_stage) < journeyIndex("group_assigned")
                 ? "group_assigned"
                 : student.journey_stage,
-          }),
-        ),
+          });
+          await base44.entities.GroupParticipant.create({
+            group_ref: groupRef,
+            student_ref: ref,
+            student_name: student.full_name,
+            institution: student.school || payload.institution,
+            class_year: student.grade,
+            attendance: "not_confirmed",
+          });
+          notifyStudentFromPortal(
+            ref,
+            `Group Counselling Scheduled (${groupRef})`,
+            `${payload.name} on ${payload.scheduled_date} at ${payload.start_time} (${payload.venue || "Institution campus"}).`,
+            "counselling",
+          );
+        }),
       );
       appendCounsellorAudit(
         user?.full_name || "Career Counsellor",

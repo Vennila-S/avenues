@@ -200,7 +200,10 @@ export const ASSESSMENT_QUESTIONS: QuizQuestion[] = [
   })),
 ];
 
-export function scoreAssessmentAnswers(answers: Record<number, number>) {
+export function scoreAssessmentAnswers(
+  answers: Record<number, number>,
+  questions: QuizQuestion[] = ASSESSMENT_QUESTIONS,
+) {
   const counts: Record<string, number> = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
   const varkCounts: Record<string, number> = { Visual: 0, Auditory: 0, "Read & Write": 0, Kinesthetic: 0 };
   const motCounts: Record<string, number> = {};
@@ -214,7 +217,7 @@ export function scoreAssessmentAnswers(answers: Record<number, number>) {
   };
   const aptCorrect: Record<string, number> = { VA: 0, NA: 0, SA: 0, CA: 0, CL: 0, MA: 0, RA: 0, PM: 0 };
 
-  ASSESSMENT_QUESTIONS.forEach((q) => {
+  questions.forEach((q) => {
     const optIdx = answers[q.id] ?? 0;
     const chosen = q.options[optIdx] || q.options[0];
     if (q.section === "multi_dimensional" && chosen?.trait) {

@@ -1190,13 +1190,25 @@ export function requestOneOnOneSession(student: any, payload: {
   return { req };
 }
 
-/** Sync Counsellor request updates (schedule/venue/link/status/closure) into Student sessions & alerts. */
+export function notifyStudentFromPortal(
+  studentRef: string,
+  title: string,
+  message: string,
+  type: "verification" | "correction" | "assessment" | "counselling" | "system" = "counselling",
+) {
+  if (!studentRef) return;
+  const store = getMockStore();
+  pushStudentNotification(store, studentRef, title, message, type);
+  persistMockStore(store);
+}
+
+/** Sync Counsellor request updates (schedule/venue/link/session notes/recommendations/next steps/closure) into Student sessions & alerts. Confidential notes stay excluded. */
 export function syncRequestToStudentSession(request: any, patch: Record<string, any>) {
   if (!request) return;
   const store = getMockStore();
   const nextStatus = patch.status || request.status;
   const nextMode = patch.mode || request.mode;
-  const nextDate = patch.appointment_date || request.appointment_date || request.request_date;
+  const nextDate = patch.appointment_date || request.appointment_date || request.request_date || today();
   const nextTime = patch.start_time || request.start_time || "10:30";
   const nextVenue =
     patch.venue_or_link ||
@@ -1213,21 +1225,92 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
       ? "cancelled"
       : nextStatus === "acknowledged" || nextStatus === "under_review"
         ? "requested"
-        : nextStatus;
+        : nextStatus === "escalated"
+          ? "completed"
+          : nextStatus;
 
-  const ses = (store.Session || []).find(
+  const splitLines = (raw: unknown): string[] => {
+    if (Array.isArray(raw)) return raw.map((x) => String(x || "").trim()).filter(Boolean);
+    return String(raw || "")
+      .split(/\r?\n|[;•]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  };
+
+  let ses = (store.Session || []).find(
     (s: any) =>
       s.student_ref === request.student_ref &&
       ((request.request_ref && s.request_ref === request.request_ref) ||
         (request.presenting_concern && s.focus === request.presenting_concern)),
   );
-  if (ses) {
-    ses.status = mappedStatus;
-    if (nextDate) ses.scheduled_for = `${nextDate}T${nextTime}:00.000Z`;
-    ses.mode = nextMode === "video" || nextMode === "online" ? "video" : "in_person";
-    ses.venue_or_link = nextVenue;
-    if (patch.session_summary) ses.permitted_summary = patch.session_summary;
-    if (patch.recommendations) ses.recommendations = patch.recommendations;
+
+  if (!ses) {
+    ses = {
+      id: `ses-${Date.now().toString(36)}`,
+      session_ref: `SES-${request.request_ref || Date.now().toString(36).toUpperCase()}`,
+      request_ref: request.request_ref,
+      student_id: request.student_id,
+      student_email: request.student_email,
+      student_ref: request.student_ref,
+      counsellor_name: request.counsellor_name || DEMO_COUNSELLOR_NAME,
+      counsellor_email: request.counsellor_email || DEMO_COUNSELLOR,
+      focus: patch.objective || request.objective || request.presenting_concern || "1-on-1 Counselling Session",
+      status: mappedStatus || "scheduled",
+      scheduled_for: `${nextDate}T${nextTime}:00.000Z`,
+      mode: nextMode === "video" || nextMode === "online" ? "video" : "in_person",
+      venue_or_link: nextVenue,
+      permitted_summary: "",
+      discussion_points: [],
+      recommendations: "",
+      next_steps: [],
+      created_date: nowIso(),
+    };
+    if (!Array.isArray(store.Session)) store.Session = [];
+    store.Session.unshift(ses);
+  }
+
+  ses.status = mappedStatus;
+  if (nextDate) ses.scheduled_for = `${nextDate}T${nextTime}:00.000Z`;
+  ses.mode = nextMode === "video" || nextMode === "online" ? "video" : "in_person";
+  ses.venue_or_link = nextVenue;
+  if (patch.objective) ses.focus = patch.objective;
+  if (patch.session_summary) ses.permitted_summary = patch.session_summary;
+  if (patch.student_reflection) ses.student_reflection = patch.student_reflection;
+  if (patch.observations) ses.observations = patch.observations;
+  if (patch.recommendations) ses.recommendations = patch.recommendations;
+
+  const discLines = splitLines(patch.discussion_points);
+  if (discLines.length) ses.discussion_points = discLines;
+  else if (patch.observations && (!ses.discussion_points || !ses.discussion_points.length)) {
+    ses.discussion_points = splitLines(patch.observations);
+  }
+
+  if (patch.next_steps) {
+    const steps = splitLines(patch.next_steps).map((task) => ({
+      task,
+      timeline: patch.next_follow_up ? `Target: ${patch.next_follow_up}` : "2–4 weeks",
+      done: false,
+    }));
+    if (steps.length) ses.next_steps = steps;
+  }
+
+  // Strictly keep confidential notes excluded from Student session records
+  if ("confidential_note" in ses) delete ses.confidential_note;
+  if ("confidential_notes" in ses) delete ses.confidential_notes;
+
+  const stu = (store.Student || []).find((s: any) => s.student_ref === request.student_ref);
+  if (stu) {
+    if (nextStatus === "completed") {
+      stu.referral_status = "completed";
+      if (!stu.journey_stage || ["registered", "assessment_assigned", "assessment_completed", "assessment_reviewed", "group_assigned", "group_completed", "individual_referral"].includes(stu.journey_stage)) {
+        stu.journey_stage = "individual_completed";
+      }
+    }
+    if (patch.follow_up_required) {
+      stu.follow_up_status = "open";
+    }
+    stu.last_activity = nowIso();
+    syncAdminStudentsFromStudents(store);
   }
 
   if (nextStatus === "scheduled" && request.student_ref) {
@@ -1235,7 +1318,15 @@ export function syncRequestToStudentSession(request: any, patch: Record<string, 
       store,
       request.student_ref,
       `1-on-1 Session Scheduled (${request.request_ref})`,
-      `Your counselling session is scheduled for ${nextDate} at ${nextTime} (${ses?.mode === "video" ? "Online" : "In person"} · ${nextVenue}).`,
+      `Your counselling session is scheduled for ${nextDate} at ${nextTime} (${ses.mode === "video" ? "Online" : "In person"} · ${nextVenue}).`,
+      "counselling",
+    );
+  } else if (nextStatus === "completed" && patch.session_summary && request.student_ref) {
+    pushStudentNotification(
+      store,
+      request.student_ref,
+      `Session Notes & Next Steps Ready (${request.request_ref})`,
+      `Your counsellor added session summary, recommendations and next steps. Open Counselling to review or download your PDF.`,
       "counselling",
     );
   }

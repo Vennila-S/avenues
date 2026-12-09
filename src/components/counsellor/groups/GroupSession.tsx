@@ -162,8 +162,23 @@ export function GroupSession({ group, students, participants, requests, onSaved 
     const excused = refs.filter((ref) => attendance[ref] === "excused");
     const rate = refs.length ? Math.round((present.length / refs.length) * 100) : 0;
 
+    const splitLines = (raw: unknown) =>
+      String(raw || "")
+        .split(/\r?\n|[;•]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+    const nextStepsList = splitLines(logger.next_steps).map((task) => ({
+      task,
+      timeline: "2–4 weeks",
+      done: false,
+    }));
+    const discussionPoints = splitLines(logger.topics || logger.themes || logger.common_discussion);
+
     await base44.entities.CounsellingGroup.update(group.id, {
       ...logger,
+      ...(nextStepsList.length ? { next_steps_list: nextStepsList } : {}),
+      ...(discussionPoints.length ? { discussion_points: discussionPoints } : {}),
       present_refs: present,
       absent_refs: absent,
       excused_refs: excused,
@@ -208,6 +223,31 @@ export function GroupSession({ group, students, participants, requests, onSaved 
         // stay on the session record and do not open a CounsellingRequest.
         if (outcome.follow_up_required && student.id && student.id !== ref) {
           await base44.entities.Student.update(student.id, { follow_up_status: "open" });
+          await base44.entities.FollowUp.create({
+            student_ref: ref,
+            student_name: student.full_name,
+            institution: student.school || group.institution,
+            cohort: student.cohort || group.cohort,
+            source: "group_session",
+            previous_reference: group.group_ref,
+            title: logger.next_steps || outcome.observations || `Group follow-up · ${group.name}`,
+            objective: logger.next_steps || outcome.observations || "Follow up after group counselling session",
+            counsellor_email: group.counsellor_email,
+            counsellor_name: group.counsellor_name,
+            due_date: todayISO(),
+            mode: group.mode || "in_person",
+            status: "open",
+            next_action: logger.next_steps || "",
+          });
+        }
+
+        if (attendance[ref] === "present" || logger.common_discussion) {
+          notifyStudentFromPortal(
+            ref,
+            `Group Session Summary Available (${group.group_ref})`,
+            `${group.name}: Discussion summary, recommendations and next steps are now ready in your Counselling history.`,
+            "counselling",
+          );
         }
       }),
     );
