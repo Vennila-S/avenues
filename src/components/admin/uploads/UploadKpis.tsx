@@ -30,7 +30,11 @@ export function UploadKpis({ batches = [] }) {
         return (
           <div
             key={card.label}
-            className={cn("relative overflow-hidden rounded-[1.05rem] border px-3.5 py-3.5", surface.card)}
+            className={cn(
+              "relative overflow-hidden rounded-[1.05rem] border px-3.5 py-3.5 transition-shadow duration-200",
+              "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+              surface.card,
+            )}
           >
             <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
             <p className={cn("pl-2 text-[9px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>

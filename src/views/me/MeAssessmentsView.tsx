@@ -1,35 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  ClipboardList,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Languages,
-  Lock,
-  PlayCircle,
-  RefreshCw,
-} from "lucide-react";
+import { Download, FileText, Lock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "@/lib/router";
 import { useAuth } from "@/lib/AuthContext";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
+import { DownloadFormatMenu } from "@/components/common/DownloadFormatMenu";
 import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import {
   bulkSetSubmissionMode,
-  saveStudentAssessment,
   setStudentSubmissionMode,
 } from "@/lib/demoStoreOps";
-import { ASSESSMENT_QUESTIONS, scoreAssessmentAnswers, type QuizQuestion } from "@/lib/studentAssessmentEngine";
-import { getAvailableQuestionLanguages, toQuizQuestions } from "@/lib/questionBank";
 import {
   ASSESSMENT_CLASS_OPTIONS,
   downloadAssessmentQuestionsByClass,
@@ -37,6 +25,7 @@ import {
 } from "@/lib/meAssessmentPapers";
 import { gradeBandFromGrade } from "@/lib/careerReport";
 import { downloadStudentAssessmentPdf } from "@/lib/studentAssessmentEngine";
+import { getAvailableQuestionLanguages } from "@/lib/questionBank";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { formatDate } from "@/lib/format";
@@ -79,25 +68,11 @@ export default function MeAssessmentsView() {
   const [dlLanguage, setDlLanguage] = useState("English");
   const [languages, setLanguages] = useState<string[]>(["English"]);
 
-  const [proxyStudent, setProxyStudent] = useState<any | null>(null);
-  const [proxyLanguage, setProxyLanguage] = useState("English");
-  const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(ASSESSMENT_QUESTIONS);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-
   useEffect(() => {
     const langs = getAvailableQuestionLanguages();
     setLanguages(langs);
     if (!langs.includes(dlLanguage)) setDlLanguage(langs[0] || "English");
   }, [dlLanguage]);
-
-  useEffect(() => {
-    if (!proxyStudent) return;
-    const qs = toQuizQuestions(proxyLanguage);
-    setActiveQuestions(qs.length ? qs : ASSESSMENT_QUESTIONS);
-    setAnswers({});
-    setStepIndex(0);
-  }, [proxyStudent, proxyLanguage]);
 
   const programmeStudents = useMemo(
     () => students.filter((s) => s.registration_status === "verified"),
@@ -164,7 +139,7 @@ export default function MeAssessmentsView() {
     }
   }
 
-  function handleBulkFilteredMode(mode: "paper" | "student") {
+  function handleBulkMode(mode: "paper" | "student") {
     if (!canManage) {
       toast.error("You do not have permission to change submission mode.");
       return;
@@ -175,7 +150,7 @@ export default function MeAssessmentsView() {
     }
     const label = mode === "paper" ? "Paper submit" : "Student submit";
     const ok = window.confirm(
-      `Set ${filtered.length} filtered student(s) to ${label}?\n\nPaper submit revokes portal test codes. Completed assessments are skipped.`,
+      `Set ${filtered.length} student(s) to ${label}?\n\nPaper submit revokes portal test codes. Completed assessments are skipped.`,
     );
     if (!ok) return;
     const result = bulkSetSubmissionMode({
@@ -197,44 +172,12 @@ export default function MeAssessmentsView() {
     }
   }
 
-  function openProxy(student: any) {
-    if (modeOf(student) !== "paper") {
-      toast.error("Only Paper submit students can be assessed by M&E.");
-      return;
-    }
-    if (["completed", "reviewed"].includes(String(student.assessment_status || ""))) {
-      toast.error("Assessment already completed for this student.");
-      return;
-    }
-    setProxyLanguage(languages[0] || "English");
-    setProxyStudent(student);
-  }
-
-  function handleProxySubmit() {
-    if (!proxyStudent) return;
-    const scored = scoreAssessmentAnswers(answers, activeQuestions);
-    const saved = saveStudentAssessment(proxyStudent, scored, {
-      submission_mode: "paper",
-      submitted_by_role: "M&E",
-      submitted_by: actorName,
-    });
-    refresh();
-    setProxyStudent(null);
-    toast.success(
-      `Paper assessment submitted for ${proxyStudent.full_name}. Report (Attempt #${saved.attempt_number}) is on their profile.`,
-    );
-  }
-
-  const currentQ = activeQuestions[stepIndex] || activeQuestions[0];
-  const answeredCount = Object.keys(answers).length;
-  const pctDone = activeQuestions.length ? Math.round((answeredCount / activeQuestions.length) * 100) : 0;
-
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Programme Base · Paper & student submit"
         title="Student Assessment"
-        description="Verified programme students. Paper submit is set from the student bulk-upload column (yes/no). Download question papers and enter paper assessments on behalf of those students."
+        description="Verified programme students. Paper submit unlocks full-page M&E entry (questions stay in fixed bank order). Download papers, then submit on behalf of paper students."
         actions={
           <Button variant="outline" size="sm" onClick={() => setDownloadOpen(true)}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Download questions
@@ -242,13 +185,13 @@ export default function MeAssessmentsView() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="avenues-grid-3">
         <div className="rounded-xl border bg-card p-4 text-sm">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Filtered programme students</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Programme students</p>
           <p className="mt-1 font-heading text-2xl tabular-nums">{filtered.length}</p>
         </div>
         <div className="rounded-xl border bg-card p-4 text-sm">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Paper submit (filtered)</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Paper submit</p>
           <p className="mt-1 font-heading text-2xl tabular-nums">{paperCount}</p>
         </div>
         <div className="rounded-xl border bg-card p-4 text-sm">
@@ -259,16 +202,16 @@ export default function MeAssessmentsView() {
 
       <SectionCard
         title="Verified student list"
-        description="Filter first, then set Paper / Student submit for the whole filtered set or per row"
+        description="Filter first, then set Paper / Student submit for the list or per row"
         className=""
         bodyClassName=""
         action={
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" disabled={!canManage || !filtered.length} onClick={() => handleBulkFilteredMode("paper")}>
-              <Lock className="mr-1.5 h-3.5 w-3.5" /> Filtered → Paper
+            <Button size="sm" variant="secondary" disabled={!canManage || !filtered.length} onClick={() => handleBulkMode("paper")}>
+              <Lock className="mr-1.5 h-3.5 w-3.5" /> Set → Paper
             </Button>
-            <Button size="sm" variant="outline" disabled={!canManage || !filtered.length} onClick={() => handleBulkFilteredMode("student")}>
-              Filtered → Student
+            <Button size="sm" variant="outline" disabled={!canManage || !filtered.length} onClick={() => handleBulkMode("student")}>
+              Set → Student
             </Button>
           </div>
         }
@@ -412,8 +355,10 @@ export default function MeAssessmentsView() {
                           </Button>
                         )}
                         {mode === "paper" && !completed && (
-                          <Button size="sm" disabled={!canManage} onClick={() => openProxy(s)}>
-                            <PlayCircle className="mr-1 h-3.5 w-3.5" /> Submit assessment
+                          <Button asChild size="sm" disabled={!canManage}>
+                            <Link to={`/me/assessments/proxy/${encodeURIComponent(s.student_ref)}`}>
+                              <PlayCircle className="mr-1 h-3.5 w-3.5" /> Submit assessment
+                            </Link>
                           </Button>
                         )}
                         {completed && canExport && latest && (
@@ -480,138 +425,9 @@ export default function MeAssessmentsView() {
               </select>
             </div>
           </div>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button variant="outline" onClick={() => handleDownloadPaper("pdf")}>
-              <FileText className="mr-1.5 h-3.5 w-3.5" /> PDF
-            </Button>
-            <Button variant="outline" onClick={() => handleDownloadPaper("excel")}>
-              <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button variant="outline" onClick={() => handleDownloadPaper("csv")}>
-              <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Proxy assessment */}
-      <Dialog
-        open={Boolean(proxyStudent)}
-        onOpenChange={(open) => {
-          if (!open) setProxyStudent(null);
-        }}
-      >
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ClipboardList className="h-4 w-4" /> Submit assessment on behalf of student
-            </DialogTitle>
-            <DialogDescription>
-              Paper submit entry for {proxyStudent?.full_name} ({proxyStudent?.student_ref}) · {proxyStudent?.grade}. Report will appear on the
-              student profile and for roles with report download permission.
-            </DialogDescription>
-          </DialogHeader>
-
-          {proxyStudent && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-                <Lock className="h-3.5 w-3.5 shrink-0" />
-                Entering answers from the printed paper. Student portal test remains locked.
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <Languages className="h-3.5 w-3.5" />
-                  <select
-                    className="h-8 rounded-md border bg-background px-2"
-                    value={proxyLanguage}
-                    onChange={(e) => setProxyLanguage(e.target.value)}
-                  >
-                    {languages.map((lang) => (
-                      <option key={lang} value={lang}>
-                        {lang}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setAnswers({});
-                      setStepIndex(0);
-                    }}
-                  >
-                    <RefreshCw className="mr-1 h-3.5 w-3.5" /> Reset
-                  </Button>
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
-                  <span>
-                    Q{stepIndex + 1} of {activeQuestions.length}
-                  </span>
-                  <span>{pctDone}% answered</span>
-                </div>
-                <Progress value={pctDone} className="h-2" />
-              </div>
-
-              {currentQ && (
-                <div className="rounded-xl border p-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{currentQ.sectionLabel}</p>
-                  <p className="mt-1 text-sm font-semibold">
-                    {currentQ.title ? `${currentQ.title}: ` : ""}
-                    {currentQ.prompt}
-                  </p>
-                  <div className="mt-3 space-y-2">
-                    {currentQ.options.map((opt, idx) => {
-                      const selected = answers[currentQ.id] === idx;
-                      return (
-                        <button
-                          key={`${currentQ.id}-${idx}`}
-                          type="button"
-                          onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: idx }))}
-                          className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
-                            selected ? "border-primary bg-primary/5" : "hover:bg-muted/40"
-                          }`}
-                        >
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold">
-                            {opt.label || String.fromCharCode(65 + idx)}
-                          </span>
-                          <span>{opt.text}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button size="sm" variant="outline" disabled={stepIndex <= 0} onClick={() => setStepIndex((n) => Math.max(0, n - 1))}>
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={stepIndex >= activeQuestions.length - 1}
-                  onClick={() => setStepIndex((n) => Math.min(activeQuestions.length - 1, n + 1))}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setProxyStudent(null)}>
-              Cancel
-            </Button>
-            <Button disabled={answeredCount < activeQuestions.length} onClick={handleProxySubmit}>
-              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Submit &amp; generate report
-            </Button>
-          </DialogFooter>
+          <div className="flex justify-end pt-2">
+            <DownloadFormatMenu onDownload={handleDownloadPaper} label="Download" />
+          </div>
         </DialogContent>
       </Dialog>
     </div>

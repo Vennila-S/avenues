@@ -85,7 +85,7 @@ export function SavedReportsPanel({ student, guidance = [] }: Props) {
       status: streamGuidance?.status || streamRecord?.status || "draft",
       date: streamGuidance?.updated_at || streamRecord?.updated_on || streamRecord?.prepared_on,
       kind: "stream",
-      href: `/counsellor/guidance/${encodeURIComponent(ref)}`,
+      href: `/counsellor/students/${encodeURIComponent(ref)}/report`,
       canDownload: Boolean(
         streamGuidance?.selected_streams?.length ||
           streamGuidance?.selected_subjects?.length ||
@@ -105,7 +105,7 @@ export function SavedReportsPanel({ student, guidance = [] }: Props) {
       status: pathwayRecord?.status || student.pathway_status,
       date: pathwayRecord?.updated_on || pathwayRecord?.prepared_on,
       kind: "pathway",
-      href: `/counsellor/guidance/${encodeURIComponent(ref)}`,
+      href: `/counsellor/students/${encodeURIComponent(ref)}/report`,
       canDownload: Boolean(pathwayRecord?.selected_pathways?.length),
     });
   }
@@ -123,7 +123,7 @@ export function SavedReportsPanel({ student, guidance = [] }: Props) {
       status: doc.status || "shared",
       date: doc.created_date,
       kind: "document",
-      href: `/counsellor/guidance/${encodeURIComponent(ref)}`,
+      href: `/counsellor/students/${encodeURIComponent(ref)}/report`,
       canDownload: false,
     });
   }

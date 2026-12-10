@@ -1,11 +1,8 @@
-import AdminUploadsPage from "@/views/admin/AdminUploadsPage";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Bulk uploads · Admin · EKH-IYEP",
-};
-
+/** Bulk uploads removed from Admin nav — use M&E registration queue for student registration. */
 export default function Page() {
-  return <AdminUploadsPage />;
+  redirect("/admin/students");
 }

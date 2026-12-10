@@ -127,6 +127,8 @@ const ENTITY_NAMES = [
   "GuidanceRecord",
   "FollowUp",
   "MentorshipEvent",
+  "MacroMentorshipSession",
+  "MacroMentorshipReport",
   "GroupParticipant",
   "SupportTicket",
   "Session",

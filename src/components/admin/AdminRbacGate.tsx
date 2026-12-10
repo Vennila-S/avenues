@@ -22,7 +22,7 @@ export function AdminRbacGate({ resourceKey, mode = "view", title, children }: A
   if (!allowed) {
     return (
       <div className="space-y-4">
-        <PageTitle eyebrow="Permission restricted" title={title} description="This screen is outside your current Admin permissions." />
+        <PageTitle title={title} />
         <RestrictedBlock
           title="This action is restricted. Please contact your Super Admin for the required access."
           message="Only options granted in Super Admin → Roles & permissions are visible and accessible in the Admin workspace. Governance tools (accounts, master data, programme settings) stay with Super Admin."

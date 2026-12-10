@@ -164,26 +164,40 @@ export function StudentDrawer({ student, onClose, initialTab }) {
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-1 border-b border-border px-3 py-1.5">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
-                tab === item.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {item.label}
-              {item.key === "history" && corrections.length > 0 && (
-                <span className="ml-1 text-[9.5px] tabular-nums text-muted-foreground">({corrections.length})</span>
-              )}
-              {item.key === "correct" && needsAdminCorrection(student) && (
-                <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-500 align-middle" aria-hidden="true" />
-              )}
-            </button>
-          ))}
+        <div className="border-b border-border px-3 py-2">
+          <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+            {TABS.map((item) => {
+              const active = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setTab(item.key)}
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
+                    active
+                      ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                      : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+                  )}
+                >
+                  {item.label}
+                  {item.key === "history" && corrections.length > 0 && (
+                    <span
+                      className={cn(
+                        "ml-1.5 tabular-nums text-[10.5px]",
+                        active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                      )}
+                    >
+                      {corrections.length}
+                    </span>
+                  )}
+                  {item.key === "correct" && needsAdminCorrection(student) && (
+                    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber-400 align-middle" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-4">

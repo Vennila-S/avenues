@@ -27,24 +27,24 @@ export function AdminFilterBar({ children }) {
   const institutionOptions = scopedInstitutions.map((item) => ({ value: item.name, label: item.name }));
 
   return (
-    <div className="avenues-surface overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
-        <div className="relative min-w-[190px] flex-1">
+    <div className="overflow-hidden rounded-xl border border-border/70 bg-card/60">
+      <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
+        <div className="relative min-w-[160px] flex-1">
           <input
             value={filters.search}
             onChange={(event) => update({ search: event.target.value })}
-            placeholder="Search name, reference, institution, district or block"
+            placeholder="Search name, reference, institution…"
             aria-label="Search student records"
-            className="h-8 w-full rounded-lg border border-input/90 bg-background px-2.5 text-[11.5px] shadow-[var(--surface-shadow-sm)] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40"
+            className="h-7 w-full rounded-md border border-input/90 bg-background px-2 text-[11px] transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-primary/40"
           />
         </div>
-        <label className="block min-w-[160px]">
+        <label className="block min-w-[130px]">
           <span className="sr-only">District</span>
           <select
             value={filters.district}
             onChange={(event) => update({ district: event.target.value })}
             aria-label="District"
-            className="h-8 w-full rounded-md border border-input bg-background px-2 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30"
+            className="h-7 w-full rounded-md border border-input bg-background px-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring/30"
           >
             <option value="">All districts</option>
             {districtOptions.map((option) => (
@@ -58,23 +58,23 @@ export function AdminFilterBar({ children }) {
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[11px] font-semibold hover:text-primary"
+          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[10.5px] font-semibold hover:text-primary"
         >
           <Filter className="h-3 w-3" aria-hidden="true" />
           Filters
           {active > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[9.5px] font-bold text-primary-foreground">{active}</span>
+            <span className="rounded-full bg-primary px-1.5 text-[9px] font-bold text-primary-foreground">{active}</span>
           )}
           <ChevronDown className={expanded ? "h-3 w-3 rotate-180" : "h-3 w-3"} aria-hidden="true" />
         </button>
-        <button type="button" onClick={clear} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium text-muted-foreground hover:text-primary">
-          <RotateCcw className="h-3 w-3" aria-hidden="true" /> Clear filters
+        <button type="button" onClick={clear} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-muted-foreground hover:text-primary">
+          <RotateCcw className="h-3 w-3" aria-hidden="true" /> Clear
         </button>
         {children}
       </div>
 
       {expanded && (
-        <div className="grid gap-2 border-t border-border/70 px-3 py-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid gap-2 border-t border-border/70 px-2.5 py-2.5 sm:grid-cols-3 lg:grid-cols-4">
           <Field label="Student reference" value={filters.ref} onChange={(value) => update({ ref: value })} placeholder="EKH-2026-…" />
           <Field label="Student name" value={filters.name} onChange={(value) => update({ name: value })} placeholder="Name contains" />
           <SelectField
@@ -212,13 +212,13 @@ export function AdminFilterBar({ children }) {
 function Field({ label, value, onChange, placeholder, type = "text" }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</span>
+      <span className="mb-0.5 block text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-8 w-full rounded-md border border-input bg-background px-2 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30"
+        className="h-7 w-full rounded-md border border-input bg-background px-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring/30"
       />
     </label>
   );
@@ -227,8 +227,8 @@ function Field({ label, value, onChange, placeholder, type = "text" }) {
 function SelectField({ label, value, onChange, options, placeholder }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-8 w-full rounded-md border border-input bg-background px-2 text-[11.5px] focus:outline-none focus:ring-2 focus:ring-ring/30">
+      <span className="mb-0.5 block text-[8.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-7 w-full rounded-md border border-input bg-background px-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring/30">
         <option value="">{placeholder}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>

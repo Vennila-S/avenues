@@ -32,7 +32,6 @@ import {
   shellNavGroupLabel,
   shellNavLink,
   shellAsideInner,
-  shellSidebarCard,
   shellSidebarLogo,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
@@ -80,18 +79,6 @@ function SidebarBody({ pathname, dataset, user, logout, onNavigate, navGroups })
       </div>
 
       <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
-        <div className={cn("mt-4", shellSidebarCard)}>
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
-          <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
-            Integrated Youth Empowerment Programme
-          </p>
-          <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-            {(dataset?.scope.districts || []).length > 1
-              ? "Overall admin · multi-district"
-              : dataset?.scope.label || "East Khasi Hills District"}
-          </p>
-        </div>
-
         <nav className="avenues-scroll mt-4 flex-1 space-y-4 overflow-y-auto">
           {navGroups.map((group) => (
             <div key={group.label}>
@@ -122,7 +109,6 @@ function SidebarBody({ pathname, dataset, user, logout, onNavigate, navGroups })
           roleLabel="Admin"
           detail={dataset?.scope.label}
           onSignOut={() => logout()}
-          footnote="Operational access only. User accounts, master data and programme settings stay with the Super Admin."
         />
       </div>
     </div>

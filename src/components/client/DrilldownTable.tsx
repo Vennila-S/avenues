@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, RotateCcw } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Segmented, Table, Td } from "@/components/client/ui";
 import { CATEGORY_LABEL, num, pct } from "@/lib/client-model";
-import { cn } from "@/lib/utils";
 
 const LEVELS = [
   { key: "district", label: "District" },
@@ -70,23 +69,7 @@ export function DrilldownTable({ title = "Drill-down by district, block and inst
         eyebrow="Drill-down"
         title={title}
         description="Move from the overall programme to district, block and institution. Selecting a row applies it as a filter across every dashboard."
-        action={
-          <div className="flex items-center gap-1.5">
-            {LEVELS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => setLevel(option.key)}
-                className={cn(
-                  "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors",
-                  level === option.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        }
+        action={<Segmented options={LEVELS} value={level} onChange={setLevel} />}
       />
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-4 py-2 text-[10.5px] text-muted-foreground">

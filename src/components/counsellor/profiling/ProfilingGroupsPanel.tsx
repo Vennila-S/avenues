@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@/lib/router";
-import { Download, Eye, Layers3, Trash2, Users } from "lucide-react";
+import { ChevronDown, Download, Eye, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { Loading } from "@/components/common/Loading";
@@ -43,7 +43,7 @@ function buildExportRows(groups: any[], students: any[]) {
     if (!refs.length) {
       rows.push({
         group_name: group.name,
-        macro: macro ? `${macro.shortLabel} — ${macro.label}` : group.macro_profile_key || "",
+        macro: macro ? macro.label : group.macro_profile_key || "",
         member_count: 0,
         district: group.district || "",
         block: group.block || "",
@@ -61,7 +61,7 @@ function buildExportRows(groups: any[], students: any[]) {
       const studentMacro = student ? effectiveMacroOf(student) : null;
       rows.push({
         group_name: group.name,
-        macro: macro ? `${macro.shortLabel} — ${macro.label}` : group.macro_profile_key || "",
+        macro: macro ? macro.label : group.macro_profile_key || "",
         member_count: refs.length,
         district: group.district || student?.district || "",
         block: group.block || student?.block || "",
@@ -88,12 +88,10 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
     return groups.filter((g) => isAdmin || !g.counsellor_email || g.counsellor_email === user?.email);
   }, [groups, user]);
 
-  const active = mine.find((g) => g.id === activeId) || null;
-  const activeMembers = useMemo(() => {
-    if (!active) return [];
-    const refs = new Set(active.member_refs || []);
+  function membersOf(group: any) {
+    const refs = new Set(group.member_refs || []);
     return students.filter((s) => refs.has(s.student_ref || s.id));
-  }, [active, students]);
+  }
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -157,69 +155,61 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
   const visible = mine.filter((g) => g.status !== "archived");
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
-      <Panel
-        title="Saved profiling groups"
-        description="Groups you named while profiling. Open one for details, or export one or many as PDF, Excel or CSV."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip tone="neutral">{visible.length} groups</Chip>
-            <Chip tone={selectedIds.length ? "positive" : "neutral"}>{selectedIds.length} selected</Chip>
-          </div>
-        }
-      >
-        {visible.length === 0 ? (
-          <EmptyRow
-            title="No profiling groups yet"
-            description="On the Profiles tab, select students who share any one filter — macro, district, block, institution or cohort — then save a named group."
-          />
-        ) : (
-          <>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <Btn variant="outline" onClick={toggleAll}>
-                {selectedIds.length === visible.length ? "Clear selection" : "Select all"}
+    <Panel
+      title="Saved groups"
+      description="Open a group from the list to see members and actions underneath it."
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone="neutral">{visible.length} groups</Chip>
+          <Chip tone={selectedIds.length ? "positive" : "neutral"}>{selectedIds.length} selected</Chip>
+        </div>
+      }
+    >
+      {visible.length === 0 ? (
+        <EmptyRow title="No groups yet" description="Select students on Profiles, then save a group." />
+      ) : (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Btn variant="outline" onClick={toggleAll}>
+              {selectedIds.length === visible.length ? "Clear selection" : "Select all"}
+            </Btn>
+            <div className="flex flex-wrap items-center gap-2">
+              <Segmented
+                options={[
+                  { key: "pdf", label: "PDF" },
+                  { key: "excel", label: "Excel" },
+                  { key: "csv", label: "CSV" },
+                ]}
+                value={exportFormat}
+                onChange={(key) => setExportFormat(key as "pdf" | "excel" | "csv")}
+              />
+              <Btn
+                onClick={() =>
+                  exportGroups(
+                    selectedIds.length
+                      ? visible.filter((g) => selectedIds.includes(g.id))
+                      : activeId
+                        ? visible.filter((g) => g.id === activeId)
+                        : [],
+                  )
+                }
+                disabled={!selectedIds.length && !activeId}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export
               </Btn>
-              <div className="flex flex-wrap items-center gap-2">
-                <Segmented
-                  options={[
-                    { key: "pdf", label: "PDF" },
-                    { key: "excel", label: "Excel" },
-                    { key: "csv", label: "CSV" },
-                  ]}
-                  value={exportFormat}
-                  onChange={(key) => setExportFormat(key as "pdf" | "excel" | "csv")}
-                />
-                <Btn
-                  onClick={() =>
-                    exportGroups(
-                      selectedIds.length
-                        ? visible.filter((g) => selectedIds.includes(g.id))
-                        : active
-                          ? [active]
-                          : [],
-                    )
-                  }
-                  disabled={!selectedIds.length && !active}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export
-                </Btn>
-              </div>
             </div>
+          </div>
 
-            <ul className="divide-y divide-border/70 rounded-xl border border-border">
-              {visible.map((group) => {
-                const macro = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
-                const selected = selectedIds.includes(group.id);
-                const open = activeId === group.id;
-                return (
-                  <li
-                    key={group.id}
-                    className={cn(
-                      "flex flex-wrap items-start gap-3 px-3 py-3",
-                      open && "bg-secondary/40",
-                    )}
-                  >
+          <ul className="divide-y divide-border/70 rounded-xl border border-border">
+            {visible.map((group) => {
+              const macro = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
+              const selected = selectedIds.includes(group.id);
+              const open = activeId === group.id;
+              const activeMembers = open ? membersOf(group) : [];
+              return (
+                <li key={group.id} className={cn(open && "bg-secondary/25")}>
+                  <div className="flex flex-wrap items-start gap-3 px-3 py-3">
                     <input
                       type="checkbox"
                       checked={selected}
@@ -227,21 +217,31 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
                       className="mt-1 h-4 w-4 rounded border-border"
                       aria-label={`Select ${group.name}`}
                     />
-                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setActiveId(group.id)}>
-                      <p className="text-[13px] font-medium text-foreground">{group.name}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {macro ? `${macro.shortLabel} · ${macro.label}` : "Macro not set"} ·{" "}
-                        {(group.member_refs || []).length} students
-                        {group.district ? ` · ${group.district}` : ""}
-                        {group.block ? ` · ${group.block}` : ""}
-                        {group.institution ? ` · ${group.institution}` : ""}
-                      </p>
-                      <p className="mt-0.5 text-[10.5px] text-muted-foreground">
-                        Saved {fmtDate(group.created_date)}
-                      </p>
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 text-left"
+                      onClick={() => setActiveId(open ? null : group.id)}
+                      aria-expanded={open}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-medium text-foreground">{group.name}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {macro ? macro.label : "Macro not set"} · {(group.member_refs || []).length} students
+                            {group.district ? ` · ${group.district}` : ""}
+                            {group.block ? ` · ${group.block}` : ""}
+                            {group.institution ? ` · ${group.institution}` : ""}
+                          </p>
+                          <p className="mt-0.5 text-[10.5px] text-muted-foreground">Saved {fmtDate(group.created_date)}</p>
+                        </div>
+                        <ChevronDown
+                          className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+                          aria-hidden="true"
+                        />
+                      </div>
                     </button>
                     <div className="flex flex-wrap gap-1.5">
-                      <Btn variant="outline" onClick={() => setActiveId(group.id)}>
+                      <Btn variant="outline" onClick={() => setActiveId(open ? null : group.id)}>
                         <Eye className="h-3.5 w-3.5" />
                         Details
                       </Btn>
@@ -253,78 +253,60 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
                         <Trash2 className="h-3.5 w-3.5" />
                       </Btn>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </Panel>
+                  </div>
 
-      <Panel
-        eyebrow="Group detail"
-        title={active?.name || "Select a group"}
-        description={
-          active
-            ? "Students in this profiling group and their macro assignments."
-            : "Click a group to see who is in it and export or schedule a session."
-        }
-      >
-        {!active ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-            <Layers3 className="h-8 w-8 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">No group selected</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {(() => {
-                const macro = MACRO_PROFILE_BY_KEY[active.macro_profile_key as MacroProfileKey];
-                return macro ? <Chip tone="ember">{macro.shortLabel}</Chip> : null;
-              })()}
-              <Chip tone="neutral">{activeMembers.length} students</Chip>
-              {active.district ? <Chip tone="info">{active.district}</Chip> : null}
-              {active.block ? <Chip tone="neutral">{active.block}</Chip> : null}
-              {active.institution ? <Chip tone="info">{active.institution}</Chip> : null}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Btn variant="outline" onClick={() => exportGroups([active])}>
-                <Download className="mr-1 h-3.5 w-3.5" />
-                Export this group
-              </Btn>
-              <Btn onClick={() => scheduleSession(active)}>Create group session</Btn>
-            </div>
-            <ul className="divide-y divide-border/70 rounded-xl border border-border">
-              {activeMembers.length === 0 ? (
-                <li className="px-3 py-4 text-[12px] text-muted-foreground">No students linked.</li>
-              ) : (
-                activeMembers.map((student) => {
-                  const macro = effectiveMacroOf(student);
-                  return (
-                    <li key={student.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
-                      <div className="min-w-0">
-                        <Link
-                          to="/counsellor/students/$studentRef"
-                          params={{ studentRef: student.student_ref || student.id }}
-                          className="text-[13px] font-medium text-foreground hover:text-primary"
-                        >
-                          {student.full_name}
-                        </Link>
-                        <p className="text-[11px] text-muted-foreground">
-                          {student.student_ref} · {cohortShort(student.cohort)} · {student.school || "—"}
-                        </p>
+                  {open && (
+                    <div className="border-t border-border/70 bg-card/60 px-3 py-3 sm:px-4">
+                      <div className="mb-3 flex flex-wrap gap-1.5">
+                        {macro ? <Chip tone="ember">{macro.persona}</Chip> : null}
+                        <Chip tone="neutral">{activeMembers.length} students</Chip>
+                        {group.district ? <Chip tone="info">{group.district}</Chip> : null}
+                        {group.block ? <Chip tone="neutral">{group.block}</Chip> : null}
+                        {group.institution ? <Chip tone="info">{group.institution}</Chip> : null}
                       </div>
-                      <span className="shrink-0 text-[11px] font-medium text-foreground">
-                        {macro?.shortLabel || "—"}
-                      </span>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </div>
-        )}
-      </Panel>
-    </div>
+                      <div className="mb-3 flex flex-wrap gap-2">
+                        <Btn variant="outline" onClick={() => exportGroups([group])}>
+                          <Download className="mr-1 h-3.5 w-3.5" />
+                          Export this group
+                        </Btn>
+                        <Btn onClick={() => scheduleSession(group)}>Create group session</Btn>
+                      </div>
+                      <ul className="divide-y divide-border/70 rounded-xl border border-border bg-background">
+                        {activeMembers.length === 0 ? (
+                          <li className="px-3 py-4 text-[12px] text-muted-foreground">No students linked.</li>
+                        ) : (
+                          activeMembers.map((student) => {
+                            const studentMacro = effectiveMacroOf(student);
+                            return (
+                              <li key={student.id} className="flex items-center justify-between gap-2 px-3 py-2.5">
+                                <div className="min-w-0">
+                                  <Link
+                                    to="/counsellor/students/$studentRef"
+                                    params={{ studentRef: student.student_ref || student.id }}
+                                    className="text-[13px] font-medium text-foreground hover:text-primary"
+                                  >
+                                    {student.full_name}
+                                  </Link>
+                                  <p className="text-[11px] text-muted-foreground">
+                                    {student.student_ref} · {cohortShort(student.cohort)} · {student.school || "—"}
+                                  </p>
+                                </div>
+                                <span className="shrink-0 text-[11px] font-medium text-foreground">
+                                  {studentMacro?.shortLabel || "—"}
+                                </span>
+                              </li>
+                            );
+                          })
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </Panel>
   );
 }

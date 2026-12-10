@@ -16,11 +16,7 @@ export function DiscrepancyQueue() {
 
   return (
     <Card>
-      <CardHead
-        eyebrow="Data discrepancy monitoring"
-        title="Records flagged for correction"
-        description="Incorrect information, missing fields, institution mismatches, duplicates and returned registrations. Admin corrects; M&E verifies."
-      />
+      <CardHead eyebrow="Data discrepancy monitoring" title="Records flagged for correction" />
       {rows.length === 0 ? (
         <p className="px-4 py-6 text-center text-[11.5px] text-muted-foreground">
           No data corrections are currently pending in your assigned scope.

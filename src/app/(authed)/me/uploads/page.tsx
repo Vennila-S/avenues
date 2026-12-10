@@ -1,8 +1,8 @@
-import MeUploadsView from "@/views/me/MeUploadsView";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Bulk Upload & Duplicates · M&E · Avenues" };
 
+/** Bulk ID docs removed — document upload happens one-by-one on the registration queue review page. */
 export default function Page() {
-  return <MeUploadsView />;
+  redirect("/me/queue");
 }

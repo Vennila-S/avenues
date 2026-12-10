@@ -68,7 +68,7 @@ export function StudentTable({ students }) {
                 </td>
                 <td className="px-2.5 py-2">
                   <p className="max-w-[140px] truncate text-[11px] font-medium">
-                    {macro?.persona || macro?.shortLabel || "—"}
+                    {macro?.label || "—"}
                   </p>
                   <p className="max-w-[140px] truncate text-[10px] text-muted-foreground">
                     {student.interest_cluster || journeyLabel(student.journey_stage)}

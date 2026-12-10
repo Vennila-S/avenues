@@ -9,6 +9,7 @@
 import {
   CAREER_CLUSTERS,
   CLASS_11_12_STREAMS,
+  buildCareerReportFromAssessment,
   buildDemoCareerReport,
   gradeBandFromGrade,
   streamExplorationOptions,
@@ -23,8 +24,8 @@ import {
   verificationDisplay,
 } from "@/lib/studentFields";
 
-const STORE_STORAGE_KEY = "avenues.demo.store.v11";
-const LEGACY_STORE_KEYS = ["avenues.demo.store.v10", "avenues.demo.store.v9"];
+const STORE_STORAGE_KEY = "avenues.demo.store.v12";
+const LEGACY_STORE_KEYS = ["avenues.demo.store.v11", "avenues.demo.store.v10", "avenues.demo.store.v9"];
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysFromNow = (n: number) => {
@@ -434,48 +435,136 @@ export function buildAdminStudents(rawStudents = buildMockStudents()) {
   return rawStudents.map((student, index) => enrichStudentRecord(student, index));
 }
 
+function assessmentPayloadFor(student: any, index: number, attemptNumber: number, overrides: Record<string, unknown> = {}) {
+  const score = 74 + (index % 20) + (attemptNumber - 1) * 3;
+  const band = score >= 82 ? "advanced" : score >= 65 ? "proficient" : "emerging";
+  const aptitudes = aptitudeScoresFor(index + attemptNumber);
+  const interest_primary = String(overrides.interest_primary || student.profile || student.interest_cluster || "Investigative");
+  const interest_secondary = String(overrides.interest_secondary || INTERESTS[(index + 2 + attemptNumber) % INTERESTS.length]);
+  const mbti_type = String(overrides.mbti_type || student.mbti_type || "INFJ");
+  const riasec_scores = (overrides.riasec_scores as Record<string, number>) || {
+    Realistic: 54 + ((index * 5) % 30),
+    Investigative: interest_primary === "Investigative" ? 86 + attemptNumber : 64 + ((index * 7) % 24),
+    Artistic: interest_primary === "Artistic" ? 84 : 58 + ((index * 3) % 28),
+    Social: interest_primary === "Social" ? 88 + attemptNumber : 68 + ((index * 6) % 24),
+    Enterprising: interest_primary === "Enterprising" ? 82 : 55 + ((index * 4) % 28),
+    Conventional: interest_primary === "Conventional" ? 80 : 52 + ((index * 5) % 26),
+  };
+  const result = {
+    mbti_type,
+    interest_primary,
+    interest_secondary,
+    riasec_scores,
+    verbal: aptitudes.verbal,
+    numerical: aptitudes.numerical,
+    spatial: aptitudes.spatial,
+    reasoning: aptitudes.reasoning,
+    aptitude_top: aptitudes.aptitude_top,
+    motivation_top: String(overrides.motivation_top || ["Social Impact", "Mastery & Learning", "Stability & Security"][index % 3]),
+    learning_style: String(overrides.learning_style || student.learning_style || "Visual"),
+  };
+  const career_report = buildCareerReportFromAssessment(student, result);
+  const topClusterKey = career_report.clusterScores?.[0]?.key || null;
+  const macro = macroForCluster(topClusterKey);
+  return {
+    id: `asm-${index + 1}${attemptNumber > 1 ? `-a${attemptNumber}` : ""}`,
+    student_id: student.id,
+    student_email: student.email,
+    student_ref: student.student_ref,
+    title: "Comprehensive Psychometric & Career Readiness",
+    type: "psychometric",
+    status: "completed",
+    score,
+    band,
+    mbti_type,
+    attempt_number: attemptNumber,
+    taken_date: daysFromNow(-(index % 20 + 2) - (attemptNumber === 1 ? 14 : 0)),
+    completed_on: daysFromNow(-(index % 20 + 1) - (attemptNumber === 1 ? 14 : 0)),
+    report_generated_at: daysFromNow(-(index % 20 + 1) - (attemptNumber === 1 ? 14 : 0)),
+    test_code: `AVN-EKH-${String(index + 1).padStart(3, "0")}${attemptNumber > 1 ? `-R${attemptNumber}` : ""}`,
+    report_available: true,
+    interest_primary,
+    interest_secondary,
+    interest_tertiary: INTERESTS[(index + 4) % INTERESTS.length],
+    riasec_scores,
+    ...aptitudes,
+    motivation_top: result.motivation_top,
+    learning_style: result.learning_style,
+    career_report,
+    career_cluster_key: topClusterKey,
+    macro_profile_key: macro?.key || null,
+    summary: `Attempt #${attemptNumber}: ${mbti_type} · ${interest_primary} / ${interest_secondary}. Recommended for guided pathway exploration.`,
+    created_date: iso(-(index % 20 + 2) - (attemptNumber === 1 ? 14 : 0)),
+  };
+}
+
 export function buildMockAssessments(students = buildMockStudents()) {
-  return students
+  const rows: any[] = [];
+  students
     .filter((s) => ["completed", "reviewed"].includes(s.assessment_status))
-    .map((student, index) => {
-      const score = 74 + (index % 20);
-      const band = score >= 82 ? "advanced" : score >= 65 ? "proficient" : "emerging";
-      const aptitudes = aptitudeScoresFor(index);
-      return {
-        id: `asm-${index + 1}`,
-        student_id: student.id,
-        student_email: student.email,
-        student_ref: student.student_ref,
-        title: "Comprehensive Psychometric & Career Readiness",
-        type: "psychometric",
-        status: "completed",
-        score,
-        band,
-        mbti_type: student.mbti_type || "INFJ",
-        attempt_number: 1,
-        taken_date: daysFromNow(-(index % 20 + 2)),
-        completed_on: daysFromNow(-(index % 20 + 1)),
-        report_generated_at: daysFromNow(-(index % 20 + 1)),
-        test_code: `AVN-EKH-${String(index + 1).padStart(3, "0")}`,
-        report_available: true,
-        interest_primary: student.profile || student.interest_cluster,
-        interest_secondary: INTERESTS[(index + 2) % INTERESTS.length],
-        interest_tertiary: INTERESTS[(index + 4) % INTERESTS.length],
-        riasec_scores: {
-          Realistic: 54 + ((index * 5) % 30),
-          Investigative: student.interest_cluster === "Investigative" ? 86 : 64 + ((index * 7) % 24),
-          Artistic: student.interest_cluster === "Artistic" ? 84 : 58 + ((index * 3) % 28),
-          Social: student.interest_cluster === "Social" ? 88 : 68 + ((index * 6) % 24),
-          Enterprising: student.interest_cluster === "Enterprising" ? 82 : 55 + ((index * 4) % 28),
-          Conventional: student.interest_cluster === "Conventional" ? 80 : 52 + ((index * 5) % 26),
-        },
-        ...aptitudes,
-        motivation_top: ["Social Impact", "Mastery & Learning", "Stability & Security"][index % 3],
-        learning_style: student.learning_style || "Visual",
-        summary: `Strong ${student.interest_cluster} and ${INTERESTS[(index + 2) % INTERESTS.length]} orientation with ${student.mbti_type || "INFJ"} profile. Recommended for guided pathway exploration.`,
-        created_date: iso(-(index % 20 + 2)),
-      };
+    .forEach((student, index) => {
+      rows.push(assessmentPayloadFor(student, index, 1));
+      // Demo retake: Daphisha (EKH-2026-002) has two completed attempts — latest drives profile / macro / grouping.
+      if (student.student_ref === "EKH-2026-002") {
+        rows.push(
+          assessmentPayloadFor(student, index, 2, {
+            mbti_type: "ENFP",
+            interest_primary: "Enterprising",
+            interest_secondary: "Social",
+            motivation_top: "Autonomy & Freedom",
+            learning_style: "Kinesthetic",
+            riasec_scores: {
+              Realistic: 48,
+              Investigative: 62,
+              Artistic: 70,
+              Social: 78,
+              Enterprising: 91,
+              Conventional: 55,
+            },
+          }),
+        );
+      }
     });
+  return rows;
+}
+
+/** Keep Student.career_report + macro aligned with the latest completed assessment attempt. */
+export function syncStudentsToLatestAssessments(students: any[], assessments: any[]) {
+  for (const student of students) {
+    const mine = assessments.filter(
+      (row) => row.student_ref === student.student_ref || row.student_id === student.id,
+    );
+    if (!mine.length) continue;
+    const latest = [...mine].sort((a, b) => {
+      const attemptDelta = (Number(b.attempt_number) || 0) - (Number(a.attempt_number) || 0);
+      if (attemptDelta) return attemptDelta;
+      return String(b.completed_on || b.taken_date || "").localeCompare(String(a.completed_on || a.taken_date || ""));
+    })[0];
+    if (!latest) continue;
+    if (latest.career_report) student.career_report = latest.career_report;
+    if (latest.career_cluster_key) student.career_cluster_key = latest.career_cluster_key;
+    if (latest.mbti_type) student.mbti_type = latest.mbti_type;
+    if (latest.interest_primary) {
+      student.interest_cluster = latest.interest_primary;
+      student.profile = latest.interest_primary;
+    }
+    if (latest.learning_style) student.learning_style = latest.learning_style;
+    if (latest.macro_profile_key) {
+      student.macro_profile_key = latest.macro_profile_key;
+      student.macro_profile_source = "assessment";
+      student.macro_profile_notes = `From assessment attempt #${latest.attempt_number || 1}`;
+    } else if (student.career_cluster_key) {
+      const macro = macroForCluster(student.career_cluster_key);
+      if (macro) {
+        student.macro_profile_key = macro.key;
+        student.macro_profile_source = "assessment";
+      }
+    }
+    student.assessment_status = "completed";
+    student.assessment_completed_on = latest.completed_on || student.assessment_completed_on;
+    student.report_available = true;
+  }
+  return students;
 }
 
 export function buildMockGroups(students = buildMockStudents(), counsellorEmail = DEMO_COUNSELLOR) {
@@ -583,7 +672,7 @@ export function buildMockRequests(students = buildMockStudents(), counsellorEmai
       s.student_ref !== "EKH-2026-004",
   );
   return eligible.slice(0, 7).map((student, index) => {
-    const statuses = ["scheduled", "completed", "requested", "acknowledged", "requested", "scheduled", "under_review"];
+    const statuses = ["scheduled", "completed", "requested", "scheduled", "requested", "scheduled", "scheduled"];
     const status = statuses[index];
     const top = student.career_report?.clusterScores?.[0];
     return {
@@ -765,6 +854,54 @@ export function buildMockMentorship(counsellorEmail = DEMO_COUNSELLOR) {
       created_date: iso(-12),
     },
   ];
+}
+
+/** Seed profiling shortlists for Macro Mentorship demos (counsellor-created + one unassigned). */
+export function buildMockProfilingGroups(students = buildMockStudents(), counsellorEmail = DEMO_COUNSELLOR) {
+  const assigned = students.filter((s) => s.counsellor_email === counsellorEmail && !s.archived).slice(0, 6);
+  const refsA = assigned.slice(0, 3).map((s) => s.student_ref || s.id);
+  const refsB = assigned.slice(3, 6).map((s) => s.student_ref || s.id);
+  const school = assigned[0]?.school || SCHOOLS[0].name;
+  return [
+    {
+      id: "prf-1",
+      group_ref: "EKH-PRF-001",
+      name: "STEM explorers",
+      macro_profile_key: "technology",
+      member_refs: refsA,
+      member_count: refsA.length,
+      district: "East Khasi Hills",
+      block: "Shillong Urban",
+      institution: school,
+      cohort: assigned[0]?.cohort || "xi_xii",
+      counsellor_email: counsellorEmail,
+      counsellor_name: DEMO_COUNSELLOR_NAME,
+      created_by_role: "counsellor",
+      macro_assigned: false,
+      status: "active",
+      created_date: iso(-5),
+      updated_date: iso(-5),
+    },
+    {
+      id: "prf-2",
+      group_ref: "EKH-PRF-002",
+      name: "Healthcare focus",
+      macro_profile_key: "biology",
+      member_refs: refsB.length ? refsB : refsA,
+      member_count: (refsB.length ? refsB : refsA).length,
+      district: "East Khasi Hills",
+      block: "Shillong Urban",
+      institution: school,
+      cohort: assigned[3]?.cohort || assigned[0]?.cohort || "xi_xii",
+      counsellor_email: counsellorEmail,
+      counsellor_name: DEMO_COUNSELLOR_NAME,
+      created_by_role: "counsellor",
+      macro_assigned: true,
+      status: "active",
+      created_date: iso(-3),
+      updated_date: iso(-1),
+    },
+  ].filter((g) => g.member_count > 0);
 }
 
 export function buildMockParticipants(groups = buildMockGroups()) {
@@ -1332,19 +1469,45 @@ export function buildMockSuperAdminState(students = buildMockStudents()) {
 export function createMockStore(options: { counsellorEmail?: string } = {}) {
   const counsellorEmail = options.counsellorEmail || DEMO_COUNSELLOR;
   const students = buildMockStudents(counsellorEmail);
+  const assessments = buildMockAssessments(students);
+  syncStudentsToLatestAssessments(students, assessments);
   const groups = buildMockGroups(students, counsellorEmail);
   const extras = buildMockClientExtras();
   const superAdmin = buildMockSuperAdminState(students);
 
   return {
     Student: students,
-    Assessment: buildMockAssessments(students),
+    Assessment: assessments,
     CounsellingGroup: groups,
-    ProfilingGroup: [],
+    ProfilingGroup: buildMockProfilingGroups(students, counsellorEmail),
     CounsellingRequest: buildMockRequests(students, counsellorEmail),
     GuidanceRecord: buildMockGuidance(students, counsellorEmail),
     FollowUp: buildMockFollowUps(students, counsellorEmail),
     MentorshipEvent: buildMockMentorship(counsellorEmail),
+    MacroMentorshipSession: (() => {
+      const profiling = buildMockProfilingGroups(students, counsellorEmail);
+      const assigned = profiling.find((g) => g.macro_assigned);
+      if (!assigned) return [];
+      return [
+        {
+          id: "mms-1",
+          group_id: assigned.id,
+          group_name: assigned.name,
+          group_ref: assigned.group_ref,
+          member_refs: assigned.member_refs || [],
+          domain: assigned.macro_profile_key === "biology" ? "Biology & Life Sciences" : assigned.name,
+          session_date: "",
+          status: "request",
+          notes_by_ref: {},
+          counsellor_email: assigned.counsellor_email,
+          counsellor_name: assigned.counsellor_name,
+          created_by_email: "admin@demo.avenues.local",
+          created_date: iso(-1),
+          updated_date: iso(-1),
+        },
+      ];
+    })(),
+    MacroMentorshipReport: [],
     GroupParticipant: buildMockParticipants(groups),
     SupportTicket: buildMockTickets(),
     Session: buildMockSessions(students),
@@ -1456,6 +1619,8 @@ export function createMockStore(options: { counsellorEmail?: string } = {}) {
 }
 
 let cachedStore: any = null;
+/** Bumps on every successful localStorage write — used to abort stale reloads. */
+let storeWriteEpoch = 0;
 
 function loadStoreFromStorage() {
   if (typeof window === "undefined") return null;
@@ -1492,6 +1657,7 @@ export function persistMockStore(store = cachedStore) {
   if (typeof window === "undefined" || !store) return;
   try {
     window.localStorage.setItem(STORE_STORAGE_KEY, JSON.stringify(store));
+    storeWriteEpoch += 1;
   } catch {
     // Ignore storage quota or private mode failures; memory store stays active.
   }
@@ -1504,38 +1670,72 @@ export function syncAdminStudentsFromStudents(store = getMockStore()) {
   delete store._adminStudents;
 }
 
+function hydrateMockStore(restored: any | null) {
+  // Only rewrite localStorage when we create a fresh store or migrate fields.
+  // Blind re-persist of a stale read was wiping MacroMentorshipSession assigns.
+  let dirty = !restored;
+  cachedStore = restored || createMockStore();
+  if (cachedStore?.Student) {
+    cachedStore.Student = migrateStudentCollection(cachedStore.Student);
+    if (cachedStore._adminStudents) dirty = true;
+    delete cachedStore._adminStudents;
+  }
+  // Older demo stores may predate Macro Mentorship collections
+  if (!Array.isArray(cachedStore.MacroMentorshipSession)) {
+    cachedStore.MacroMentorshipSession = [];
+    dirty = true;
+  }
+  if (!Array.isArray(cachedStore.MacroMentorshipReport)) {
+    cachedStore.MacroMentorshipReport = [];
+    dirty = true;
+  }
+  if (!Array.isArray(cachedStore.ProfilingGroup)) {
+    cachedStore.ProfilingGroup = buildMockProfilingGroups(cachedStore.Student || []);
+    dirty = true;
+  }
+  if (cachedStore._superAdmin?.rbacMatrix) {
+    const defaults = [
+      { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
+      { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "View only", super_admin: "Full control", client: "—" },
+      { key: "counselling_booking", label: "Request / schedule counselling sessions", student: "Request only", me: "—", counsellor: "Assigned", admin: "View status", super_admin: "Full control", client: "—" },
+    ];
+    defaults.forEach((def) => {
+      if (!cachedStore._superAdmin.rbacMatrix.some((r: any) => r.key === def.key)) {
+        cachedStore._superAdmin.rbacMatrix.push(def);
+        dirty = true;
+      }
+    });
+    const contentRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "content_library");
+    if (contentRow && String(contentRow.admin).toLowerCase() === "restricted") {
+      contentRow.admin = "View only";
+      dirty = true;
+    }
+    const verifyRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "me_verification");
+    if (verifyRow && String(verifyRow.admin).toLowerCase() === "view only") {
+      verifyRow.admin = "Approve";
+      dirty = true;
+    }
+  }
+  if (dirty) persistMockStore(cachedStore);
+  return cachedStore;
+}
+
 export function getMockStore() {
   if (!cachedStore) {
-    const restored = loadStoreFromStorage();
-    cachedStore = restored || createMockStore();
-    if (cachedStore?.Student) {
-      cachedStore.Student = migrateStudentCollection(cachedStore.Student);
-      delete cachedStore._adminStudents;
-    }
-    if (restored?._superAdmin?.rbacMatrix) {
-      const defaults = [
-        { key: "counsellor_assign", label: "Manage counsellor accounts & student assignments", student: "—", me: "—", counsellor: "View assigned", admin: "Restricted", super_admin: "Full control", client: "—" },
-        { key: "content_library", label: "Manage Career, College, Exam & Question libraries", student: "View only", me: "View only", counsellor: "View only", admin: "View only", super_admin: "Full control", client: "—" },
-        { key: "counselling_booking", label: "Request / schedule counselling sessions", student: "Request only", me: "—", counsellor: "Assigned", admin: "View status", super_admin: "Full control", client: "—" },
-      ];
-      defaults.forEach((def) => {
-        if (!cachedStore._superAdmin.rbacMatrix.some((r: any) => r.key === def.key)) {
-          cachedStore._superAdmin.rbacMatrix.push(def);
-        }
-      });
-      const contentRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "content_library");
-      if (contentRow && String(contentRow.admin).toLowerCase() === "restricted") {
-        contentRow.admin = "View only";
-      }
-      const verifyRow = cachedStore._superAdmin.rbacMatrix.find((r: any) => r.key === "me_verification");
-      if (verifyRow && String(verifyRow.admin).toLowerCase() === "view only") {
-        verifyRow.admin = "Approve";
-      }
-    }
-    if (restored) persistMockStore(cachedStore);
-    else persistMockStore(cachedStore);
+    hydrateMockStore(loadStoreFromStorage());
   }
   return cachedStore;
+}
+
+/** Re-read localStorage into the in-memory cache (cross-tab admin → counsellor sync). */
+export function reloadMockStoreFromStorage() {
+  if (typeof window === "undefined") return getMockStore();
+  const epochAtStart = storeWriteEpoch;
+  const restored = loadStoreFromStorage();
+  if (!restored) return getMockStore();
+  // Same-tab assign wrote while we were reading — keep the newer in-memory store.
+  if (epochAtStart !== storeWriteEpoch) return getMockStore();
+  return hydrateMockStore(restored);
 }
 
 export function resetMockStore(options: { counsellorEmail?: string } = {}) {

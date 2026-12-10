@@ -9,7 +9,7 @@ export function EngagementBoard({ students }) {
 
   return (
     <div className="space-y-3">
-      <div className="avenues-grid-3">
+      <div className="avenues-grid-kpi">
         <KpiFigure tone="caution" label="Report not opened" value={notOpened.length} size="lg" />
         <KpiFigure tone="critical" label="Dormant engagement" value={dormant.length} size="lg" />
         <KpiFigure

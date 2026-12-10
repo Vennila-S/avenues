@@ -1,8 +1,8 @@
-import AdminRegistrationPage from "@/views/admin/AdminRegistrationPage";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Verification Progress · Super Admin · Avenues" };
 
+/** Verification progress removed from Super Admin ops nav. */
 export default function Page() {
-  return <AdminRegistrationPage />;
+  redirect("/super-admin/ops/students");
 }

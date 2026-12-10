@@ -103,11 +103,7 @@ function CounsellorSessionSchedulePage() {
         </p>
       </div>
 
-      <PageHeader
-        eyebrow="Schedule from group"
-        title={search.edit === "1" ? "Edit participants & schedule session" : "Schedule another session"}
-        description="Reuse this counselling group. Add or remove students, choose online or offline, and set a venue when the session is offline."
-      />
+      <PageHeader title={search.edit === "1" ? "Edit session" : "Schedule session"} />
 
       <OfflineNotice label="You are currently offline. The session can be saved as a draft on this device." />
 

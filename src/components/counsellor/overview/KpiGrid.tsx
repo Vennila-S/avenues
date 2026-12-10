@@ -1,41 +1,43 @@
-import { Bar } from "@/components/counsellor/ui";
+import {
+  CalendarCheck2,
+  ClipboardList,
+  Clock3,
+  GraduationCap,
+  Users,
+  AlertTriangle,
+} from "lucide-react";
+import { StatCard } from "@/components/common/StatCard";
 import { pct } from "@/lib/counsellor";
-
-function CompactMetric({ label, value, hint, tone = "ember", progress }) {
-  return (
-    <div className="rounded-md border border-border/80 bg-card px-2.5 py-2">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-[18px] font-semibold leading-none tabular-nums tracking-tight">{value}</p>
-      {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-1.5" />}
-      {hint && <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
+import { cn } from "@/lib/utils";
 
 export function KpiGrid({ kpis, coverage }) {
+  const reachPct = pct(coverage.reached, Math.max(coverage.registered, 1));
+
   return (
-    <div className="avenues-grid-3">
-      <CompactMetric
+    <div className="avenues-grid-kpi">
+      <StatCard
+        tone="ember"
         label="Assigned students"
         value={kpis.assignedStudents}
-        hint={`${coverage.reached} reached · ${coverage.notReached} gap`}
-        tone="ember"
-        progress={pct(coverage.reached, Math.max(coverage.registered, 1))}
+        hint={`${coverage.reached} reached · ${coverage.notReached} gap · ${reachPct}% coverage`}
+        icon={Users}
       />
-      <CompactMetric
+      <StatCard
+        tone="positive"
         label="Assessed"
         value={`${kpis.assessmentCompletionPct ?? 0}%`}
         hint="Completed / reviewed"
-        tone="positive"
-        progress={kpis.assessmentCompletionPct ?? 0}
+        icon={GraduationCap}
       />
-      <CompactMetric
+      <StatCard
+        tone="caution"
         label="Pending review"
         value={kpis.assessmentPendingReview ?? 0}
         hint="Need counsellor review"
-        tone="caution"
+        icon={ClipboardList}
       />
-      <CompactMetric
+      <StatCard
+        tone="info"
         label="Counselling queue"
         value={kpis.counsellingQueue ?? kpis.openReferrals ?? 0}
         hint={
@@ -43,19 +45,21 @@ export function KpiGrid({ kpis, coverage }) {
             ? `Avg wait ${kpis.averageWaitDays}d`
             : "Open requests"
         }
-        tone="info"
+        icon={Clock3}
       />
-      <CompactMetric
+      <StatCard
+        tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
         label="Follow-ups due"
         value={kpis.followUpsOverdue ?? 0}
         hint={`${kpis.openFollowUps ?? 0} open total`}
-        tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
+        icon={AlertTriangle}
       />
-      <CompactMetric
+      <StatCard
+        tone="violet"
         label="Group sessions"
         value={`${kpis.groupsCompleted ?? 0}/${kpis.groupsPlanned ?? 0}`}
         hint="Done / planned"
-        tone="violet"
+        icon={CalendarCheck2}
       />
     </div>
   );

@@ -1,9 +1,10 @@
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminProvider";
-import { btn } from "@/components/client/ui";
+import { downloadBtn } from "@/components/client/ui";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
 import { filtersSummary, COHORT_LABEL, GENDER_LABEL, CATEGORY_LABEL } from "@/lib/admin-model";
 import { formatDate } from "@/lib/format";
+import { downloadTablePdf } from "@/lib/reportExports";
 
 const COLUMNS = [
   { key: "ref", label: "Student reference" },
@@ -60,12 +61,31 @@ export function ExportStudents() {
   ];
 
   return (
-    <div className="flex items-center gap-1.5">
-      <button type="button" onClick={() => downloadExcel("Student records", annexure, meta)} className={btn.outline}>
-        <Download className="h-3.5 w-3.5" aria-hidden="true" /> Excel
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => downloadExcel("Student records", annexure, meta)} className={downloadBtn.excel}>
+        <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+        Excel
       </button>
-      <button type="button" onClick={() => downloadCsv("Student records", annexure, meta)} className={btn.outline}>
-        <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
+      <button type="button" onClick={() => downloadCsv("Student records", annexure, meta)} className={downloadBtn.csv}>
+        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        CSV
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          downloadTablePdf(
+            "Student records",
+            "Student records",
+            filtersSummary(filters),
+            COLUMNS,
+            rows,
+            meta,
+          )
+        }
+        className={downloadBtn.pdf}
+      >
+        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+        PDF
       </button>
     </div>
   );

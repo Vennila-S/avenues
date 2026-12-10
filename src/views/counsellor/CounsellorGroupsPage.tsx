@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@/lib/router";
-import { CalendarPlus, ChevronRight, Users } from "lucide-react";
+import { CalendarPlus, CheckCircle2, ChevronRight, ClipboardList, FileWarning, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
@@ -68,9 +68,7 @@ function CounsellorGroupsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Profile-based group counselling"
         title="Group counselling"
-        description="Form groups from assessment profiles plus district, block and institution. Click any group to open the full session record."
         actions={
           <Link
             to="/counsellor/groups/new"
@@ -83,11 +81,11 @@ function CounsellorGroupsPage() {
 
       <OfflineNotice />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="avenues-grid-kpi">
         <Metric label="Groups formed" value={counts.total} hint={`${counts.planned} planned`} icon={Users} tone="ember" />
-        <Metric label="Sessions completed" value={counts.completed} hint="Attendance and outcomes recorded" tone="positive" />
-        <Metric label="Students invited" value={counts.invited} hint={`Attendance ${attendanceAverage}% on average`} tone="info" />
-        <Metric label="Awaiting documentation" value={counts.needingDocs} hint={`${counts.needingFollowUp} with follow-up actions`} tone="caution" />
+        <Metric label="Sessions completed" value={counts.completed} hint="Attendance and outcomes recorded" icon={CheckCircle2} tone="positive" />
+        <Metric label="Students invited" value={counts.invited} hint={`Attendance ${attendanceAverage}% on average`} icon={ClipboardList} tone="info" />
+        <Metric label="Awaiting documentation" value={counts.needingDocs} hint={`${counts.needingFollowUp} with follow-up actions`} icon={FileWarning} tone="caution" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -153,7 +151,6 @@ function CounsellorGroupsPage() {
           <div className="p-4">
             <EmptyRow
               title="No group sessions in this view"
-              description="Create a group from a profile cluster and location, then schedule the session with the institution."
               action={
                 <Link to="/counsellor/groups/new" className="text-[11.5px] font-medium text-primary hover:underline">
                   Create the first group

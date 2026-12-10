@@ -9,6 +9,7 @@ import { SessionForm } from "@/components/counsellor/groups/SessionForm";
 import { Btn, Chip, Field, Panel, inputCls } from "@/components/counsellor/ui";
 import {
   addDaysISO,
+  autoOnlineMeetingLink,
   cohortObjective,
   fmtDate,
   journeyIndex,
@@ -115,6 +116,7 @@ export function ScheduleFromGroup({
 
     setSaving(true);
     const selectedStudents = memberRefs.map((ref) => byRef[ref]).filter(Boolean);
+    const meetingLink = form.mode === "online" ? autoOnlineMeetingLink(groupRef) : "";
     const payload = {
       group_ref: groupRef,
       name: form.name.trim() || `${form.theme || "Group session"} · ${sourceGroup.institution || "Session"}`,
@@ -130,7 +132,8 @@ export function ScheduleFromGroup({
       scheduled_date: form.date,
       start_time: form.start,
       end_time: form.end,
-      venue: form.mode === "online" ? form.venue.trim() || "Online" : form.venue.trim(),
+      venue: form.mode === "online" ? meetingLink : form.venue.trim(),
+      meeting_link: meetingLink,
       mode: form.mode === "online" ? "online" : "in_person",
       objective: form.objective || cohortObjective(sourceGroup.cohort),
       status,
@@ -183,7 +186,7 @@ export function ScheduleFromGroup({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.05fr]">
+    <div className="space-y-4">
       <div className="space-y-4">
         <Panel
           eyebrow="Source group"

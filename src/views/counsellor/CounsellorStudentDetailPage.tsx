@@ -84,10 +84,10 @@ function CounsellorStudentDetailPage() {
             />
             <StatusCard
               label="Macro"
-              value={macro?.persona || macro?.shortLabel || "Not set"}
+              value={macro?.label || "Not set"}
               icon={Layers3}
               accent="ember"
-              hint={macro?.label || "Shown inside Assessment"}
+              hint={student.macro_profile_notes || macro?.label || "Shown inside Assessment"}
               href={`${basePath}/report`}
               cta="View in assessment"
             />

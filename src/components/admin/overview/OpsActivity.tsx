@@ -15,7 +15,7 @@ export function OpsActivity() {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Card>
-        <CardHead eyebrow="Your activity" title="Recent record corrections" description="Corrections recorded against student records." />
+        <CardHead eyebrow="Your activity" title="Recent record corrections" />
         <ul className="divide-y divide-border/60">
           {corrections.length === 0 ? (
             <li className="px-4 py-3">

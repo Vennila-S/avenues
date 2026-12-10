@@ -267,6 +267,58 @@ export function SectionLabel({ children, hint }) {
   );
 }
 
+/** Pill segmented control — peach track, orange active pill (shared with counsellor reports). */
+export function Segmented({ options, value, onChange, className }) {
+  return (
+    <div
+      className={cn(
+        "inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1",
+        className,
+      )}
+    >
+      {options.map((option) => {
+        const active = value === option.key;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            onClick={() => onChange(option.key)}
+            aria-pressed={active}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all duration-200",
+              active
+                ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+            )}
+          >
+            {option.label}
+            {typeof option.count === "number" && (
+              <span
+                className={cn(
+                  "ml-1.5 tabular-nums text-[10.5px]",
+                  active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                )}
+              >
+                {option.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Excel / CSV / PDF button colours — same group used on counsellor Reports & monitoring. */
+export const downloadBtn = {
+  excel:
+    "inline-flex items-center justify-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11.5px] font-semibold text-emerald-900 transition-colors hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50",
+  csv:
+    "inline-flex items-center justify-center gap-1.5 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11.5px] font-semibold text-sky-900 transition-colors hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-50",
+  pdf:
+    "inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-[11.5px] font-semibold text-violet-900 transition-colors hover:border-violet-400 disabled:cursor-not-allowed disabled:opacity-50",
+};
+
 export const btn = {
   primary:
     "inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50",

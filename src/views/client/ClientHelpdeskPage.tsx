@@ -5,10 +5,9 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Segmented, Table, Td } from "@/components/client/ui";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
-import { cn } from "@/lib/utils";
 
 const STATUSES = ["all", "received", "acknowledged", "in_progress", "resolved", "escalated", "overdue"];
 
@@ -140,21 +139,14 @@ function ClientHelpdeskPage() {
           title="Permitted ticket register"
           description="Reference, category, status and referral route only. Subject lines and resolution notes remain restricted."
           action={
-            <div className="flex flex-wrap items-center gap-1">
-              {STATUSES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setStatus(item)}
-                  className={cn(
-                    "rounded px-2 py-0.5 text-[10.5px] font-medium capitalize transition-colors",
-                    status === item ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.replace(/_/g, " ")}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              options={STATUSES.map((item) => ({
+                key: item,
+                label: item === "all" ? "All" : item.replace(/_/g, " "),
+              }))}
+              value={status}
+              onChange={setStatus}
+            />
           }
         />
         {rows.length === 0 ? (

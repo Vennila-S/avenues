@@ -37,11 +37,7 @@ function CounsellorFollowupsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Follow-ups & mentorship queue"
-        title="Continuity of support"
-        description="Follow-ups, mentorship activities and engagement signals in one place. A closed follow-up does not close the student's whole counselling journey."
-      />
+      <PageHeader title="Follow-ups & mentorship" />
 
       <OfflineNotice />
 

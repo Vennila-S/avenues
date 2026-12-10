@@ -2,18 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
-import { CheckCircle2, Layers3, Save, Users } from "lucide-react";
+import { CheckCircle2, Save, Users } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { Loading } from "@/components/common/Loading";
-import { Btn, Chip, Panel, inputCls, selectCls } from "@/components/counsellor/ui";
+import { Btn, Chip, inputCls } from "@/components/counsellor/ui";
+import type { KpiCardTone } from "@/lib/kpi-tones";
 import { COHORTS, cohortShort, nextRef, scopedStudents } from "@/lib/counsellor";
-import {
-  CAREER_CLUSTER_BY_KEY,
-  type CareerClusterKey,
-} from "@/lib/careerReport";
+import { CAREER_CLUSTER_BY_KEY, type CareerClusterKey } from "@/lib/careerReport";
 import {
   MACRO_PROFILES,
+  MACRO_PROFILE_BY_KEY,
   type MacroProfileKey,
   effectiveMacroOf,
   isMacroConfirmed,
@@ -21,6 +21,7 @@ import {
   suggestedMacroOf,
   topClusterKeyOf,
 } from "@/lib/macroProfiling";
+import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -29,18 +30,30 @@ type Props = {
   loading?: boolean;
   onChanged?: () => void;
   onGroupSaved?: () => void;
+  /** Scope caseload + ownership to this counsellor (admin Macro Mentorship create). */
+  assignToCounsellor?: { email: string; name?: string } | null;
+  /** Mark the saved group as Macro Mentorship–assigned immediately. */
+  autoAssignMacro?: boolean;
+  createdByRole?: "admin" | "counsellor";
 };
 
-/** Distinct non-empty values among selected students for a location field. */
+const compactSelect =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
+const compactInput =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
+
+const MACRO_KPI_TONES: Record<MacroProfileKey, KpiCardTone> = {
+  technology: "info",
+  biology: "positive",
+  commerce: "ember",
+  psychology: "violet",
+  legal: "caution",
+};
+
 function distinctLocations(students: any[], field: "district" | "block" | "school") {
   return [...new Set(students.map((s) => String(s[field] || "").trim()).filter(Boolean))];
 }
 
-/**
- * Profiling groups can be formed on any one shared filter alone:
- * same macro, or same district, or same block, or same institution, or same cohort.
- * Macro sameness is optional when grouping by location (and the reverse).
- */
 function sharedMacroKey(picked: any[], drafts: Record<string, MacroProfileKey>) {
   const macros = [
     ...new Set(picked.map((s) => effectiveMacroOf(s)?.key || drafts[s.id]).filter(Boolean)),
@@ -48,67 +61,73 @@ function sharedMacroKey(picked: any[], drafts: Record<string, MacroProfileKey>) 
   return macros.length === 1 ? macros[0] : null;
 }
 
-function groupSaveError(picked: any[], drafts: Record<string, MacroProfileKey>) {
-  if (picked.length < 2) {
-    return "Select at least 2 students to save a profiling group";
-  }
-  const sameMacro = Boolean(sharedMacroKey(picked, drafts));
-  const sameDistrict = distinctLocations(picked, "district").length === 1;
-  const sameBlock = distinctLocations(picked, "block").length === 1;
-  const sameInstitution = distinctLocations(picked, "school").length === 1;
-  const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
-  const sameCohort = cohorts.length === 1;
-  if (sameMacro || sameDistrict || sameBlock || sameInstitution || sameCohort) return null;
-  return "Selected students must share at least one filter — same macro, district, block, institution or cohort";
+/** Filters are independent — grouping only needs 2+ selected students. */
+function groupSaveError(picked: any[]) {
+  if (picked.length < 2) return "Select at least 2 students";
+  return null;
 }
 
-export function MacroProfilingBoard({ user, students, loading, onChanged, onGroupSaved }: Props) {
+export function MacroProfilingBoard({
+  user,
+  students,
+  loading,
+  onChanged,
+  onGroupSaved,
+  assignToCounsellor = null,
+  autoAssignMacro = false,
+  createdByRole,
+}: Props) {
   const [macroFilter, setMacroFilter] = useState<MacroProfileKey | "">("");
   const [cohort, setCohort] = useState("");
   const [district, setDistrict] = useState("");
   const [block, setBlock] = useState("");
   const [institution, setInstitution] = useState("");
-  const [onlyUnconfirmed, setOnlyUnconfirmed] = useState(false);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<Record<string, MacroProfileKey>>({});
+  const [notesDrafts, setNotesDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [groupName, setGroupName] = useState("");
   const [namingOpen, setNamingOpen] = useState(false);
   const [savingGroup, setSavingGroup] = useState(false);
 
-  const caseload = useMemo(() => scopedStudents(students, user), [students, user]);
+  const caseload = useMemo(() => {
+    const targetEmail = String(assignToCounsellor?.email || "")
+      .trim()
+      .toLowerCase();
+    if (targetEmail) {
+      const mine = students.filter(
+        (student) =>
+          student.registration_status === "verified" &&
+          Boolean(student.counsellor_email) &&
+          String(student.counsellor_email).trim().toLowerCase() === targetEmail,
+      );
+      // Demo fallback: if this counsellor email has no caseload yet, still allow admin to form a group
+      // from verified assessed students — ownership is stamped to assignToCounsellor on save.
+      if (mine.length > 0) return mine;
+      return students.filter(
+        (student) =>
+          student.registration_status === "verified" &&
+          ["completed", "reviewed"].includes(student.assessment_status) &&
+          Boolean(student.counsellor_email),
+      );
+    }
+    return scopedStudents(students, user);
+  }, [assignToCounsellor?.email, students, user]);
   const assessed = useMemo(() => caseload.filter(studentIsAssessed), [caseload]);
 
+  // Independent option lists — no cascade between district / block / institution.
   const districts = useMemo(
     () => [...new Set(assessed.map((s) => String(s.district || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     [assessed],
   );
-
   const blocks = useMemo(
-    () =>
-      [
-        ...new Set(
-          assessed
-            .filter((s) => !district || s.district === district)
-            .map((s) => String(s.block || "").trim())
-            .filter(Boolean),
-        ),
-      ].sort((a, b) => a.localeCompare(b)),
-    [assessed, district],
+    () => [...new Set(assessed.map((s) => String(s.block || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [assessed],
   );
-
   const institutions = useMemo(
-    () =>
-      [
-        ...new Set(
-          assessed
-            .filter((s) => (!district || s.district === district) && (!block || s.block === block))
-            .map((s) => String(s.school || "").trim())
-            .filter(Boolean),
-        ),
-      ].sort((a, b) => a.localeCompare(b)),
-    [assessed, district, block],
+    () => [...new Set(assessed.map((s) => String(s.school || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [assessed],
   );
 
   const counts = useMemo(() => {
@@ -128,7 +147,8 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
         const suggested = suggestedMacroOf(student);
         const effective = effectiveMacroOf(student);
         const draft = drafts[student.id] || (effective?.key as MacroProfileKey | undefined);
-        return { student, topKey, suggested, effective, draft, confirmed: isMacroConfirmed(student) };
+        const notes = notesDrafts[student.id] ?? student.macro_profile_notes ?? "";
+        return { student, topKey, suggested, effective, draft, notes, confirmed: isMacroConfirmed(student) };
       })
       .filter((row) => {
         if (macroFilter && row.effective?.key !== macroFilter && row.draft !== macroFilter) return false;
@@ -136,24 +156,12 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
         if (district && row.student.district !== district) return false;
         if (block && row.student.block !== block) return false;
         if (institution && row.student.school !== institution) return false;
-        if (onlyUnconfirmed && row.confirmed) return false;
         if (!term) return true;
         const hay =
-          `${row.student.full_name} ${row.student.student_ref || ""} ${row.student.district || ""} ${row.student.block || ""} ${row.student.school || ""} ${row.effective?.shortLabel || ""}`.toLowerCase();
+          `${row.student.full_name} ${row.student.student_ref || ""} ${row.student.district || ""} ${row.student.block || ""} ${row.student.school || ""} ${row.effective?.persona || ""}`.toLowerCase();
         return hay.includes(term);
       });
-  }, [assessed, block, cohort, district, drafts, institution, macroFilter, onlyUnconfirmed, search]);
-
-  function setDistrictFilter(value: string) {
-    setDistrict(value);
-    setBlock("");
-    setInstitution("");
-  }
-
-  function setBlockFilter(value: string) {
-    setBlock(value);
-    setInstitution("");
-  }
+  }, [assessed, block, cohort, district, drafts, institution, macroFilter, notesDrafts, search]);
 
   function toggle(id: string) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -165,20 +173,37 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
     setSelected(allOn ? selected.filter((id) => !ids.includes(id)) : [...new Set([...selected, ...ids])]);
   }
 
-  async function saveMacro(student: any, macroKey: MacroProfileKey) {
+  async function saveMacro(student: any, macroKey: MacroProfileKey, notes: string) {
     setSavingId(student.id);
     try {
-      await base44.entities.Student.update(student.id, {
+      const stamp = new Date().toISOString();
+      const patch: Record<string, unknown> = {
         macro_profile_key: macroKey,
         macro_profile_source: "counsellor",
-        macro_profile_set_at: new Date().toISOString(),
-      });
+        macro_profile_set_at: stamp,
+        macro_profile_notes: notes.trim(),
+        macro_profile_set_by: user?.email || user?.full_name || "counsellor",
+      };
+      if (student.edited_career_plan && typeof student.edited_career_plan === "object") {
+        patch.edited_career_plan = {
+          ...student.edited_career_plan,
+          macro_profile_key: macroKey,
+          updated_at: stamp,
+          updated_by: user?.email || user?.full_name || "counsellor",
+        };
+      }
+      await base44.entities.Student.update(student.id, patch);
       setDrafts((prev) => {
         const next = { ...prev };
         delete next[student.id];
         return next;
       });
-      toast.success(`Profile saved for ${student.full_name}`);
+      setNotesDrafts((prev) => {
+        const next = { ...prev };
+        delete next[student.id];
+        return next;
+      });
+      toast.success(`Macro updated for ${student.full_name}`);
       onChanged?.();
     } catch (err: any) {
       toast.error(err?.message || "Could not save macro profile");
@@ -187,13 +212,13 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
     }
   }
 
-  function acceptSuggested(student: any) {
+  function acceptSuggested(student: any, notes: string) {
     const suggested = suggestedMacroOf(student);
     if (!suggested) {
       toast.error("No assessment cluster to map yet");
       return;
     }
-    void saveMacro(student, suggested.key);
+    void saveMacro(student, suggested.key, notes);
   }
 
   const selectedStudents = useMemo(
@@ -202,13 +227,13 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
   );
 
   const groupBlockReason = useMemo(
-    () => (selectedStudents.length < 2 ? null : groupSaveError(selectedStudents, drafts)),
-    [drafts, selectedStudents],
+    () => groupSaveError(selectedStudents),
+    [selectedStudents],
   );
 
   function openSaveGroup() {
     const picked = selectedStudents;
-    const err = groupSaveError(picked, drafts);
+    const err = groupSaveError(picked);
     if (err) {
       toast.error(err);
       return;
@@ -220,13 +245,15 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       distinctLocations(picked, "block")[0] ||
       distinctLocations(picked, "district")[0] ||
       "";
-    const placeShort = place ? place.replace(/ Higher Secondary School$/i, "").replace(/ Secondary School$/i, "") : "";
+    const placeShort = place
+      ? place.replace(/ Higher Secondary School$/i, "").replace(/ Secondary School$/i, "")
+      : "";
     const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
     setGroupName(
       macro && placeShort
-        ? `${placeShort} · ${macro.shortLabel}`
+        ? `${placeShort} · ${macro.persona}`
         : macro
-          ? `${macro.shortLabel} group`
+          ? `${macro.persona} group`
           : placeShort
             ? `${placeShort} group`
             : cohorts.length === 1
@@ -240,10 +267,10 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
     const picked = selectedStudents;
     const name = groupName.trim();
     if (!name) {
-      toast.error("Give this profiling group a name");
+      toast.error("Give this group a name");
       return;
     }
-    const err = groupSaveError(picked, drafts);
+    const err = groupSaveError(picked);
     if (err) {
       toast.error(err);
       return;
@@ -257,7 +284,12 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
       const groupDistricts = distinctLocations(picked, "district");
       const groupBlocks = distinctLocations(picked, "block");
       const cohorts = [...new Set(picked.map((s) => String(s.cohort || "").trim()).filter(Boolean))];
-      await base44.entities.ProfilingGroup.create({
+      const counsellorEmail = String(assignToCounsellor?.email || user?.email || "")
+        .trim()
+        .toLowerCase();
+      const counsellorName =
+        assignToCounsellor?.name || user?.full_name || "Career counsellor";
+      const group = await base44.entities.ProfilingGroup.create({
         group_ref: groupRef,
         name,
         macro_profile_key: macroKey,
@@ -267,11 +299,42 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
         block: groupBlocks.length === 1 ? groupBlocks[0] : "",
         institution: schools.length === 1 ? schools[0] : "",
         cohort: cohorts.length === 1 ? cohorts[0] : "",
-        counsellor_email: user?.email || "",
-        counsellor_name: user?.full_name || "Career counsellor",
+        counsellor_email: counsellorEmail,
+        counsellor_name: counsellorName,
+        created_by_role: createdByRole || (assignToCounsellor ? "admin" : "counsellor"),
+        macro_assigned: Boolean(autoAssignMacro),
         status: "active",
       });
-      toast.success(`Saved profiling group “${name}”`);
+      if (autoAssignMacro && group?.id) {
+        const domain =
+          MACRO_PROFILE_BY_KEY[macroKey as MacroProfileKey]?.label || macroKey || name || "Macro Mentorship";
+        if (!counsellorEmail) {
+          toast.error("Counsellor email missing — Request was not created");
+        } else {
+          await base44.entities.MacroMentorshipSession.create({
+            group_id: group.id,
+            group_name: group.name || name,
+            group_ref: group.group_ref || groupRef,
+            member_refs: group.member_refs || picked.map((s) => s.student_ref || s.id),
+            domain,
+            session_date: "",
+            status: "request",
+            notes_by_ref: {},
+            counsellor_email: counsellorEmail,
+            counsellor_name: counsellorName,
+            created_by_email: String(user?.email || "")
+              .trim()
+              .toLowerCase(),
+          });
+          // Session row is the counsellor-visible source of truth — flush after create.
+          persistMockStore(getMockStore());
+        }
+      }
+      toast.success(
+        autoAssignMacro
+          ? `Saved “${name}” — assigned as Request`
+          : `Saved “${name}”`,
+      );
       setNamingOpen(false);
       setSelected([]);
       setGroupName("");
@@ -286,8 +349,105 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
   if (loading) return <Loading label="Loading assessed students…" />;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="space-y-3">
+      <div className="rounded-md border border-border/80 bg-card px-2.5 py-2">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Filters</p>
+          <p className="text-[10.5px] tabular-nums text-muted-foreground">
+            {rows.length} of {assessed.length} · {selected.length} selected
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={macroFilter}
+            onChange={(e) => setMacroFilter(e.target.value as MacroProfileKey | "")}
+            className={`${compactSelect} sm:w-[160px]`}
+            aria-label="Macro profile"
+          >
+            <option value="">All macros</option>
+            {MACRO_PROFILES.map((m) => (
+              <option key={m.key} value={m.key}>
+                Macro {m.number} · {m.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={cohort}
+            onChange={(e) => setCohort(e.target.value)}
+            className={`${compactSelect} sm:w-[130px]`}
+            aria-label="Cohort"
+          >
+            <option value="">All cohorts</option>
+            {COHORTS.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={district}
+            onChange={(e) => setDistrict(e.target.value)}
+            className={`${compactSelect} sm:w-[140px]`}
+            aria-label="District"
+          >
+            <option value="">All districts</option>
+            {districts.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={block}
+            onChange={(e) => setBlock(e.target.value)}
+            className={`${compactSelect} sm:w-[130px]`}
+            aria-label="Block"
+          >
+            <option value="">All blocks</option>
+            {blocks.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            className={`${compactSelect} sm:w-[170px]`}
+            aria-label="Institution"
+          >
+            <option value="">All institutions</option>
+            {institutions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Name or ref"
+            className={`${compactInput} sm:max-w-[150px]`}
+            aria-label="Search"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setMacroFilter("");
+              setCohort("");
+              setDistrict("");
+              setBlock("");
+              setInstitution("");
+              setSearch("");
+            }}
+            className="ml-auto h-7 rounded-md px-1.5 text-[10.5px] text-muted-foreground hover:text-foreground"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div className="avenues-grid-kpi-dense">
         {MACRO_PROFILES.map((macro) => {
           const active = macroFilter === macro.key;
           return (
@@ -295,235 +455,115 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
               key={macro.key}
               type="button"
               onClick={() => setMacroFilter(active ? "" : macro.key)}
+              aria-pressed={active}
               className={cn(
-                "rounded-2xl border p-3 text-left transition-colors",
-                active ? "border-primary bg-primary/8 ring-2 ring-primary/20" : "border-border bg-card hover:border-primary/30",
+                "h-full w-full rounded-xl text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                active && "ring-2 ring-primary/35",
               )}
             >
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-primary">
-                Macro {macro.number} · {macro.shortLabel}
-              </p>
-              <p className="mt-1 text-sm font-medium leading-snug text-foreground">{macro.label}</p>
-              <p className="mt-2 text-base font-semibold tabular-nums text-foreground">{counts[macro.key]}</p>
-              <p className="text-[11px] text-muted-foreground">students</p>
+              <KpiFigure
+                tone={MACRO_KPI_TONES[macro.key]}
+                label={`Macro ${macro.number}`}
+                value={counts[macro.key]}
+                hint={macro.label}
+                size="lg"
+                className={cn("h-full", active && "border-primary/45")}
+              />
             </button>
           );
         })}
       </div>
 
-      <Panel
-        title="Profile assessed students"
-        description="Use any filter on its own — macro only, district only, block, institution or cohort. Confirm macros as needed; same macro is not required when grouping by location."
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip tone="neutral">{assessed.length} assessed</Chip>
-            <Chip tone={selected.length ? "positive" : "neutral"}>{selected.length} selected</Chip>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-secondary/25 px-3 py-2">
+          <p className="text-[12px] font-semibold tracking-tight">{rows.length} students</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Btn variant="outline" onClick={toggleAllVisible} className="h-7 px-2 text-[11px]">
+              {rows.every((r) => selected.includes(r.student.id)) && rows.length ? "Clear" : "Select visible"}
+            </Btn>
+            <Btn
+              onClick={openSaveGroup}
+              disabled={selected.length < 2 || Boolean(groupBlockReason)}
+              className="h-7 px-2 text-[11px]"
+            >
+              <Save className="mr-1 h-3.5 w-3.5" />
+              Save group ({selected.length})
+            </Btn>
           </div>
-        }
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Macro profile
-            </span>
-            <select
-              value={macroFilter}
-              onChange={(e) => setMacroFilter(e.target.value as MacroProfileKey | "")}
-              className={selectCls}
-              aria-label="Macro profile"
-            >
-              <option value="">All macros</option>
-              {MACRO_PROFILES.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.shortLabel} — {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Cohort
-            </span>
-            <select value={cohort} onChange={(e) => setCohort(e.target.value)} className={selectCls} aria-label="Cohort">
-              <option value="">All cohorts</option>
-              {COHORTS.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              District
-            </span>
-            <select
-              value={district}
-              onChange={(e) => setDistrictFilter(e.target.value)}
-              className={selectCls}
-              aria-label="District"
-            >
-              <option value="">All districts</option>
-              {districts.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Block
-            </span>
-            <select
-              value={block}
-              onChange={(e) => setBlockFilter(e.target.value)}
-              className={selectCls}
-              aria-label="Block"
-            >
-              <option value="">All blocks</option>
-              {blocks.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Institution
-            </span>
-            <select
-              value={institution}
-              onChange={(e) => setInstitution(e.target.value)}
-              className={selectCls}
-              aria-label="Institution"
-            >
-              <option value="">All institutions</option>
-              {institutions.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Search
-            </span>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Name, ref, place or school"
-              className={selectCls}
-              aria-label="Search"
-            />
-          </label>
-          <label className="flex items-end gap-2 pb-2 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={onlyUnconfirmed}
-              onChange={(e) => setOnlyUnconfirmed(e.target.checked)}
-              className="h-4 w-4 rounded border-border"
-            />
-            <span className="text-[13px] text-foreground">Only not yet confirmed</span>
-          </label>
         </div>
-      </Panel>
 
-      <Panel
-        title={`${rows.length} student${rows.length === 1 ? "" : "s"}`}
-        description="Suggested macro comes from the top assessment cluster. Group when students share any one filter — macro, district, block, institution or cohort."
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Btn variant="outline" onClick={toggleAllVisible}>
-              {rows.every((r) => selected.includes(r.student.id)) && rows.length ? "Clear selection" : "Select visible"}
-            </Btn>
-            <Btn onClick={openSaveGroup} disabled={selected.length < 2 || Boolean(groupBlockReason)}>
-              <Save className="mr-1.5 h-3.5 w-3.5" />
-              Save as group ({selected.length})
-            </Btn>
-          </div>
-        }
-      >
         {groupBlockReason ? (
-          <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
+          <div className="border-b border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
             {groupBlockReason}
           </div>
         ) : null}
+
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No assessed students match these filters. Complete assessments first, or clear a filter.
-          </p>
+          <p className="px-4 py-8 text-center text-[12px] text-muted-foreground">No students match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left">
+            <table className="w-full min-w-[1080px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-border bg-secondary/40">
-                  <th className="w-10 px-3 py-2" />
-                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                <tr className="border-b border-border bg-secondary/30">
+                  <th className="w-10 px-2.5 py-1.5" />
+                  <th className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Student
                   </th>
-                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Top cluster
+                  <th className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Cluster
                   </th>
-                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Suggested macro
+                  <th className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Macro
                   </th>
-                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Confirm / change
+                  <th className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Notes
                   </th>
-                  <th className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Action
+                  <th className="px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Save
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70">
-                {rows.map(({ student, topKey, suggested, draft, confirmed }) => {
+                {rows.map(({ student, topKey, suggested, draft, notes, confirmed }) => {
                   const clusterLabel = topKey
                     ? CAREER_CLUSTER_BY_KEY[topKey as CareerClusterKey]?.label || topKey
                     : "—";
-                  const dirty = draft && draft !== student.macro_profile_key;
+                  const dirtyMacro = Boolean(draft && draft !== student.macro_profile_key);
+                  const dirtyNotes = notes.trim() !== String(student.macro_profile_notes || "").trim();
+                  const dirty = dirtyMacro || dirtyNotes || (draft && !confirmed);
                   return (
-                    <tr key={student.id} className="hover:bg-secondary/30">
-                      <td className="px-3 py-2.5">
+                    <tr key={student.id} className="align-top hover:bg-secondary/20">
+                      <td className="px-2.5 py-2">
                         <input
                           type="checkbox"
                           checked={selected.includes(student.id)}
                           onChange={() => toggle(student.id)}
                           aria-label={`Select ${student.full_name}`}
-                          className="h-4 w-4 rounded border-border"
+                          className="h-3.5 w-3.5 rounded border-border"
                         />
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-2.5 py-2">
                         <Link
                           to="/counsellor/students/$studentRef"
                           params={{ studentRef: student.student_ref || student.id }}
-                          className="text-[13px] font-medium text-foreground hover:text-primary"
+                          className="text-[12px] font-medium hover:text-primary"
                         >
                           {student.full_name}
                         </Link>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-[10px] text-muted-foreground">
                           {student.student_ref} · {cohortShort(student.cohort)}
                           {student.district ? ` · ${student.district}` : ""}
                           {student.block ? ` · ${student.block}` : ""}
-                          {` · ${student.school || "—"}`}
                         </p>
+                        <p className="truncate text-[10px] text-muted-foreground">{student.school || "—"}</p>
                       </td>
-                      <td className="px-3 py-2.5">
-                        <p className="text-[13px] text-foreground">{clusterLabel}</p>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        {suggested ? (
-                          <div>
-                            <p className="text-[13px] font-medium text-foreground">{suggested.shortLabel}</p>
-                            <p className="text-[11px] text-muted-foreground">{suggested.label}</p>
-                          </div>
-                        ) : (
-                          <span className="text-[12px] text-muted-foreground">No mapping</span>
+                      <td className="px-2.5 py-2">
+                        <p className="max-w-[140px] truncate text-[11px]">{clusterLabel}</p>
+                        {suggested && (
+                          <p className="mt-0.5 text-[10px] text-muted-foreground">Suggest · {suggested.label}</p>
                         )}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-2.5 py-2">
                         <select
                           value={draft || ""}
                           onChange={(e) =>
@@ -532,37 +572,62 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
                               [student.id]: e.target.value as MacroProfileKey,
                             }))
                           }
-                          className={selectCls}
+                          className={compactSelect}
+                          aria-label={`Macro for ${student.full_name}`}
                         >
                           <option value="" disabled>
                             Choose macro
                           </option>
                           {MACRO_PROFILES.map((m) => (
                             <option key={m.key} value={m.key}>
-                              {m.shortLabel} — {m.label}
+                              {m.number}. {m.label}
                             </option>
                           ))}
                         </select>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {confirmed ? "Confirmed" : "Not confirmed yet"}
-                          {dirty ? " · edited" : ""}
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          {confirmed ? (
+                            <Chip tone="positive" className="px-1.5 py-0 text-[9.5px]">
+                              Confirmed
+                            </Chip>
+                          ) : (
+                            <Chip tone="caution" className="px-1.5 py-0 text-[9.5px]">
+                              Pending
+                            </Chip>
+                          )}
                         </p>
                       </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
+                      <td className="px-2.5 py-2">
+                        <textarea
+                          value={notes}
+                          onChange={(e) =>
+                            setNotesDrafts((prev) => ({
+                              ...prev,
+                              [student.id]: e.target.value,
+                            }))
+                          }
+                          rows={2}
+                          placeholder="Why this macro…"
+                          className="min-h-[52px] w-full min-w-[160px] rounded-md border border-input/90 bg-card px-2 py-1.5 text-[11px] leading-snug focus:outline-none focus:ring-1 focus:ring-ring/30"
+                          aria-label={`Notes for ${student.full_name}`}
+                        />
+                      </td>
+                      <td className="px-2.5 py-2">
+                        <div className="flex flex-col gap-1">
                           {suggested && !confirmed && (
                             <Btn
                               variant="outline"
-                              onClick={() => acceptSuggested(student)}
+                              onClick={() => acceptSuggested(student, notes)}
                               disabled={savingId === student.id}
+                              className="h-7 px-2 text-[11px]"
                             >
-                              <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                              <CheckCircle2 className="mr-1 h-3 w-3" />
                               Accept
                             </Btn>
                           )}
                           <Btn
-                            onClick={() => draft && saveMacro(student, draft)}
-                            disabled={!draft || savingId === student.id || (!dirty && confirmed)}
+                            onClick={() => draft && saveMacro(student, draft, notes)}
+                            disabled={!draft || savingId === student.id || !dirty}
+                            className="h-7 px-2 text-[11px]"
                           >
                             {savingId === student.id ? "Saving…" : "Save"}
                           </Btn>
@@ -575,60 +640,37 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
             </table>
           </div>
         )}
-      </Panel>
+      </div>
 
       {namingOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-lg">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-4 shadow-lg">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold">
               <Users className="h-4 w-4 text-primary" />
-              Name this profiling group
+              Name profiling group
             </p>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              Members share at least one filter (macro and/or location). The group appears under Groups for export
-              or a counselling session.
-            </p>
-            <label className="mt-4 block">
-              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <label className="mt-3 block">
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Group name
               </span>
               <input
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
-                placeholder="e.g. Shillong Technology IX–X"
                 className={inputCls}
                 autoFocus
               />
             </label>
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
               <Btn variant="outline" onClick={() => setNamingOpen(false)} disabled={savingGroup}>
                 Cancel
               </Btn>
               <Btn onClick={() => void saveProfilingGroup()} disabled={savingGroup || !groupName.trim()}>
-                {savingGroup ? "Saving…" : "Save group"}
+                {savingGroup ? "Saving…" : autoAssignMacro ? "Save & assign" : "Save group"}
               </Btn>
             </div>
           </div>
         </div>
       )}
-
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          <Layers3 className="h-4 w-4 text-primary" /> How this works
-        </p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-muted-foreground">
-          <li>Student finishes assessment → top of 21 clusters is known.</li>
-          <li>
-            That cluster maps into one of 5 macros: Engineering, Digital Tech & Infrastructure; Health, Life Sciences & Agro-Ecology; Business, Finance, Logistics & Hospitality; Creative Arts, Media & Sports; Governance, Education, Law & Community.
-          </li>
-          <li>You confirm or change the macro here.</li>
-          <li>
-            Filter by macro, district, block, institution or cohort — each can stand alone. Select students who
-            share any one of those → save a named profiling group under Groups.
-          </li>
-          <li>From Groups or Group counselling, turn a profiling group into a session.</li>
-        </ol>
-      </div>
     </div>
   );
 }

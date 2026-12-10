@@ -7,7 +7,14 @@ export function KpiFigure({ label, value, hint, tone = "ember", children, classN
   const valueSize = size === "sm" ? "text-[18px]" : size === "lg" ? "text-[22px]" : "text-[21px]";
 
   return (
-    <div className={cn("relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border px-3 py-3 pl-3.5 sm:px-3.5", surface.card, className)}>
+    <div
+      className={cn(
+        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border px-3 py-3 pl-3.5 sm:px-3.5",
+        "transition-shadow duration-200 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+        surface.card,
+        className,
+      )}
+    >
       <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
       <p className={cn("break-words text-[9px] font-semibold uppercase leading-tight tracking-[0.13em]", surface.label)}>
         {label}
