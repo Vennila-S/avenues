@@ -19,7 +19,7 @@ import { StudentMobileNav } from "@/components/student/StudentMobileNav";
 import { StudentProvider, useStudent } from "@/components/student/StudentProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
-import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
+import { WORKSPACE_NAV, activeNavLabel, homePathFor } from "@/lib/workspaces";
 import { hasRbacPermission } from "@/lib/rbac";
 import { STUDENT_DEMO_SCENARIOS, buildDemoUser, resetAllDemoData, writeDemoSession } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
@@ -27,12 +27,15 @@ import {
   shellAside,
   shellAsidePad,
   shellHeader,
+  shellContent,
   shellMain,
+  shellPage,
   shellMobileDrawer,
   shellNavGroupLabel,
   shellNavLink,
   shellSidebarAction,
-  shellSidebarCard,
+  shellAsideInner,
+  shellSidebarLogo,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.student.groups;
@@ -40,85 +43,66 @@ const NAV = WORKSPACE_NAV.student.groups;
 function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const { student, refresh } = useStudent();
   const { user, logout } = useAuth();
-  const verified = student?.registration_status === "verified";
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex justify-center px-1">
-        <Link to="/student" onClick={onNavigate} className="inline-flex">
-          <Logo height={56} />
+      <div className={shellSidebarLogo}>
+        <Link to="/student" onClick={onNavigate} className="block w-full">
+          <Logo fullWidth height={52} />
         </Link>
       </div>
 
-      <div className={cn("mt-4", shellSidebarCard)}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-sidebar-foreground/80">
-          {student?.student_ref || "EKH-2026"}
-        </p>
-        <p className="mt-0.5 truncate text-[13px] font-medium leading-snug text-sidebar-foreground">
-          {student?.full_name || "Student profile"}
-        </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          {verified ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-sidebar-foreground">
-              <CheckCircle2 className="h-3 w-3" /> Programme Base · Verified
-            </span>
-          ) : (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-sidebar-foreground">
-              <Clock className="h-3 w-3 shrink-0" /> Registration Base · Pending M&E
-            </span>
-          )}
-        </div>
-      </div>
-
-      <nav className="avenues-scroll mt-4 flex-1 space-y-5 overflow-y-auto">
-        {NAV.map((group) => (
-          <div key={group.label}>
-            <p className={shellNavGroupLabel}>{group.label}</p>
-            <div className="mt-2 space-y-1">
-              {group.items
-                .filter((item: any) => !item.rbacKey || hasRbacPermission("student", item.rbacKey, "view"))
-                .map((item) => {
-                const Icon = item.icon;
-                const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={onNavigate}
-                    className={shellNavLink(active)}
-                  >
-                    {active && <span className="shell-nav-active-bar" />}
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
+      <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
+        <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
+          {NAV.map((group) => (
+            <div key={group.label}>
+              <p className={shellNavGroupLabel}>{group.label}</p>
+              <div className="mt-2 space-y-1">
+                {group.items
+                  .filter((item: any) => !item.rbacKey || hasRbacPermission("student", item.rbacKey, "view"))
+                  .map((item) => {
+                  const Icon = item.icon;
+                  const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={onNavigate}
+                      className={shellNavLink(active)}
+                    >
+                      {active && <span className="shell-nav-active-bar" />}
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
 
-      <div className="mt-4 space-y-1 border-t border-white/25 pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            resetAllDemoData();
-            refresh();
-            toast.success("Demo dataset reset to initial sample state");
-          }}
-          className={shellSidebarAction}
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
-        </button>
-        <ShellAccount
-          name={student?.full_name || user?.full_name}
-          email={student?.email || user?.email}
-          roleLabel="Student"
-          detail={student?.grade || student?.school}
-          onSignOut={() => logout()}
-          signOutLabel="Switch role / Sign out"
-          className="mt-0 border-t-0 pt-2"
-        />
+        <div className="mt-4 space-y-1 border-t border-white/25 pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              resetAllDemoData();
+              refresh();
+              toast.success("Demo dataset reset to initial sample state");
+            }}
+            className={shellSidebarAction}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
+          </button>
+          <ShellAccount
+            name={student?.full_name || user?.full_name}
+            email={student?.email || user?.email}
+            roleLabel="Student"
+            detail={student?.grade || student?.school}
+            onSignOut={() => logout()}
+            signOutLabel="Switch role / Sign out"
+            className="mt-0 border-t-0 pt-2"
+          />
+        </div>
       </div>
     </div>
   );
@@ -128,6 +112,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { allowed, student, sessions, followUps, notifications, programmeSettings, search, setSearch } = useStudent();
   const { user } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pageLabel = activeNavLabel(pathname, "student", "Student");
   const [mobileNav, setMobileNav] = useState(false);
   const [panel, setPanel] = useState<"alerts" | null>(null);
 
@@ -183,7 +168,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="print:pl-0 lg:pl-[262px]">
+      <div className={cn(shellContent, "lg:pl-[262px]")}>
         <header className={cn(shellHeader, "backdrop-blur print:hidden")}>
           {panel && (
             <button
@@ -204,12 +189,12 @@ function Frame({ children }: { children: ReactNode }) {
             </button>
 
             <div className="min-w-0 flex-1 leading-tight lg:hidden">
-              <p className="truncate text-[12px] font-medium">EKH-IYEP · Student</p>
+              <p className="truncate text-[12px] font-medium">{pageLabel}</p>
               <p className="truncate text-[10px] text-muted-foreground">{student?.school || "East Khasi Hills"}</p>
             </div>
 
             <div className="hidden min-w-0 leading-tight md:block">
-              <p className="truncate text-[11px] font-medium">EKH-IYEP · Student</p>
+              <p className="truncate text-[11px] font-medium">{pageLabel}</p>
               <p className="truncate text-[9.5px] text-muted-foreground">
                 {student?.school || "East Khasi Hills District"}
               </p>
@@ -294,7 +279,7 @@ function Frame({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="avenues-page student-mobile-pad mx-auto w-full max-w-[1180px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+        <main className={cn(shellPage, "student-mobile-pad")}>
           {children}
         </main>
       </div>

@@ -7,6 +7,7 @@ import { ExportButtons } from "@/components/client/ExportButtons";
 import { InstitutionTable } from "@/components/client/InstitutionTable";
 import { TrendChart } from "@/components/client/charts";
 import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
 function ClientCoveragePage() {
@@ -14,12 +15,12 @@ function ClientCoveragePage() {
   const { coverage } = model;
 
   const figures = [
-    { label: "Districts", value: coverage.districts },
-    { label: "Blocks", value: coverage.blocks },
-    { label: "Institutions", value: coverage.institutions },
-    { label: "Institution categories", value: coverage.categories },
-    { label: "Classes", value: coverage.classes },
-    { label: "Cohorts", value: coverage.cohorts },
+    { label: "Districts", value: coverage.districts, tone: "info" },
+    { label: "Blocks", value: coverage.blocks, tone: "violet" },
+    { label: "Institutions", value: coverage.institutions, tone: "ember" },
+    { label: "Institution categories", value: coverage.categories, tone: "neutral" },
+    { label: "Classes", value: coverage.classes, tone: "positive" },
+    { label: "Cohorts", value: coverage.cohorts, tone: "caution" },
   ];
 
   return (
@@ -33,12 +34,9 @@ function ClientCoveragePage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="avenues-grid-figures">
         {figures.map((figure) => (
-          <div key={figure.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-            <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tabular-nums">{num(figure.value)}</p>
-          </div>
+          <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={num(figure.value)} size="lg" />
         ))}
       </div>
 

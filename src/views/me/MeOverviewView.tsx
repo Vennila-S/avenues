@@ -8,6 +8,7 @@ import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { SectionCard } from "@/components/common/SectionCard";
+import { InsetNavCard } from "@/components/common/InsetNavCard";
 import { FilterBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -201,15 +202,15 @@ export default function MeOverviewView() {
       />
 
       {/* 8 M&E KPIs distinguishing Registration Base, Programme Base, Verification Rate, Resubmissions & Retakes */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Registration Base" value={regBase} hint="All submitted registrations (incl. pending & returned)" icon={Users} />
-        <StatCard label="Programme Base" value={progBase} hint="Verified by M&E with ID document" icon={CheckCircle2} />
-        <StatCard label="Verification rate" value={`${verificationRate}%`} hint={`${progBase} of ${regBase} verified`} icon={Percent} />
-        <StatCard label="Pending verification" value={pendingCount} hint={`${resubmittedCount} resubmitted awaiting re-check`} icon={ClipboardCheck} />
-        <StatCard label="Awaiting resubmission" value={returnedCount} hint="Returned to students for correction" icon={RefreshCw} />
-        <StatCard label="Resubmitted by students" value={resubmittedCount} hint="Ready for second M&E review" icon={FileUp} />
-        <StatCard label="Retake requests pending" value={retakePending} hint={`${retakeApproved} approved retake(s)`} icon={Sparkles} />
-        <StatCard label="Exceptions & rejected" value={exceptionsCount} hint="Duplicate or final rejected records" icon={ShieldAlert} />
+      <div className="avenues-grid-kpi">
+        <StatCard tone="info" label="Registration Base" value={regBase} hint="All submitted registrations (incl. pending & returned)" icon={Users} />
+        <StatCard tone="positive" label="Programme Base" value={progBase} hint="Verified by M&E with ID document" icon={CheckCircle2} />
+        <StatCard tone="violet" label="Verification rate" value={`${verificationRate}%`} hint={`${progBase} of ${regBase} verified`} icon={Percent} />
+        <StatCard tone="caution" label="Pending verification" value={pendingCount} hint={`${resubmittedCount} resubmitted awaiting re-check`} icon={ClipboardCheck} />
+        <StatCard tone="amber" label="Awaiting resubmission" value={returnedCount} hint="Returned to students for correction" icon={RefreshCw} />
+        <StatCard tone="sky" label="Resubmitted by students" value={resubmittedCount} hint="Ready for second M&E review" icon={FileUp} />
+        <StatCard tone="ember" label="Retake requests pending" value={retakePending} hint={`${retakeApproved} approved retake(s)`} icon={Sparkles} />
+        <StatCard tone="critical" label="Exceptions & rejected" value={exceptionsCount} hint="Duplicate or final rejected records" icon={ShieldAlert} />
       </div>
 
       {/* Charts: Institution Comparison + Monthly Trend */}
@@ -258,7 +259,7 @@ export default function MeOverviewView() {
             {districtStats.map(([name, val]) => {
               const rate = val.reg ? Math.round((val.prog / val.reg) * 100) : 0;
               return (
-                <div key={name} className="rounded-xl border p-3">
+                <div key={name} className="avenues-inset-card p-3">
                   <div className="mb-1 flex items-center justify-between">
                     <span className="font-semibold">{name}</span>
                     <span className="text-muted-foreground">Reg: <strong className="text-foreground">{val.reg}</strong> · Prog: <strong className="text-emerald-700">{val.prog}</strong> ({rate}%)</span>
@@ -273,7 +274,7 @@ export default function MeOverviewView() {
         <SectionCard title="Class-wise coverage" description={`${Object.keys(institutionMap).length} institutions across ${classStats.length} classes`}>
           <div className="grid gap-2 sm:grid-cols-2 text-xs">
             {classStats.map(([cls, val]) => (
-              <div key={cls} className="flex items-center justify-between rounded-xl border p-3">
+              <div key={cls} className="avenues-inset-card flex items-center justify-between p-3">
                 <span className="font-semibold">{cls}</span>
                 <span className="text-muted-foreground"><strong className="text-foreground">{val.reg}</strong> reg · <strong className="text-emerald-700">{val.prog}</strong> ver</span>
               </div>
@@ -294,7 +295,7 @@ export default function MeOverviewView() {
           ) : (
             <div className="space-y-2.5">
               {awaitingReview.map((s) => (
-                <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border p-3 text-xs">
+                <div key={s.id} className="avenues-inset-card flex items-center justify-between gap-3 p-3 text-xs">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{s.full_name} <span className="font-normal text-muted-foreground">· {s.student_ref}</span></p>
                     <p className="truncate text-[11px] text-muted-foreground">{s.school} · {s.grade}</p>
@@ -335,7 +336,7 @@ export default function MeOverviewView() {
         </SectionCard>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="avenues-grid-nav">
         {[
           { to: "/me/queue", title: "Registration queue", desc: "Register on behalf, multi-doc ID proof, edit & verify", icon: ClipboardCheck },
           { to: "/me/bulk-registration", title: "Bulk student registration", desc: "Upload CSV/Excel student rosters into Registration Base", icon: Users },
@@ -343,20 +344,17 @@ export default function MeOverviewView() {
           { to: "/me/retakes", title: "Retake approvals", desc: "Review & approve student assessment retake requests", icon: Sparkles },
           { to: "/me/coverage", title: "Coverage & reports", desc: "Filtered PDF, Excel & CSV reports", icon: Database },
           { to: "/me/activity", title: "Review history", desc: "Audit trail of M&E verification actions", icon: FileClock },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link key={card.to} to={card.to} className="flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/50">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold">{card.title}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{card.desc}</p>
-              </div>
-            </Link>
-          );
-        })}
+        ].map((card, index) => (
+          <InsetNavCard
+            key={card.to}
+            to={card.to}
+            title={card.title}
+            description={card.desc}
+            icon={card.icon}
+            index={index}
+            className="p-4"
+          />
+        ))}
       </div>
     </div>
   );

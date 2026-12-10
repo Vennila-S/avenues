@@ -5,6 +5,7 @@ import { Link } from "@/lib/router";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 import { WorkspaceGrid } from "@/components/auth/WorkspaceGrid";
+import { GomLogo } from "@/components/brand/GomLogo";
 import { Logo } from "@/components/brand/Logo";
 import { AuthError } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
@@ -91,11 +92,15 @@ export function LoginPage() {
       <AuthBrandPanel />
 
       <main className="flex w-full flex-col px-6 py-8 sm:px-10 lg:w-[54%] lg:px-16 lg:py-12">
-        <div className="flex items-center justify-between lg:hidden">
-          <Logo size={34} />
-          <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Career guidance
-          </span>
+        <div className="flex flex-col gap-2 lg:hidden">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            Programme collaborators
+          </p>
+          <div className="flex items-center gap-3">
+            <Logo height={56} className="avenues-brand-logo--panel" />
+            <span className="h-10 w-px shrink-0 bg-border" aria-hidden="true" />
+            <GomLogo height={72} className="avenues-gom-logo--panel" />
+          </div>
         </div>
 
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">

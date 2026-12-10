@@ -7,6 +7,7 @@ import { MeFilterBar } from "@/components/me/MeFilterBar";
 import { VerificationPanel } from "@/components/me/verification/VerificationPanel";
 import { QualityChip, VerificationChip } from "@/components/admin/bits";
 import { Card, Empty, PageTitle } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/admin-model";
 import { formatDate } from "@/lib/format";
 
@@ -42,17 +43,14 @@ function MeVerificationPage() {
         description="Review submitted details and supporting documents. Verify eligible students into the Programme Base, or return records to Admin for correction."
       />
 
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="avenues-grid-kpi">
         {[
-          { label: "Awaiting verification", value: summary.pending },
-          { label: "Under review", value: summary.underReview },
-          { label: "Programme Base", value: summary.programmeBase },
-          { label: "Returned", value: summary.returned },
+          { label: "Awaiting verification", value: summary.pending, tone: "caution" },
+          { label: "Under review", value: summary.underReview, tone: "info" },
+          { label: "Programme Base", value: summary.programmeBase, tone: "positive" },
+          { label: "Returned", value: summary.returned, tone: summary.returned > 0 ? "critical" : "neutral" },
         ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-border bg-card px-3 py-2.5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{card.label}</p>
-            <p className="mt-1 font-heading text-[18px] font-semibold tabular-nums">{num(card.value)}</p>
-          </div>
+          <KpiFigure key={card.label} tone={card.tone} label={card.label} value={num(card.value)} size="sm" className="px-3 py-2.5" />
         ))}
       </div>
 

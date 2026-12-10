@@ -32,15 +32,19 @@ import { isBeforeToday, scopedStudents } from "@/lib/counsellor";
 import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
 import { StudentSearch } from "@/components/counsellor/StudentSearch";
 import { RestrictedBlock } from "@/components/client/ui";
-import { WORKSPACE_NAV, homePathFor, workspaceOf } from "@/lib/workspaces";
+import { WORKSPACE_NAV, activeNavLabel, homePathFor, workspaceOf } from "@/lib/workspaces";
 import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
   shellAsidePad,
   shellHeader,
+  shellContent,
   shellMain,
+  shellPage,
   shellMobileDrawer,
+  shellAsideInner,
+  shellSidebarLogo,
   shellNavGroupLabel,
   shellNavLink,
   shellSidebarCard,
@@ -64,60 +68,62 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
   const { drafts } = useSync();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex justify-center px-1">
-        <Link to="/counsellor" onClick={onNavigate} className="inline-flex">
-          <Logo height={56} />
+      <div className={shellSidebarLogo}>
+        <Link to="/counsellor" onClick={onNavigate} className="block w-full">
+          <Logo fullWidth height={52} />
         </Link>
       </div>
 
-      <div className={cn("mt-4", shellSidebarCard)}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
-        <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
-          Integrated Youth Empowerment Programme
-        </p>
-        <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-          Overall counsellor · multi-district
-        </p>
-      </div>
+      <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
+        <div className={cn("mt-4", shellSidebarCard)}>
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
+          <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
+            Integrated Youth Empowerment Programme
+          </p>
+          <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
+            Overall counsellor · multi-district
+          </p>
+        </div>
 
-      <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
-        {NAV.map((group) => {
-          const role = workspaceOf(user);
-          const visibleItems = group.items.filter(
-            (item: any) => !item.rbacKey || hasRbacPermission(role, item.rbacKey, "view"),
-          );
-          if (!visibleItems.length) return null;
-          return (
-          <div key={group.label}>
-            <p className={shellNavGroupLabel}>{group.label}</p>
-            <div className="mt-2 space-y-1">
-              {visibleItems.map((item) => {
-                const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
-                return <NavItem key={item.label} item={item} active={active} />;
-              })}
+        <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
+          {NAV.map((group) => {
+            const role = workspaceOf(user);
+            const visibleItems = group.items.filter(
+              (item: any) => !item.rbacKey || hasRbacPermission(role, item.rbacKey, "view"),
+            );
+            if (!visibleItems.length) return null;
+            return (
+            <div key={group.label}>
+              <p className={shellNavGroupLabel}>{group.label}</p>
+              <div className="mt-2 space-y-1">
+                {visibleItems.map((item) => {
+                  const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
+                  return <NavItem key={item.label} item={item} active={active} />;
+                })}
+              </div>
             </div>
-          </div>
-          );
-        })}
-      </nav>
+            );
+          })}
+        </nav>
 
-      <ShellAccount
-        name={user?.full_name}
-        email={user?.email}
-        roleLabel="Career counsellor"
-        detail={user?.data?.institution || "District Career Cell"}
-        onSignOut={() => logout()}
-        footnote={
-          drafts.length
-            ? `${drafts.length} draft${drafts.length > 1 ? "s" : ""} held on this device`
-            : "Illustrative demonstration records"
-        }
-      />
+        <ShellAccount
+          name={user?.full_name}
+          email={user?.email}
+          roleLabel="Career counsellor"
+          detail={user?.data?.institution || "District Career Cell"}
+          onSignOut={() => logout()}
+          footnote={
+            drafts.length
+              ? `${drafts.length} draft${drafts.length > 1 ? "s" : ""} held on this device`
+              : "Illustrative demonstration records"
+          }
+        />
+      </div>
     </div>
   );
 }
 
-function TopBar({ onMenu }) {
+function TopBar({ onMenu, pageLabel }) {
   const { items: requests } = useCollection(
     () => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }),
     [],
@@ -152,7 +158,7 @@ function TopBar({ onMenu }) {
 
         <div className="hidden min-w-0 items-center gap-2 md:flex">
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[11px] font-medium">EKH-IYEP · Counsellor</p>
+            <p className="truncate text-[11px] font-medium">{pageLabel}</p>
             <p className="truncate text-[9.5px] text-muted-foreground">
               East Khasi Hills District · Career guidance & counselling
             </p>
@@ -218,6 +224,7 @@ export function CounsellorShell({ children }) {
 function Frame({ children }) {
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pageLabel = activeNavLabel(pathname, "counsellor", "Counsellor");
   const [mobileNav, setMobileNav] = useState(false);
 
   if (user && workspaceOf(user) !== "counsellor") {
@@ -271,11 +278,9 @@ function Frame({ children }) {
         </div>
       )}
 
-      <div className="print:pl-0 lg:pl-[262px]">
-        <TopBar onMenu={() => setMobileNav(true)} />
-        <main className="avenues-page mx-auto w-full max-w-[1180px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
-          {children}
-        </main>
+      <div className={cn(shellContent, "lg:pl-[262px]")}>
+        <TopBar onMenu={() => setMobileNav(true)} pageLabel={pageLabel} />
+        <main className={shellPage}>{children}</main>
       </div>
     </div>
   );

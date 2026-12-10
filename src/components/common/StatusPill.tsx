@@ -1,19 +1,19 @@
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  active: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  advanced: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  high: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  scheduled: "bg-sky-50 text-sky-700 border-sky-200",
-  proficient: "bg-sky-50 text-sky-700 border-sky-200",
-  planned: "bg-stone-100 text-stone-600 border-stone-200",
-  on_hold: "bg-amber-50 text-amber-700 border-amber-200",
-  emerging: "bg-amber-50 text-amber-700 border-amber-200",
-  medium: "bg-amber-50 text-amber-700 border-amber-200",
-  graduated: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  cancelled: "bg-rose-50 text-rose-700 border-rose-200",
-  low: "bg-stone-100 text-stone-600 border-stone-200",
+  active: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  completed: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  advanced: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  high: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  scheduled: "bg-sky-100 text-sky-900 border-sky-300",
+  proficient: "bg-sky-100 text-sky-900 border-sky-300",
+  planned: "bg-slate-100 text-slate-800 border-slate-300",
+  on_hold: "bg-amber-100 text-amber-950 border-amber-300",
+  emerging: "bg-amber-100 text-amber-950 border-amber-300",
+  medium: "bg-amber-100 text-amber-950 border-amber-300",
+  graduated: "bg-indigo-100 text-indigo-900 border-indigo-300",
+  cancelled: "bg-rose-100 text-rose-900 border-rose-300",
+  low: "bg-slate-100 text-slate-700 border-slate-300",
 };
 
 const LABELS = {
@@ -27,8 +27,8 @@ export function StatusPill({ value, className }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium capitalize tracking-[0.01em]",
-        TONES[value] || "bg-secondary text-secondary-foreground border-border",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold capitalize tracking-[0.01em]",
+        TONES[value] || "border-slate-300 bg-slate-100 text-slate-800",
         className,
       )}
     >

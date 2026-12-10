@@ -1,13 +1,14 @@
 import { cn } from "@/lib/utils";
+import { resolveKpiTone } from "@/lib/kpi-tones";
 
 const TONE = {
-  neutral: "border-border bg-secondary/60 text-muted-foreground",
-  ember: "border-primary/25 bg-primary/10 text-primary",
-  positive: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  caution: "border-amber-200 bg-amber-50 text-amber-800",
-  critical: "border-rose-200 bg-rose-50 text-rose-700",
-  info: "border-sky-200 bg-sky-50 text-sky-700",
-  violet: "border-violet-200 bg-violet-50 text-violet-700",
+  neutral: "border-slate-300 bg-slate-100 text-slate-800",
+  ember: "border-orange-300 bg-orange-100 text-orange-900",
+  positive: "border-emerald-300 bg-emerald-100 text-emerald-900",
+  caution: "border-amber-300 bg-amber-100 text-amber-950",
+  critical: "border-rose-300 bg-rose-100 text-rose-900",
+  info: "border-sky-300 bg-sky-100 text-sky-900",
+  violet: "border-violet-300 bg-violet-100 text-violet-900",
 };
 
 const DOT = {
@@ -46,43 +47,62 @@ export function Panel({
   dense = undefined,
 }) {
   return (
-    <section className={cn("avenues-surface overflow-hidden", className)}>
+    <section className={cn("avenues-surface relative min-w-0 overflow-hidden", className)}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-primary/80" aria-hidden="true" />
       {(title || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-secondary/15 px-5 py-3.5">
-          <div className="min-w-0">
+        <div className="avenues-card-head pl-5 sm:pl-6">
+          <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
             )}
-            {title && <h2 className="mt-0.5 font-heading text-[15px] font-semibold tracking-tight">{title}</h2>}
+            {title && (
+              <h2 className="mt-0.5 break-words font-heading text-[15px] font-semibold tracking-tight text-foreground">
+                {title}
+              </h2>
+            )}
             {description && (
-              <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+              <p className="mt-1 max-w-xl break-words text-[11.5px] font-medium leading-relaxed text-foreground/68">
+                {description}
+              </p>
             )}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
         </div>
       )}
-      <div className={cn(dense ? "" : "px-5 py-4", bodyClassName)}>{children}</div>
+      <div className={cn("avenues-inset-canvas min-w-0", dense ? "" : "px-3 py-3.5 pl-4 sm:px-5 sm:py-4 sm:pl-6", bodyClassName)}>
+        {children}
+      </div>
     </section>
   );
 }
 
 export function Metric({ label, value, hint, icon: Icon, tone = "ember", progress, footnote }) {
+  const surface = resolveKpiTone(tone);
   return (
-    <div className="avenues-surface px-4 py-3.5 transition-shadow duration-200 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]">
+    <div
+      className={cn(
+        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border px-3.5 py-3.5 pl-4 transition-shadow duration-200 sm:px-4",
+        "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+        surface.card,
+      )}
+    >
+      <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
+        <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase tracking-[0.14em]", surface.label)}>
+          {label}
+        </p>
         {Icon && (
-          <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg border", TONE[tone])}>
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border", surface.icon)}>
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         )}
       </div>
-      <p className="mt-2.5 font-heading text-[25px] font-semibold leading-none tracking-tight tabular-nums">
+      <p className="mt-2.5 break-words font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[25px]">
         {value}
       </p>
       {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-2.5" />}
-      {hint && <p className="mt-1.5 text-[10.5px] leading-snug text-muted-foreground">{hint}</p>}
-      {footnote && <p className="mt-1 text-[10px] font-medium text-foreground/70">{footnote}</p>}
+      {hint && <p className="mt-1.5 break-words text-[10.5px] font-medium leading-snug text-foreground/65">{hint}</p>}
+      {footnote && <p className="mt-1 break-words text-[10px] font-medium text-foreground/75">{footnote}</p>}
     </div>
   );
 }
@@ -165,10 +185,10 @@ export function SubsessionBar({
 
 export function EmptyRow({ title, description = undefined, action = undefined }) {
   return (
-    <div className="rounded-[1.05rem] border border-dashed border-border/90 bg-secondary/15 px-4 py-10 text-center">
-      <p className="font-heading text-[13px] font-semibold tracking-tight">{title}</p>
+    <div className="rounded-[1.05rem] border border-dashed border-border bg-secondary/40 px-4 py-10 text-center">
+      <p className="font-heading text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
       {description && (
-        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] font-medium leading-relaxed text-foreground/68">{description}</p>
       )}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>

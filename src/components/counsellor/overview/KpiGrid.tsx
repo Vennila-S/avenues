@@ -14,9 +14,9 @@ function CompactMetric({ label, value, hint, tone = "ember", progress }) {
 
 export function KpiGrid({ kpis, coverage }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-      <CompactMetric
-        label="Students"
+    <div className="avenues-grid-3">
+      <Metric
+        label="Assigned students"
         value={kpis.assignedStudents}
         hint={`${coverage.reached} reached · ${coverage.notReached} gap`}
         tone="ember"

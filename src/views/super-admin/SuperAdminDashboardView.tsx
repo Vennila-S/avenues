@@ -24,6 +24,7 @@ import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { SectionCard } from "@/components/common/SectionCard";
+import { InsetTile } from "@/components/common/InsetNavCard";
 import { FilterBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -202,11 +203,11 @@ export default function SuperAdminDashboardView() {
       />
 
       {/* Top Executive KPIs (NO Readiness Score) */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Registration / Prog. Base" value={`${regBase} / ${progBase}`} hint={`${pendingVer} pending verification`} icon={CheckCircle2} />
-        <StatCard label="Assessments done / pending" value={`${completedAssessments} / ${pendingAssessments}`} hint={`${filteredRetakes.length} retake request(s)`} icon={GraduationCap} />
-        <StatCard label="Counsellor assignment" value={`${assignedCounsellorCount} assigned`} hint={`${awaitingCoachCount} assessed awaiting assignment`} icon={Sparkles} />
-        <StatCard label="Active accounts & audit" value={`${activeAccounts} / ${accounts.length}`} hint={`${auditTrail.length} audit events · ${pendingApprovals.length} pending approvals`} icon={Activity} />
+      <div className="avenues-grid-kpi">
+        <StatCard tone="positive" label="Registration / Prog. Base" value={`${regBase} / ${progBase}`} hint={`${pendingVer} pending verification`} icon={CheckCircle2} />
+        <StatCard tone="info" label="Assessments done / pending" value={`${completedAssessments} / ${pendingAssessments}`} hint={`${filteredRetakes.length} retake request(s)`} icon={GraduationCap} />
+        <StatCard tone={awaitingCoachCount > 0 ? "caution" : "violet"} label="Counsellor assignment" value={`${assignedCounsellorCount} assigned`} hint={`${awaitingCoachCount} assessed awaiting assignment`} icon={Sparkles} />
+        <StatCard tone="ember" label="Active accounts & audit" value={`${activeAccounts} / ${accounts.length}`} hint={`${auditTrail.length} audit events · ${pendingApprovals.length} pending approvals`} icon={Activity} />
       </div>
 
       {/* Executive Visualizations */}
@@ -244,69 +245,51 @@ export default function SuperAdminDashboardView() {
       </div>
 
       {/* Platform Assessment, Counselling & Infrastructure Cards (NO Readiness Score) */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="avenues-grid-3">
         <SectionCard title="Assessment & retake breakdown" description="106-question test & M&E retake workflow">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Completed</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{completedAssessments}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Pending</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{pendingAssessments}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Retake pending</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-amber-700">
-                {filteredRetakes.filter((r: any) => r.status === "pending_approval").length}
-              </p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Enabled modules</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{(sa.assessmentModules || []).filter((m: any) => m.enabled).length}</p>
-            </div>
+            <InsetTile tone="positive" label="Completed" value={completedAssessments} />
+            <InsetTile tone="caution" label="Pending" value={pendingAssessments} />
+            <InsetTile
+              tone="amber"
+              label="Retake pending"
+              value={filteredRetakes.filter((r: any) => r.status === "pending_approval").length}
+            />
+            <InsetTile
+              tone="info"
+              label="Enabled modules"
+              value={(sa.assessmentModules || []).filter((m: any) => m.enabled).length}
+            />
           </div>
         </SectionCard>
 
         <SectionCard title="Counselling activity" description="1-on-1, group sessions & follow-ups">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">1-on-1 requests</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{filteredRequestsCount}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Group cohorts</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{filteredGroupsCount}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Sessions completed</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-emerald-700">{totalSessionsCompleted}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Open follow-ups</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{filteredOpenFollowUps}</p>
-            </div>
+            <InsetTile tone="ember" label="1-on-1 requests" value={filteredRequestsCount} />
+            <InsetTile tone="violet" label="Group cohorts" value={filteredGroupsCount} />
+            <InsetTile tone="positive" label="Sessions completed" value={totalSessionsCompleted} />
+            <InsetTile
+              tone={filteredOpenFollowUps > 0 ? "caution" : "neutral"}
+              label="Open follow-ups"
+              value={filteredOpenFollowUps}
+            />
           </div>
         </SectionCard>
 
         <SectionCard title="Master & governance health" description="Configured infrastructure & approvals">
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Institutions</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.institutions?.length || 0}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Districts / Blocks</p>
-              <p className="mt-1 font-heading text-lg font-semibold">{sa.masterData?.districts?.length || 0} / {sa.masterData?.blocks?.length || 0}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Pending approvals</p>
-              <p className="mt-1 font-heading text-lg font-semibold text-amber-700">{pendingApprovals.length}</p>
-            </div>
-            <div className="rounded-xl border p-3">
-              <p className="text-[10px] uppercase text-muted-foreground">Active year</p>
-              <p className="mt-1 font-heading text-sm font-semibold">{sa.programmeSettings?.activeAcademicYear || "2026–27"}</p>
-            </div>
+            <InsetTile tone="info" label="Institutions" value={sa.masterData?.institutions?.length || 0} />
+            <InsetTile
+              tone="violet"
+              label="Districts / Blocks"
+              value={`${sa.masterData?.districts?.length || 0} / ${sa.masterData?.blocks?.length || 0}`}
+            />
+            <InsetTile
+              tone={pendingApprovals.length > 0 ? "caution" : "neutral"}
+              label="Pending approvals"
+              value={pendingApprovals.length}
+            />
+            <InsetTile tone="ember" label="Active year" value={sa.programmeSettings?.activeAcademicYear || "2026–27"} />
           </div>
         </SectionCard>
       </div>
@@ -317,7 +300,7 @@ export default function SuperAdminDashboardView() {
         description="Super Admin includes every Admin capability plus exclusive governance controls that regular Admins are blocked from accessing."
       >
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
+          <div className="avenues-inset-card border-orange-300/80 bg-gradient-to-br from-orange-50 via-card to-card p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
               <ShieldCheck className="h-4 w-4" /> Inherited Admin operations (Available here)
             </p>
@@ -333,7 +316,7 @@ export default function SuperAdminDashboardView() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-secondary/30 p-4">
+          <div className="avenues-inset-card p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-foreground">
               <Lock className="h-4 w-4 text-primary" /> Exclusive Super Admin controls (Restricted for Admin)
             </p>
@@ -362,7 +345,7 @@ export default function SuperAdminDashboardView() {
               <p className="py-3 text-muted-foreground">No pending sensitive approvals.</p>
             ) : (
               pendingApprovals.map((item: any) => (
-                <div key={item.id} className="rounded-xl border p-3">
+                <div key={item.id} className="avenues-inset-card p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{item.type} · {item.student_name}</span>
                     <Badge variant="secondary">Pending approval</Badge>

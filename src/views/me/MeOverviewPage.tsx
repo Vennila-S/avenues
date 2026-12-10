@@ -5,6 +5,8 @@ import { ClipboardCheck, FileCheck2, UploadCloud, Users } from "lucide-react";
 import { useMe } from "@/components/me/MeProvider";
 import { MetricRow } from "@/components/admin/bits";
 import { Card, CardHead, Chip, PageTitle } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
+import { InsetNavCard } from "@/components/common/InsetNavCard";
 import { num } from "@/lib/admin-model";
 
 function MeOverviewPage() {
@@ -24,18 +26,21 @@ function MeOverviewPage() {
         }
       />
 
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="avenues-grid-kpi">
         {[
-          { label: "Registration Base", value: summary.registrationBase, note: "All submitted registrations" },
-          { label: "Programme Base", value: summary.programmeBase, note: "Verified by M&E only" },
-          { label: "Awaiting verification", value: summary.pending, note: "Pending or under review" },
-          { label: "Returned for correction", value: summary.returned, note: "With Admin for fixes" },
+          { label: "Registration Base", value: summary.registrationBase, note: "All submitted registrations", tone: "info" },
+          { label: "Programme Base", value: summary.programmeBase, note: "Verified by M&E only", tone: "positive" },
+          { label: "Awaiting verification", value: summary.pending, note: "Pending or under review", tone: "caution" },
+          { label: "Returned for correction", value: summary.returned, note: "With Admin for fixes", tone: "critical" },
         ].map((card) => (
-          <div key={card.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{card.label}</p>
-            <p className="mt-1.5 font-heading text-[22px] font-semibold tabular-nums">{num(card.value)}</p>
-            <p className="mt-1 text-[10.5px] text-muted-foreground">{card.note}</p>
-          </div>
+          <KpiFigure
+            key={card.label}
+            tone={card.tone}
+            label={card.label}
+            value={num(card.value)}
+            hint={card.note}
+            size="lg"
+          />
         ))}
       </div>
 
@@ -79,25 +84,21 @@ function MeOverviewPage() {
         </Card>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="avenues-grid-3">
         {[
           { to: "/me/verification", icon: FileCheck2, label: "Open verification queue", detail: "Verify or return registrations" },
           { to: "/me/bulk-registration", icon: UploadCloud, label: "Bulk register students", detail: "Excel / CSV templates" },
           { to: "/me/uploads", icon: Users, label: "Bulk ID docs & quality", detail: "Attach & match ID documents" },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="rounded-xl border border-border bg-card px-3.5 py-3 transition-colors hover:border-primary/30 hover:bg-primary/5"
-            >
-              <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-              <p className="mt-2 text-[12px] font-medium">{item.label}</p>
-              <p className="mt-0.5 text-[10.5px] text-muted-foreground">{item.detail}</p>
-            </Link>
-          );
-        })}
+        ].map((item, index) => (
+          <InsetNavCard
+            key={item.to}
+            to={item.to}
+            title={item.label}
+            description={item.detail}
+            icon={item.icon}
+            index={index}
+          />
+        ))}
       </div>
     </div>
   );
