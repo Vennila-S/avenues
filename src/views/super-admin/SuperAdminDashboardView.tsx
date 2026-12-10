@@ -300,7 +300,7 @@ export default function SuperAdminDashboardView() {
         description="Super Admin includes every Admin capability plus exclusive governance controls that regular Admins are blocked from accessing."
       >
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="avenues-inset-card border-orange-300/80 bg-gradient-to-br from-orange-50 via-card to-card p-4">
+          <div className="avenues-inset-card p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
               <ShieldCheck className="h-4 w-4" /> Inherited Admin operations (Available here)
             </p>

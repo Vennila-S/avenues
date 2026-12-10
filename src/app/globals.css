@@ -118,6 +118,29 @@
     height: 100%;
   }
 
+  /*
+   * Sidebar wordmark: flex-centered on the orange plate so left/right gaps match.
+   * Plate size stays fixed via .avenues-brand-logo--full width/height rules.
+   */
+  .avenues-brand-logo.avenues-brand-logo--full img.avenues-brand-logo__wordmark {
+    position: static !important;
+    inset: auto !important;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+    display: block !important;
+    width: auto !important;
+    height: 24px !important;
+    max-width: min(200px, 78%) !important;
+    max-height: 24px !important;
+    scale: 1 !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+
   h1,
   h2,
   h3,
@@ -243,11 +266,11 @@
 
   /* Shared responsive grids — keep card strips aligned across roles / breakpoints */
   .avenues-grid-kpi {
-    @apply grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+    @apply grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4;
   }
 
   .avenues-grid-kpi-dense {
-    @apply grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5;
+    @apply grid grid-cols-2 gap-2 min-[420px]:gap-2.5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5;
   }
 
   .avenues-grid-nav {
@@ -259,7 +282,7 @@
   }
 
   .avenues-grid-3 {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;
+    @apply grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4;
   }
 
   .avenues-grid-figures {
@@ -295,6 +318,10 @@
 
   /* Sidebar: span the nav column; beats the compact size rules above */
   .avenues-brand-logo.avenues-brand-logo--full {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 100% !important;
     height: 52px !important;
   }
@@ -331,6 +358,12 @@
       height: 60px !important;
     }
 
+    .avenues-brand-logo.avenues-brand-logo--full img.avenues-brand-logo__wordmark {
+      height: 28px !important;
+      max-height: 28px !important;
+      max-width: min(220px, 76%) !important;
+    }
+
     .avenues-brand-emblem {
       height: 58px !important;
       width: 53px !important;
@@ -363,31 +396,62 @@
     }
   }
 
+  /* Parent section / panel cards — peach gradient + burnt-orange border (all roles) */
   .avenues-surface {
-    @apply rounded-[1.05rem] border border-border bg-card;
+    @apply rounded-[1.05rem] border border-[#B35D2D]/55;
+    background: linear-gradient(145deg, #ffe4c8 0%, #fff1e1 48%, #fff8f0 100%);
     box-shadow: var(--surface-shadow);
   }
 
   .avenues-surface-soft {
-    @apply rounded-[1.05rem] border border-border bg-card;
+    @apply rounded-[1.05rem] border border-[#B35D2D]/45;
+    background: linear-gradient(145deg, #ffe8d0 0%, #fff4ea 55%, #fffaf5 100%);
     box-shadow: var(--surface-shadow-sm);
   }
 
-  /* Shared panel / section card header strip — solid card so it lifts above inset canvas */
+  /* Header strip — transparent so peach parent shows through */
   .avenues-card-head {
-    @apply relative z-[1] flex flex-wrap items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-5;
+    @apply relative z-[1] flex flex-wrap items-start justify-between gap-3 border-b border-[#B35D2D]/20 px-4 py-3.5 sm:px-5;
+    background: transparent;
   }
 
-  /* Body canvas inside section cards — darker so nested white/tinted tiles separate */
+  /* Body canvas — soft peach wash so nested white tiles separate */
   .avenues-inset-canvas {
     background:
-      linear-gradient(180deg, hsl(var(--secondary) / 0.55) 0%, hsl(var(--muted) / 0.7) 100%);
+      linear-gradient(180deg, rgba(255, 241, 225, 0.55) 0%, rgba(255, 248, 240, 0.85) 100%);
   }
 
-  /* Nested tiles inside SectionCard / Panel / Card bodies */
+  /* Nested tiles inside SectionCard / Panel / Card bodies — white fill, orange border */
   .avenues-inset-card {
-    @apply rounded-xl border border-border bg-card text-foreground;
+    @apply rounded-xl border border-[#B35D2D]/55 bg-white text-foreground;
     box-shadow: var(--surface-shadow-sm);
+  }
+
+  /* Shared tab / segmented track — same peach family as KPI cards */
+  .avenues-tabs {
+    @apply inline-flex flex-wrap items-center gap-1 rounded-full border border-orange-300/80 p-1;
+    background: linear-gradient(145deg, #ffe4c8 0%, #fff1e1 48%, #fff8f0 100%);
+  }
+
+  .avenues-tab {
+    @apply rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight text-[#4A2410]/80 transition-all duration-200;
+  }
+
+  .avenues-tab:hover {
+    @apply bg-[#FFD8B1]/70 text-[#4A2410];
+  }
+
+  .avenues-tab-active,
+  .avenues-tabs [data-state="active"],
+  .avenues-tabs [aria-selected="true"],
+  .avenues-tabs [aria-pressed="true"] {
+    @apply bg-[#B35D2D] font-semibold text-white shadow-[var(--surface-shadow-sm)];
+  }
+
+  .avenues-tabs [data-state="active"]:hover,
+  .avenues-tabs [aria-selected="true"]:hover,
+  .avenues-tabs [aria-pressed="true"]:hover {
+    @apply bg-[#B35D2D] text-white;
   }
 
   .shell-nav-active-bar {

@@ -297,16 +297,10 @@ export default function StudentAssessmentsView() {
         }}
         className="space-y-4"
       >
-        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
-          <TabsTrigger value="take" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-            Take assessment
-          </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
-            Attempt history ({assessments.length})
-          </TabsTrigger>
-          <TabsTrigger value="retakes" className="rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
-            Retakes ({retakeRequests.length})
-          </TabsTrigger>
+        <TabsList className="h-auto justify-start">
+          <TabsTrigger value="take">Take assessment</TabsTrigger>
+          <TabsTrigger value="history">Attempt history ({assessments.length})</TabsTrigger>
+          <TabsTrigger value="retakes">Retakes ({retakeRequests.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="take" className="space-y-4">
@@ -356,7 +350,7 @@ export default function StudentAssessmentsView() {
                 {canStartWithCode ? (
                   <form
                     onSubmit={handleBeginWithCode}
-                    className="flex flex-wrap items-end gap-3 rounded-2xl border border-orange-300/70 bg-gradient-to-br from-orange-50 via-card to-card p-4 shadow-[var(--surface-shadow)]"
+                    className="avenues-inset-card flex flex-wrap items-end gap-3 p-4"
                   >
                     <div className="w-full space-y-1.5 sm:w-48">
                       <Label htmlFor="assessment-language" className="flex items-center gap-1 text-xs font-semibold text-orange-950">
@@ -548,35 +542,6 @@ export default function StudentAssessmentsView() {
                         Submit all {totalCount} answers &amp; generate report
                       </Button>
                     )}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-violet-300/70 bg-gradient-to-br from-violet-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-violet-900">
-                    Question navigator (All {totalCount} questions · {selectedLanguage} — click any number to inspect or jump)
-                  </p>
-                  <div className="grid grid-cols-10 gap-1 sm:grid-cols-15 md:grid-cols-[repeat(18,minmax(0,1fr))]">
-                    {activeQuestions.map((q, idx) => {
-                      const isCurrent = idx === stepIndex;
-                      const isAnswered = answers[q.id] !== undefined;
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => setStepIndex(idx)}
-                          className={cn(
-                            "h-7 rounded text-[10.5px] font-medium tabular-nums transition-colors",
-                            isCurrent
-                              ? "bg-primary text-primary-foreground ring-2 ring-primary/40"
-                              : isAnswered
-                                ? "border border-emerald-300 bg-emerald-100 text-emerald-900 hover:bg-emerald-200/80"
-                                : "border border-border/70 bg-card text-muted-foreground hover:bg-secondary",
-                          )}
-                        >
-                          {q.id}
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
               </div>

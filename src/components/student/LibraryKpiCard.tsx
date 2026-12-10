@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { resolveKpiTone, type KpiCardTone } from "@/lib/kpi-tones";
 import { libraryVisualFor } from "@/lib/libraryVisuals";
 
 export function dash(value?: string | number | null) {
@@ -11,15 +10,12 @@ export function dash(value?: string | number | null) {
   return text ? text : "—";
 }
 
-const TONE_CYCLE: KpiCardTone[] = ["ember", "info", "positive", "violet", "caution", "neutral"];
-
-export function libraryToneAt(index: number): KpiCardTone {
-  return TONE_CYCLE[index % TONE_CYCLE.length];
+export function libraryToneAt(_index: number) {
+  return "ember" as const;
 }
 
-/** Library listing card — dashboard KPI tones + CMC-style image header. */
+/** Library listing card — neutral surface + CMC-style image header (not KPI styling). */
 export function LibraryKpiCard({
-  tone = "ember",
   icon: Icon,
   badges,
   title,
@@ -33,7 +29,7 @@ export function LibraryKpiCard({
   mediaIndex = 0,
   showMedia = true,
 }: {
-  tone?: KpiCardTone | "default" | "emerald" | "sky" | "amber" | "rose";
+  tone?: string;
   icon?: any;
   badges?: ReactNode;
   title: ReactNode;
@@ -48,16 +44,14 @@ export function LibraryKpiCard({
   mediaIndex?: number;
   showMedia?: boolean;
 }) {
-  const styles = resolveKpiTone(tone);
   const interactive = typeof onClick === "function";
   const visual = libraryVisualFor(String(mediaKey || title || "library"), mediaIndex);
 
   return (
     <article
       className={cn(
-        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border transition-all duration-200",
+        "avenues-surface relative flex h-full min-w-0 flex-col overflow-hidden transition-all duration-200",
         "hover:-translate-y-0.5 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.08)]",
-        styles.card,
         interactive && "cursor-pointer",
         expanded && "ring-1 ring-primary/30",
         className,
@@ -76,7 +70,7 @@ export function LibraryKpiCard({
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
     >
-      <span className={cn("absolute inset-y-0 left-0 z-10 w-1.5", styles.bar)} aria-hidden="true" />
+      <span className="absolute inset-y-0 left-0 z-10 w-1.5 bg-primary/80" aria-hidden="true" />
 
       {showMedia ? (
         <div className="relative aspect-[16/9] w-full overflow-hidden">
@@ -89,12 +83,7 @@ export function LibraryKpiCard({
           />
           <div className={cn("absolute inset-0 bg-gradient-to-br opacity-55", visual.gradient)} aria-hidden="true" />
           {Icon ? (
-            <span
-              className={cn(
-                "absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/30 bg-white/90 shadow-sm backdrop-blur-sm",
-                styles.icon,
-              )}
-            >
+            <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/30 bg-white/90 shadow-sm backdrop-blur-sm">
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
           ) : null}
@@ -111,7 +100,7 @@ export function LibraryKpiCard({
             {subtitle ? <div className="mt-1 text-xs text-muted-foreground">{subtitle}</div> : null}
           </div>
           {!showMedia && Icon ? (
-            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border", styles.icon)}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/60">
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
           ) : null}

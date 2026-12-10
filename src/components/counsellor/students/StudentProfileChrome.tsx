@@ -165,7 +165,7 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
         </div>
 
         <div className="border-t border-border/70 px-2 py-2" role="tablist" aria-label="Student sections">
-          <div className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+          <div className="avenues-tabs max-w-full">
             {STUDENT_SECTION_TABS.map((tab) => {
               const active = activeKey === tab.key;
               const Icon = tab.icon;
@@ -178,10 +178,8 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
                   role="tab"
                   aria-selected={active}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
-                    active
-                      ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                      : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+                    "avenues-tab inline-flex items-center gap-1.5",
+                    active && "avenues-tab-active",
                   )}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

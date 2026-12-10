@@ -48,15 +48,15 @@ export function Panel({
 }) {
   return (
     <section className={cn("avenues-surface relative min-w-0 overflow-hidden", className)}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-primary/80" aria-hidden="true" />
+      <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
       {(title || action) && (
         <div className="avenues-card-head flex-col items-stretch gap-2.5 pl-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:pl-6">
           <div className="min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[11rem]">
             {eyebrow && (
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#B35D2D]">{eyebrow}</p>
             )}
             {title && (
-              <h2 className="mt-0.5 break-words font-heading text-[15px] font-semibold tracking-tight text-foreground">
+              <h2 className="mt-0.5 break-words font-heading text-[15px] font-semibold tracking-tight text-[#4A2410]">
                 {title}
               </h2>
             )}
@@ -86,9 +86,9 @@ export function Metric({ label, value, hint, icon: Icon, tone = "ember", progres
         surface.card,
       )}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
+      <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
-        <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase tracking-[0.14em]", surface.label)}>
+        <p className={cn("min-w-0 break-words text-[0.65rem] font-semibold uppercase tracking-[0.11em] leading-snug", surface.label)}>
           {label}
         </p>
         {Icon && (
@@ -97,12 +97,12 @@ export function Metric({ label, value, hint, icon: Icon, tone = "ember", progres
           </span>
         )}
       </div>
-      <p className="mt-2.5 break-words font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[25px]">
+      <p className="mt-2 break-words font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.25rem]">
         {value}
       </p>
-      {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-2.5" />}
-      {hint && <p className="mt-1.5 break-words text-[10.5px] font-medium leading-snug text-foreground/65">{hint}</p>}
-      {footnote && <p className="mt-1 break-words text-[10px] font-medium text-foreground/75">{footnote}</p>}
+      {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-2" />}
+      {hint && <p className="mt-1.5 break-words text-[0.65rem] font-medium leading-snug text-foreground/65 sm:text-[0.72rem]">{hint}</p>}
+      {footnote && <p className="mt-1 break-words text-[0.62rem] font-medium text-foreground/75">{footnote}</p>}
     </div>
   );
 }
@@ -137,15 +137,10 @@ export function Detail({ label, children = undefined, value = undefined, classNa
   );
 }
 
-/** Pill segmented control — peach track, orange active pill (shared across the app). */
+/** Pill segmented control — peach track, rust active pill (same theme as KPI cards). */
 export function Segmented({ options, value, onChange, className = undefined }) {
   return (
-    <div
-      className={cn(
-        "inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1",
-        className,
-      )}
-    >
+    <div className={cn("avenues-tabs", className)}>
       {options.map((option) => {
         const active = value === option.key;
         return (
@@ -154,19 +149,14 @@ export function Segmented({ options, value, onChange, className = undefined }) {
             type="button"
             onClick={() => onChange(option.key)}
             aria-pressed={active}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all duration-200",
-              active
-                ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
-            )}
+            className={cn("avenues-tab", active && "avenues-tab-active")}
           >
             {option.label}
             {typeof option.count === "number" && (
               <span
                 className={cn(
                   "ml-1.5 tabular-nums text-[10.5px]",
-                  active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                  active ? "font-bold text-white/90" : "font-semibold text-[#B35D2D]",
                 )}
               >
                 {option.count}

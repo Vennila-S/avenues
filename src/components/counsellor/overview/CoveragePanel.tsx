@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { Panel, Chip } from "@/components/counsellor/ui";
+import { cn } from "@/lib/utils";
 import { journeyIndex, pct } from "@/lib/counsellor";
 import {
   downloadMultiSheetExcel,
@@ -286,7 +287,7 @@ export function CoveragePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[10.5px] text-muted-foreground">Group by {groupLabel.toLowerCase()}</p>
-        <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+        <div className="avenues-tabs">
           {GROUP_BY.map((option) => {
             const active = groupBy === option.key;
             return (
@@ -295,11 +296,7 @@ export function CoveragePanel({
                 type="button"
                 onClick={() => setGroupBy(option.key)}
                 aria-pressed={active}
-                className={
-                  active
-                    ? "rounded-full px-3 py-1 text-[11px] font-semibold text-primary-foreground bg-primary shadow-[var(--surface-shadow-sm)]"
-                    : "rounded-full px-3 py-1 text-[11px] font-medium text-foreground/80 hover:bg-card/70 hover:text-foreground"
-                }
+                className={cn("avenues-tab !py-1 !text-[11px]", active && "avenues-tab-active")}
               >
                 {option.label}
               </button>
@@ -359,9 +356,9 @@ export function CoveragePanel({
           </table>
         </div>
 
-        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+        <div className="avenues-inset-card px-2.5 py-2">
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Reach chart</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A2410]">Reach chart</p>
             <p className="text-[10px] tabular-nums text-muted-foreground">
               top {Math.min(12, chartData.length)}
             </p>

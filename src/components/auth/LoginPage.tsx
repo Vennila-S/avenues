@@ -25,9 +25,11 @@ export function LoginPage() {
   const [returnTo, setReturnTo] = useState("/");
   const [accounts, setAccounts] = useState([]);
   useEffect(() => {
-    setReturnTo(safeReturnTo());
+    setReturnTo(safeReturnTo(window.location.search));
     const store = getMockStore();
     setAccounts(store._superAdmin?.accounts || []);
+    // Keep the form header in view — do not jump to the credentials fields.
+    window.scrollTo(0, 0);
   }, []);
 
   const [email, setEmail] = useState("");
@@ -257,7 +259,6 @@ export function LoginPage() {
                 id="login-email"
                 type="email"
                 autoComplete="email"
-                autoFocus
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

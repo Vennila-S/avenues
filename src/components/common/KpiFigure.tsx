@@ -4,7 +4,7 @@ import { resolveKpiTone } from "@/lib/kpi-tones";
 /** Compact KPI tile for page-level figure strips (client / M&E / counsellor boards). */
 export function KpiFigure({ label, value, hint, tone = "ember", children, className, size = "md" }: any) {
   const surface = resolveKpiTone(tone);
-  const valueSize = size === "sm" ? "text-[18px]" : size === "lg" ? "text-[22px]" : "text-[21px]";
+  const valueSize = size === "sm" ? "text-[0.95rem]" : size === "lg" ? "text-[1.2rem]" : "text-[1.1rem]";
 
   return (
     <div
@@ -15,15 +15,15 @@ export function KpiFigure({ label, value, hint, tone = "ember", children, classN
         className,
       )}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
-      <p className={cn("break-words text-[9px] font-semibold uppercase leading-tight tracking-[0.13em]", surface.label)}>
+      <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
+      <p className={cn("break-words text-[0.62rem] font-semibold uppercase leading-tight tracking-[0.11em]", surface.label)}>
         {label}
       </p>
       <p className={cn("mt-1.5 break-words font-heading font-semibold leading-none tracking-tight text-foreground tabular-nums", valueSize)}>
         {value}
       </p>
       {children ? <div className="mt-1.5 min-w-0">{children}</div> : null}
-      {hint ? <p className="mt-1 break-words text-[10px] font-medium leading-snug text-foreground/65">{hint}</p> : null}
+      {hint ? <p className="mt-1 break-words text-[0.65rem] font-medium leading-snug text-foreground/65">{hint}</p> : null}
     </div>
   );
 }

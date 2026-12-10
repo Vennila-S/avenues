@@ -122,16 +122,10 @@ export default function StudentProfileView() {
       )}
 
       <Tabs defaultValue="profile" className="space-y-4">
-        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
-          <TabsTrigger value="profile" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-            Profile
-          </TabsTrigger>
-          <TabsTrigger value="tracker" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
-            M&amp;E tracker
-          </TabsTrigger>
-          <TabsTrigger value="settings" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-            Settings
-          </TabsTrigger>
+        <TabsList className="h-auto justify-start">
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="tracker">M&amp;E tracker</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-4">
@@ -304,7 +298,7 @@ export default function StudentProfileView() {
             description="Every submitted student enters the Registration Base. Only M&E-verified students enter the Programme Base."
           >
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-orange-300/80 bg-gradient-to-br from-orange-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+              <div className="rounded-2xl border border-border bg-card p-4 shadow-[var(--surface-shadow)]">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-900">Step 1 · Registration Base</p>
                 <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-orange-950">
                   <CheckCircle2 className="h-4 w-4 text-primary" /> Submitted
