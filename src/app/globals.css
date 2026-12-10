@@ -262,6 +262,22 @@
     width: 36px !important;
   }
 
+  .avenues-gom-logo {
+    height: 40px !important;
+    width: 34px !important;
+  }
+
+  /* Auth brand panel — collaborator lockup (Avenues + GOM) */
+  .avenues-brand-logo--panel {
+    height: 56px !important;
+    width: 87px !important;
+  }
+
+  .avenues-gom-logo--panel {
+    height: 72px !important;
+    width: 60px !important;
+  }
+
   @media (min-width: 640px) {
     .avenues-brand-logo {
       height: 56px !important;
@@ -271,6 +287,21 @@
     .avenues-brand-emblem {
       height: 58px !important;
       width: 53px !important;
+    }
+
+    .avenues-gom-logo {
+      height: 48px !important;
+      width: 40px !important;
+    }
+
+    .avenues-brand-logo--panel {
+      height: 92px !important;
+      width: 143px !important;
+    }
+
+    .avenues-gom-logo--panel {
+      height: 108px !important;
+      width: 90px !important;
     }
   }
 
