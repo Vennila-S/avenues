@@ -1,8 +1,8 @@
-import { ExamCornerView } from "@/components/counsellor/content/ExamCornerView";
+import { FlatCatalogHome } from "@/components/career-library";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Exam Corner" };
+export const metadata = { title: "Exam Corner · Counsellor · Avenues" };
 
 export default function Page() {
-  return <ExamCornerView />;
+  return <FlatCatalogHome kind="entrance" basePath="/counsellor/exam-corner" />;
 }

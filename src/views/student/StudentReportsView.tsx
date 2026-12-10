@@ -671,7 +671,7 @@ export default function StudentReportsView() {
         <SectionCard
           title="Vocational & skill tracks"
           description="Hands-on NSQF & skill programmes"
-          action={<Link to="/student/resources" className="text-xs font-medium text-primary hover:underline">See all →</Link>}
+          action={<Link to="/student/careers" className="text-xs font-medium text-primary hover:underline">See careers →</Link>}
         >
           <ul className="space-y-2.5 text-xs">
             {suggestedSkills.map((sk) => (

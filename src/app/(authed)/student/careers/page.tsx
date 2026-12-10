@@ -1,8 +1,8 @@
-import { StudentCareersView } from "@/views/student/StudentExploreViews";
+import { CareerLibraryHome } from "@/components/career-library";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Career Library · Student · Avenues" };
 
 export default function Page() {
-  return <StudentCareersView />;
+  return <CareerLibraryHome basePath="/student/careers" />;
 }

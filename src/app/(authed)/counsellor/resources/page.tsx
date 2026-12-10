@@ -1,8 +1,8 @@
-import { ResourcesView } from "@/components/counsellor/content/ResourcesView";
+import { FlatCatalogHome } from "@/components/career-library";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Resources" };
+export const metadata = { title: "Resources · Counsellor · Avenues" };
 
 export default function Page() {
-  return <ResourcesView />;
+  return <FlatCatalogHome kind="resource" basePath="/counsellor/resources" />;
 }

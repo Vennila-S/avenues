@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Globe } from "lucide-react";
 import { getContentRows, type ContentRow } from "@/lib/counsellor-content";
-import { Chip, EmptyRow, LibraryPage, LibraryRecord, Panel } from "./LibraryChrome";
+import { LibraryPage } from "./LibraryChrome";
+import { LibraryKpiGrid } from "./LibraryKpiGrid";
 
 export function OverseasLibraryView() {
   const [rows, setRows] = useState<ContentRow[]>([]);
@@ -16,72 +18,44 @@ export function OverseasLibraryView() {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((row) =>
-      [row.universityName, row.country, row.city, row.careerCluster].join(" ").toLowerCase().includes(q),
+      [row.universityName, row.country, row.city, row.careerCluster, row.region].join(" ").toLowerCase().includes(q),
     );
   }, [rows, query]);
 
-  const clusters = useMemo(
-    () => [...new Set(rows.map((row) => row.careerCluster).filter(Boolean))],
-    [rows],
-  );
+  const items = filtered.map((row) => ({
+    id: row.id,
+    title: row.universityName || "University",
+    subtitle: [row.city, row.country].filter(Boolean).join(", ") || "—",
+    badge: row.region || row.country || "Overseas",
+    mediaKey: row.universityName || row.country || row.id,
+    preview: row.careerCluster || row.keyCoursesPrograms,
+    meta: [
+      { label: "Cluster", value: row.careerCluster },
+      { label: "Tuition (USD)", value: row.tuitionFeeUsd },
+      { label: "QS rank", value: row.qsWorldRank },
+      { label: "English", value: row.englishProficiency },
+    ],
+    details: [
+      { label: "Courses", value: row.keyCoursesPrograms },
+      { label: "Intakes", value: row.intakesApplicationWindows },
+      { label: "Post-study visa", value: row.postStudyWorkVisa },
+      { label: "Note for Indian students", value: row.specialNoteIndianStudents },
+      { label: "Website", value: row.collegeWebsite },
+    ],
+  }));
 
   return (
     <LibraryPage
       eyebrow="Guidance library"
       title="Overseas College Library"
-      description="Overseas universities for study-abroad guidance — costs, rankings, visas and intakes."
+      description="International universities with filters and KPI-style cards — CMC overseas explorer structure."
       total={rows.length}
       shown={filtered.length}
       search={query}
       onSearch={setQuery}
-      searchPlaceholder="Search university name, country or city…"
+      searchPlaceholder="Search university, country or cluster…"
     >
-      {clusters.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {clusters.map((name) => (
-            <Chip key={name} tone="info">
-              {name}
-            </Chip>
-          ))}
-        </div>
-      ) : null}
-
-      <Panel eyebrow="Catalogue" title="Universities" description="Same fields as the CMC overseas college library upload.">
-        {filtered.length === 0 ? (
-          <EmptyRow title="No universities found" description="Try another search." />
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((row) => (
-              <LibraryRecord
-                key={row.id}
-                title={row.universityName || "University"}
-                badge={row.country || row.region || "Overseas"}
-                meta={row.qsWorldRank ? `QS #${row.qsWorldRank}` : [row.city, row.country].filter(Boolean).join(", ") || "—"}
-                preview={[row.annualTuitionUsd, row.totalCostPerYearUsd, row.keyCoursesPrograms]
-                  .filter(Boolean)
-                  .join(" · ")}
-                fields={[
-                  { label: "Career cluster", value: row.careerCluster },
-                  { label: "Region", value: row.region },
-                  { label: "Country", value: row.country },
-                  { label: "City", value: row.city },
-                  { label: "QS world rank", value: row.qsWorldRank },
-                  { label: "Annual tuition (USD)", value: row.annualTuitionUsd },
-                  { label: "Total cost / year (USD)", value: row.totalCostPerYearUsd },
-                  { label: "Total cost / year (INR)", value: row.totalCostPerYearInr },
-                  { label: "Scholarships & aid", value: row.scholarshipsFinancialAid },
-                  { label: "Key courses", value: row.keyCoursesPrograms },
-                  { label: "Post-study work visa", value: row.postStudyWorkVisa },
-                  { label: "English proficiency", value: row.englishProficiency },
-                  { label: "Intakes", value: row.intakesApplicationWindows },
-                  { label: "Note for Indian students", value: row.specialNoteIndianStudents },
-                  { label: "Website", value: row.collegeWebsite },
-                ]}
-              />
-            ))}
-          </div>
-        )}
-      </Panel>
+      <LibraryKpiGrid items={items} icon={Globe} emptyTitle="No universities found" />
     </LibraryPage>
   );
 }

@@ -1,8 +1,8 @@
-import { StudentResourcesView } from "@/views/student/StudentExploreViews";
+import { FlatCatalogHome } from "@/components/career-library";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Skills & Resources · Student · Avenues" };
+export const metadata = { title: "Resources · Student · Avenues" };
 
 export default function Page() {
-  return <StudentResourcesView />;
+  return <FlatCatalogHome kind="resource" basePath="/student/resources" />;
 }
