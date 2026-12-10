@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Btn, Field, inputCls, selectCls } from "@/components/counsellor/ui";
+import { Field, inputCls, selectCls } from "@/components/counsellor/ui";
+import { DownloadMenu, type DownloadFormat } from "@/components/counsellor/DownloadMenu";
 import { COHORTS } from "@/lib/counsellor";
 import {
   filterStudentsByGeo,
@@ -13,6 +13,7 @@ import {
   type ReportGeoFilters,
 } from "@/lib/counsellorReportExports";
 import { hasRbacPermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 
 export const EMPTY_REPORT_FILTERS: ReportGeoFilters = {
   q: "",
@@ -36,7 +37,18 @@ type ReportScopeFiltersProps = {
   title?: string;
   description?: string;
   matchingCount?: number;
+  /** Dense toolbar layout for dashboard pages */
+  compact?: boolean;
+  /** Hide the Student dropdown (overview KPIs rarely need it) */
+  hideStudent?: boolean;
+  /** Hide the student name / search field */
+  hideSearch?: boolean;
 };
+
+const compactSelectCls =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
+const compactInputCls =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
 
 /** One shared district / block / institution / class filter bar for all download packs. */
 export function ReportScopeFilters({
@@ -47,6 +59,9 @@ export function ReportScopeFilters({
   title = "Filters",
   description = "",
   matchingCount,
+  compact = false,
+  hideStudent = false,
+  hideSearch = false,
 }: ReportScopeFiltersProps) {
   const blockOptions = useMemo(() => {
     if (!filters.district || !options.districtBlocks[filters.district]) return options.blocks;
@@ -75,30 +90,54 @@ export function ReportScopeFilters({
     onChange({ ...filters, [key]: value });
   };
 
+  const fieldCls = compact ? compactSelectCls : selectCls;
+  const textCls = compact ? compactInputCls : inputCls;
+  const showStudent = !hideStudent;
+  const showSearch = !hideSearch;
+
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold text-foreground">{title}</p>
-        {typeof matchingCount === "number" && (
-          <p className="text-[10.5px] tabular-nums text-muted-foreground">{matchingCount} in scope</p>
-        )}
-      </div>
-      {description ? (
+    <div className={compact ? "rounded-md border border-border/80 bg-card px-2.5 py-2" : "rounded-lg border border-border bg-card px-3 py-3"}>
+      {(title || typeof matchingCount === "number") && (
+        <div className={cn("flex flex-wrap items-center justify-between gap-2", compact ? "mb-1.5" : "")}>
+          {title ? (
+            <p className={compact ? "text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground" : "text-[12px] font-semibold text-foreground"}>
+              {title}
+            </p>
+          ) : (
+            <span />
+          )}
+          {typeof matchingCount === "number" && (
+            <p className="text-[10.5px] tabular-nums text-muted-foreground">{matchingCount} in scope</p>
+          )}
+        </div>
+      )}
+      {description && !compact ? (
         <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{description}</p>
       ) : null}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Field label="Search">
-          <input
-            value={filters.q || ""}
-            onChange={setFilter("q")}
-            className={inputCls}
-            placeholder="Name or reference"
-            aria-label="Search students"
-          />
-        </Field>
+      <div
+        className={
+          compact
+            ? cn(
+                "grid gap-1.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
+                showSearch || showStudent ? "xl:grid-cols-6" : "xl:grid-cols-5",
+              )
+            : "mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+        }
+      >
+        {showSearch && (
+          <Field label={compact ? "Student name" : "Search"}>
+            <input
+              value={filters.q || ""}
+              onChange={setFilter("q")}
+              className={textCls}
+              placeholder="Name or reference"
+              aria-label="Search students"
+            />
+          </Field>
+        )}
         <Field label="District">
-          <select value={filters.district || ""} onChange={setFilter("district")} className={selectCls} aria-label="District">
+          <select value={filters.district || ""} onChange={setFilter("district")} className={fieldCls} aria-label="District">
             <option value="">All districts</option>
             {options.districts.map((district) => (
               <option key={district} value={district}>
@@ -108,7 +147,7 @@ export function ReportScopeFilters({
           </select>
         </Field>
         <Field label="Block">
-          <select value={filters.block || ""} onChange={setFilter("block")} className={selectCls} aria-label="Block">
+          <select value={filters.block || ""} onChange={setFilter("block")} className={fieldCls} aria-label="Block">
             <option value="">All blocks</option>
             {blockOptions.map((block) => (
               <option key={block} value={block}>
@@ -121,7 +160,7 @@ export function ReportScopeFilters({
           <select
             value={filters.institution || ""}
             onChange={setFilter("institution")}
-            className={selectCls}
+            className={fieldCls}
             aria-label="Institution"
           >
             <option value="">All institutions</option>
@@ -132,8 +171,8 @@ export function ReportScopeFilters({
             ))}
           </select>
         </Field>
-        <Field label="Class band">
-          <select value={filters.cohort || ""} onChange={setFilter("cohort")} className={selectCls} aria-label="Class band">
+        <Field label={compact ? "Class" : "Class band"}>
+          <select value={filters.cohort || ""} onChange={setFilter("cohort")} className={fieldCls} aria-label="Class band">
             <option value="">All class bands</option>
             {COHORTS.map((cohort) => (
               <option key={cohort.key} value={cohort.key}>
@@ -142,8 +181,8 @@ export function ReportScopeFilters({
             ))}
           </select>
         </Field>
-        <Field label="Class / year">
-          <select value={filters.grade || ""} onChange={setFilter("grade")} className={selectCls} aria-label="Class">
+        <Field label={compact ? "Grade" : "Class / year"}>
+          <select value={filters.grade || ""} onChange={setFilter("grade")} className={fieldCls} aria-label="Class">
             <option value="">All classes</option>
             {options.grades.map((grade) => (
               <option key={grade} value={grade}>
@@ -152,21 +191,23 @@ export function ReportScopeFilters({
             ))}
           </select>
         </Field>
-        <Field label="Student">
-          <select
-            value={filters.studentRef || ""}
-            onChange={setFilter("studentRef")}
-            className={selectCls}
-            aria-label="Student"
-          >
-            <option value="">All students in scope</option>
-            {studentOptions.map((student) => (
-              <option key={student.value} value={student.value}>
-                {student.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        {showStudent && (
+          <Field label="Student">
+            <select
+              value={filters.studentRef || ""}
+              onChange={setFilter("studentRef")}
+              className={fieldCls}
+              aria-label="Student"
+            >
+              <option value="">All students in scope</option>
+              {studentOptions.map((student) => (
+                <option key={student.value} value={student.value}>
+                  {student.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
       </div>
     </div>
   );
@@ -203,9 +244,8 @@ export function ReportExportBar({
   estimatePdfCount,
   onExport,
 }: ReportExportBarProps) {
-  const [format, setFormat] = useState<ExportFormat>("excel");
   const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<DownloadFormat | null>(null);
 
   const scopedStudents = useMemo(
     () =>
@@ -240,24 +280,23 @@ export function ReportExportBar({
   const packCount =
     estimatePdfCount?.(effectiveFilters) ??
     (selectionOptions?.length && selected.length ? selected.length : filteredCount);
-  const pdfEstimate = format === "pdf" ? packCount : 0;
 
-  async function handleDownload() {
+  async function handleDownload(format: DownloadFormat) {
     if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
       toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
       return;
     }
     if (busy) return;
-    if (format === "pdf" && shouldWarnBulkPdf(pdfEstimate)) {
+    if (format === "pdf" && shouldWarnBulkPdf(packCount)) {
       const ok = window.confirm(
-        `This will package about ${pdfEstimate} PDF files into a ZIP. Large packs can take a while. Continue?`,
+        `This will package about ${packCount} PDF files into a ZIP. Large packs can take a while. Continue?`,
       );
       if (!ok) return;
     }
 
-    setBusy(true);
+    setBusy(format);
     try {
-      const result = await onExport({ format, filters: effectiveFilters });
+      const result = await onExport({ format: format as ExportFormat, filters: effectiveFilters });
       if (result?.filename) {
         toast.success(`Downloaded ${result.filename}${result.count != null ? ` · ${result.count} record(s)` : ""}`);
       } else {
@@ -267,7 +306,7 @@ export function ReportExportBar({
       console.error(error);
       toast.error(error?.message || "Could not generate the download. Try again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -323,23 +362,8 @@ export function ReportExportBar({
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <Field label="Format" className="min-w-[140px]">
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value as ExportFormat)}
-            className={selectCls}
-            aria-label="Export format"
-          >
-            <option value="pdf">PDF {pdfEstimate > 1 ? "(ZIP pack)" : ""}</option>
-            <option value="excel">Excel</option>
-            <option value="csv">CSV</option>
-          </select>
-        </Field>
-        <Btn onClick={handleDownload} disabled={busy || empty}>
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
-          {busy ? "Preparing…" : "Download"}
-        </Btn>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <DownloadMenu onDownload={handleDownload} busy={busy} disabled={empty} />
         {empty && <p className="text-[10.5px] text-muted-foreground">Nothing to download for the current filters.</p>}
       </div>
     </div>

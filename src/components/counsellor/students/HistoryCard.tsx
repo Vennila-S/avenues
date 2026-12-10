@@ -1,9 +1,10 @@
 import { Link } from "@/lib/router";
 import { CalendarClock, ClipboardList, Compass, FileText, Users } from "lucide-react";
 import { Panel, Chip } from "@/components/counsellor/ui";
-import { fmtDate, journeyIndex, labelFor, toneFor } from "@/lib/counsellor";
+import { JOURNEY_STAGES, fmtDate, journeyIndex, labelFor, toneFor } from "@/lib/counsellor";
 
 export function HistoryCard({ student, groups, requests, guidance, followups }) {
+  const currentStage = JOURNEY_STAGES.find((stage) => stage.key === student.journey_stage);
   const planDocs = Array.isArray(student.plan_documents) ? student.plan_documents : [];
   const streamGuidance = student.stream_guidance;
   const editedPlan = student.edited_career_plan;
@@ -90,9 +91,13 @@ export function HistoryCard({ student, groups, requests, guidance, followups }) 
     >
       <div className="mb-3 rounded-lg border border-border bg-secondary/40 px-3 py-2">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Current stage · {journeyIndex(student.journey_stage) + 1} of 11
+          Current stage · {journeyIndex(student.journey_stage) + 1} of {JOURNEY_STAGES.length}
+          {currentStage?.phase ? ` · ${currentStage.phase}` : ""}
         </p>
         <p className="mt-0.5 text-[12px] font-medium">{labelFor(student.journey_stage)}</p>
+        {currentStage?.hint && (
+          <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{currentStage.hint}</p>
+        )}
       </div>
 
       {items.length === 0 ? (

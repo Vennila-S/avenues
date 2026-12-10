@@ -31,6 +31,8 @@ type StudentLike = {
 export type CareerReportDownloadOptions = {
   /** original = psychometric assessment; edited = counsellor action plan */
   variant?: "original" | "edited";
+  /** PDF language code — English / Hindi / Khasi / Garo */
+  lang?: string | null;
   /** When true, return { filename, blob } instead of triggering a browser download */
   returnBlob?: boolean;
 };
@@ -119,6 +121,9 @@ export async function downloadStudentCareerReport(
       : originalReportStudent(student);
 
   const { jsPDF } = await import("jspdf");
+  const { normalizeReportLang, reportPdfLabels, reportPdfFileSlug } = await import("@/lib/reportLanguages");
+  const lang = normalizeReportLang(options.lang);
+  const labels = reportPdfLabels(lang);
   const seed = Number(String(source.student_ref || source.ref || "").replace(/\D/g, "").slice(-2) || 0);
   const fallback = buildDemoCareerReport(seed);
   const report = {
@@ -132,13 +137,13 @@ export async function downloadStudentCareerReport(
   const pageWidth = 210;
   const contentWidth = pageWidth - 32;
   const isEdited = variant === "edited";
-  const reportTitle = isEdited ? "Edited Career Action Plan" : "Individual Assessment Report";
+  const reportTitle = isEdited ? "Edited Career Action Plan" : labels.title;
   const reportSubtitle = isEdited
     ? "Avenues · Counsellor-edited plan · Saved on student profile"
-    : "Avenues · East Khasi Hills IYEP · Psychometric assessment results";
+    : labels.programme;
   const reportTag = isEdited
     ? "Does not replace the original assessment report"
-    : "Sameera-style report · shared across Student, Counsellor and Admin";
+    : labels.languageNote;
   const footerLabel = isEdited ? "Edited report" : "Assessment report";
   const filenamePrefix = isEdited ? "Edited-Report" : "Assessment-Report";
 
@@ -148,13 +153,13 @@ export async function downloadStudentCareerReport(
   doc.rect(0, 0, pageWidth, 42, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text(reportTitle, 16, 18);
+  doc.setFontSize(14);
+  doc.text(doc.splitTextToSize(reportTitle, contentWidth), 16, 16);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(reportSubtitle, 16, 26);
   doc.setFontSize(9);
-  doc.text(reportTag, 16, 34);
+  doc.text(doc.splitTextToSize(reportSubtitle, contentWidth), 16, 26);
+  doc.setFontSize(8);
+  doc.text(doc.splitTextToSize(reportTag, contentWidth), 16, 34);
 
   let y = 52;
   doc.setTextColor(15, 23, 42);
@@ -450,7 +455,9 @@ export async function downloadStudentCareerReport(
     );
   }
 
-  const filename = `${filenamePrefix}-${safeName(name)}${ref ? `-${safeName(ref)}` : ""}.pdf`;
+  const filename = isEdited
+    ? `${filenamePrefix}-${safeName(name)}${ref ? `-${safeName(ref)}` : ""}.pdf`
+    : reportPdfFileSlug(name, lang).replace(".career-report.", `.${filenamePrefix.toLowerCase()}.`);
   if (options.returnBlob) {
     return { filename, blob: (doc as any).output("blob") as Blob };
   }

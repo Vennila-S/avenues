@@ -1,13 +1,16 @@
-import {
-  CalendarCheck2,
-  ClipboardCheck,
-  ClipboardList,
-  Flag,
-  Percent,
-  Users,
-} from "lucide-react";
-import { Metric } from "@/components/counsellor/ui";
+import { Bar } from "@/components/counsellor/ui";
 import { pct } from "@/lib/counsellor";
+
+function CompactMetric({ label, value, hint, tone = "ember", progress }) {
+  return (
+    <div className="rounded-md border border-border/80 bg-card px-2.5 py-2">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+      <p className="mt-1 font-heading text-[18px] font-semibold leading-none tabular-nums tracking-tight">{value}</p>
+      {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-1.5" />}
+      {hint && <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
 
 export function KpiGrid({ kpis, coverage }) {
   return (
@@ -15,51 +18,44 @@ export function KpiGrid({ kpis, coverage }) {
       <Metric
         label="Assigned students"
         value={kpis.assignedStudents}
-        hint={`${coverage.reached} assessed · ${coverage.notReached} pending`}
-        icon={Users}
+        hint={`${coverage.reached} reached · ${coverage.notReached} gap`}
         tone="ember"
         progress={pct(coverage.reached, Math.max(coverage.registered, 1))}
       />
-      <Metric
-        label="Assessment completion"
+      <CompactMetric
+        label="Assessed"
         value={`${kpis.assessmentCompletionPct ?? 0}%`}
-        hint="Completed or reviewed among assigned"
-        icon={Percent}
+        hint="Completed / reviewed"
         tone="positive"
         progress={kpis.assessmentCompletionPct ?? 0}
       />
-      <Metric
+      <CompactMetric
         label="Pending review"
         value={kpis.assessmentPendingReview ?? 0}
-        hint="Completed assessments still needing review"
-        icon={ClipboardCheck}
+        hint="Need counsellor review"
         tone="caution"
       />
-      <Metric
+      <CompactMetric
         label="Counselling queue"
         value={kpis.counsellingQueue ?? kpis.openReferrals ?? 0}
         hint={
           (kpis.averageWaitDays ?? 0) > 0
-            ? `Open individual requests · avg wait ${kpis.averageWaitDays} day(s)`
-            : "Open individual counselling requests"
+            ? `Avg wait ${kpis.averageWaitDays}d`
+            : "Open requests"
         }
-        icon={ClipboardList}
         tone="info"
       />
-      <Metric
-        label="Follow-ups overdue"
+      <CompactMetric
+        label="Follow-ups due"
         value={kpis.followUpsOverdue ?? 0}
-        hint={`${kpis.openFollowUps ?? 0} open follow-up(s) in total`}
-        icon={Flag}
+        hint={`${kpis.openFollowUps ?? 0} open total`}
         tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
       />
-      <Metric
+      <CompactMetric
         label="Group sessions"
-        value={`${kpis.groupsCompleted ?? 0} / ${kpis.groupsPlanned ?? 0}`}
-        hint="Completed / planned or scheduled"
-        icon={CalendarCheck2}
+        value={`${kpis.groupsCompleted ?? 0}/${kpis.groupsPlanned ?? 0}`}
+        hint="Done / planned"
         tone="violet"
-        footnote={`${kpis.groupsPlanned ?? 0} still in pipeline`}
       />
     </div>
   );

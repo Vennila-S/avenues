@@ -34,18 +34,85 @@ export function cohortObjective(cohort) {
   );
 }
 
+/** Ordered student journey — keys are stable; labels/hints drive the tracking audit. */
 export const JOURNEY_STAGES = [
-  { key: "registered", label: "Registered" },
-  { key: "assessment_assigned", label: "Assessment assigned" },
-  { key: "assessment_completed", label: "Assessment completed" },
-  { key: "assessment_reviewed", label: "Assessment reviewed" },
-  { key: "group_assigned", label: "Group counselling assigned" },
-  { key: "group_completed", label: "Group counselling completed" },
-  { key: "individual_referral", label: "Individual referral" },
-  { key: "individual_completed", label: "Individual session completed" },
-  { key: "guidance", label: "Stream guidance / pathway plan" },
-  { key: "follow_up", label: "Follow-up open" },
-  { key: "monitoring", label: "Completed / monitoring" },
+  {
+    key: "registered",
+    label: "Registered",
+    hint: "On caseload; assessment not issued yet",
+    tone: "neutral",
+    phase: "Intake",
+  },
+  {
+    key: "assessment_assigned",
+    label: "Assessment pending",
+    hint: "Test issued; waiting for the student to finish",
+    tone: "caution",
+    phase: "Assessment",
+  },
+  {
+    key: "assessment_completed",
+    label: "Awaiting review",
+    hint: "Report ready; counsellor review outstanding",
+    tone: "info",
+    phase: "Assessment",
+  },
+  {
+    key: "assessment_reviewed",
+    label: "Review complete",
+    hint: "Profile signed off; ready for group counselling",
+    tone: "positive",
+    phase: "Assessment",
+  },
+  {
+    key: "group_assigned",
+    label: "Group scheduled",
+    hint: "Placed in a group counselling session",
+    tone: "violet",
+    phase: "Counselling",
+  },
+  {
+    key: "group_completed",
+    label: "Group completed",
+    hint: "Attended group counselling",
+    tone: "positive",
+    phase: "Counselling",
+  },
+  {
+    key: "individual_referral",
+    label: "1:1 requested",
+    hint: "Student requested individual counselling",
+    tone: "caution",
+    phase: "Counselling",
+  },
+  {
+    key: "individual_completed",
+    label: "1:1 completed",
+    hint: "Individual session recorded",
+    tone: "positive",
+    phase: "Counselling",
+  },
+  {
+    key: "guidance",
+    label: "Guidance issued",
+    hint: "Stream exploration or pathway plan shared",
+    tone: "info",
+    phase: "Continuity",
+  },
+  {
+    key: "follow_up",
+    label: "Follow-up open",
+    hint: "Mentorship or follow-up still active",
+    tone: "violet",
+    phase: "Continuity",
+  },
+  {
+    key: "monitoring",
+    label: "In monitoring",
+    hint: "Journey complete; under programme monitoring",
+    tone: "ember",
+    phase: "Continuity",
+  },
 ];
 
 export function journeyIndex(stage) {
@@ -149,7 +216,7 @@ const TONE_BY_VALUE = {
 };
 
 export function toneFor(value) {
-  return TONE_BY_VALUE[value] || "neutral";
+  return TONE_BY_VALUE[value] || JOURNEY_STAGES.find((stage) => stage.key === value)?.tone || "neutral";
 }
 
 export function labelFor(value) {

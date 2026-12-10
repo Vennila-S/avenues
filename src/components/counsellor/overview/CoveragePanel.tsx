@@ -14,7 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { Panel, Chip } from "@/components/counsellor/ui";
-import { cohortLabel, journeyIndex, pct } from "@/lib/counsellor";
+import { journeyIndex, pct } from "@/lib/counsellor";
 import {
   downloadMultiSheetExcel,
   downloadTableCsv,
@@ -25,9 +25,9 @@ import { filtersSummary, type ReportGeoFilters } from "@/lib/counsellorReportExp
 
 const GROUP_BY = [
   { key: "institution", label: "Institution" },
-  { key: "cluster", label: "Cluster / block" },
-  { key: "cohort", label: "Class band" },
-  { key: "grade", label: "Class / year" },
+  { key: "district", label: "District" },
+  { key: "block", label: "Block" },
+  { key: "grade", label: "Class" },
 ] as const;
 
 const MATRIX_COLUMNS: ExportColumn[] = [
@@ -68,8 +68,8 @@ function isRegistered(student: any) {
 
 function groupKeyFor(student: any, groupBy: GroupByKey) {
   if (groupBy === "institution") return student.school || "Institution not recorded";
-  if (groupBy === "cluster") return student.block || "Unassigned cluster";
-  if (groupBy === "cohort") return cohortLabel(student.cohort) || "Unassigned cohort";
+  if (groupBy === "district") return student.district || "District not recorded";
+  if (groupBy === "block") return student.block || "Block not recorded";
   return student.grade || "Class not recorded";
 }
 
@@ -265,176 +265,117 @@ export function CoveragePanel({
 
   return (
     <Panel
-      eyebrow="Annexure F · coverage"
-      title="Student coverage"
-      description="Registration is not the same as meaningful engagement. Scope is set at the top of this page — reached means assessment completed or further guidance progress."
-      action={<Chip tone="info">{summary.eligible} in view</Chip>}
+      dense
+      title="Coverage matrix"
+      description={`Reached = assessment done or guidance underway · ${summary.reachRate}% overall`}
+      action={<Chip tone="info">{summary.eligible} · {summary.reached} reached · {summary.notReached} pending</Chip>}
+      bodyClassName="space-y-2.5 px-3 py-3"
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            {
-              key: "eligible",
-              label: (
-                <span className="inline-flex items-center gap-1">
-                  Eligible <InfoDot text="Students in your assigned cohorts and institutions." />
-                </span>
-              ),
-              value: summary.eligible,
-              className: "",
-            },
-            {
-              key: "registered",
-              label: (
-                <span className="inline-flex items-center gap-1">
-                  Registered <InfoDot text="Students with a platform registration and unique student reference." />
-                </span>
-              ),
-              value: summary.registered,
-              className: "",
-            },
-            {
-              key: "reached",
-              label: (
-                <span className="inline-flex items-center gap-1">
-                  Reached <InfoDot text="Assessment completed or further counselling steps recorded." />
-                </span>
-              ),
-              value: summary.reached,
-              className: "text-emerald-700",
-            },
-            {
-              key: "notReached",
-              label: (
-                <span className="inline-flex items-center gap-1">
-                  Not yet reached <InfoDot text="Registered but no meaningful engagement recorded yet." />
-                </span>
-              ),
-              value: summary.notReached,
-              className: "text-amber-700",
-            },
-          ].map((item) => (
-            <div key={item.key} className="rounded-lg border border-border/70 bg-card px-3 py-2.5">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{item.label}</p>
-              <p className={`mt-1 font-heading text-[22px] font-semibold tabular-nums ${item.className}`}>{item.value}</p>
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10.5px] text-muted-foreground">Group by {groupLabel.toLowerCase()}</p>
+        <div className="inline-flex flex-wrap gap-0.5 rounded-md border border-border/80 bg-secondary/40 p-0.5">
+          {GROUP_BY.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => setGroupBy(option.key)}
+              aria-pressed={groupBy === option.key}
+              className={
+                groupBy === option.key
+                  ? "rounded px-2 py-0.5 text-[10.5px] font-medium text-foreground bg-card shadow-[var(--surface-shadow-sm)]"
+                  : "rounded px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground hover:text-foreground"
+              }
+            >
+              {option.label}
+            </button>
           ))}
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Coverage matrix
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Group rows and the chart by {groupLabel.toLowerCase()}. Reach % cells are colour-coded.
-            </p>
-          </div>
-          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border/80 bg-secondary/40 p-1">
-            {GROUP_BY.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                onClick={() => setGroupBy(option.key)}
-                aria-pressed={groupBy === option.key}
-                className={
-                  groupBy === option.key
-                    ? "rounded-lg bg-card px-2.5 py-1 text-[11.5px] font-medium text-foreground shadow-[var(--surface-shadow-sm)]"
-                    : "rounded-lg px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:text-foreground"
-                }
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+      <div className="grid gap-2.5 xl:grid-cols-[1.15fr_1fr]">
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="min-w-full border-collapse text-left text-[11px]">
+            <thead className="bg-secondary/50 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <tr>
+                <th className="px-2.5 py-1.5">{groupLabel}</th>
+                <th className="px-2.5 py-1.5 text-right" title="Eligible">
+                  Elig <InfoDot text="Students in your assigned cohorts and institutions." />
+                </th>
+                <th className="px-2.5 py-1.5 text-right" title="Registered">
+                  Reg <InfoDot text="Platform registration with a student reference." />
+                </th>
+                <th className="px-2.5 py-1.5 text-right" title="Reached">
+                  Reach <InfoDot text="Assessment completed or further counselling steps recorded." />
+                </th>
+                <th className="px-2.5 py-1.5 text-right" title="Not reached">
+                  Gap
+                </th>
+                <th className="px-2.5 py-1.5 text-right">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-2.5 py-6 text-center text-muted-foreground">
+                    No students match the current filters.
+                  </td>
+                </tr>
+              )}
+              {matrix.map((row) => (
+                <tr key={row.name} className="border-t border-border/70">
+                  <td className="max-w-[200px] truncate px-2.5 py-1.5 font-medium" title={row.name}>
+                    {row.name}
+                  </td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums">{row.eligible}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums">{row.registered}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums text-emerald-700">{row.reached}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums text-amber-700">{row.notReached}</td>
+                  <td className="px-2.5 py-1.5 text-right">
+                    <span
+                      className={`inline-flex min-w-[2.75rem] justify-center rounded px-1 py-0.5 text-[10px] font-semibold tabular-nums ${heatTone(row.reachRate)}`}
+                    >
+                      {row.reachRate}%
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="min-w-full border-collapse text-left text-[11.5px]">
-              <thead className="bg-secondary/50 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2.5">{groupLabel}</th>
-                  <th className="px-3 py-2.5 text-right">Eligible</th>
-                  <th className="px-3 py-2.5 text-right">Registered</th>
-                  <th className="px-3 py-2.5 text-right">Reached</th>
-                  <th className="px-3 py-2.5 text-right">Not reached</th>
-                  <th className="px-3 py-2.5 text-right">Reach %</th>
-                </tr>
-              </thead>
-              <tbody>
-                {matrix.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                      No students match the current scope filters.
-                    </td>
-                  </tr>
-                )}
-                {matrix.map((row) => (
-                  <tr key={row.name} className="border-t border-border/70">
-                    <td className="max-w-[220px] truncate px-3 py-2 font-medium" title={row.name}>
-                      {row.name}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{row.eligible}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{row.registered}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-emerald-700">{row.reached}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-amber-700">{row.notReached}</td>
-                    <td className="px-3 py-2 text-right">
-                      <span
-                        className={`inline-flex min-w-[3.25rem] justify-center rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${heatTone(row.reachRate)}`}
-                      >
-                        {row.reachRate}%
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card px-3 py-3">
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                Reach matrix chart
-              </p>
-              <p className="text-[10.5px] tabular-nums text-muted-foreground">
-                {summary.reachRate}% overall · top {Math.min(12, chartData.length)}
-              </p>
-            </div>
-            <div className="h-[280px] w-full">
-              {chartData.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-[11.5px] text-muted-foreground">
-                  No chart data for the current scope.
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e1d7" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={48} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip
-                      formatter={(value: number, name: string) => [value, name]}
-                      labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || ""}
-                      contentStyle={{ fontSize: 11 }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Eligible" fill="#C9B9A6" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="Reached" radius={[3, 3, 0, 0]}>
-                      {chartData.map((entry) => (
-                        <Cell key={entry.fullName} fill={barFill(entry.reachRate)} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-            <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
-              {summary.notReached > 0
-                ? `${summary.notReached} registered student(s) still need a first meaningful contact.`
-                : summary.registered > 0
-                  ? "Every registered student in view has had a meaningful contact."
-                  : "Adjust the overview scope filters above to explore coverage."}
+        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Reach chart</p>
+            <p className="text-[10px] tabular-nums text-muted-foreground">
+              top {Math.min(12, chartData.length)}
             </p>
+          </div>
+          <div className="h-[220px] w-full">
+            {chartData.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-[11px] text-muted-foreground">
+                No chart data for the current scope.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 4, right: 6, left: -18, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e1d7" />
+                  <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-18} textAnchor="end" height={40} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                  <Tooltip
+                    formatter={(value: number, name: string) => [value, name]}
+                    labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || ""}
+                    contentStyle={{ fontSize: 11 }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 10 }} />
+                  <Bar dataKey="Eligible" fill="#C9B9A6" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Reached" radius={[3, 3, 0, 0]}>
+                    {chartData.map((entry) => (
+                      <Cell key={entry.fullName} fill={barFill(entry.reachRate)} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>

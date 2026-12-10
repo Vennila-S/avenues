@@ -56,7 +56,7 @@ export const CAREER_CLUSTERS: { key: CareerClusterKey; label: string }[] = [
   { key: "digital_technology_ai", label: "Digital Technology & AI" },
   { key: "health_science", label: "Health Science" },
   { key: "life_science_research", label: "Life Science and Research" },
-  { key: "science_math_engineering", label: "Science Math & Engineering" },
+  { key: "science_math_engineering", label: "Science, Math & Engineering" },
   { key: "financial_services", label: "Financial Services" },
   { key: "arts_language_design", label: "Arts, Language & Design" },
   { key: "human_services", label: "Human Services" },
@@ -385,7 +385,7 @@ export const DEFAULT_STREAM_RECOMMENDATIONS: StreamRecommendation[] = [
   },
   {
     key: "arts_humanities",
-    title: "Arts & Humanities",
+    title: "Arts and Humanities",
     subjects: ["History", "Literature", "Social Sciences"],
     status: "primary",
     statusLabel: "Recommended primary stream",
@@ -625,55 +625,79 @@ export type StudentCareerReport = {
   dimensions: ReportDimensions;
 };
 
+const MBTI_TYPES = [
+  { type: "INTJ", label: "Introversion, Intuition, Thinking, Judging" },
+  { type: "INTP", label: "Introversion, Intuition, Thinking, Perceiving" },
+  { type: "ENTJ", label: "Extraversion, Intuition, Thinking, Judging" },
+  { type: "ENTP", label: "Extraversion, Intuition, Thinking, Perceiving" },
+  { type: "INFJ", label: "Introversion, Intuition, Feeling, Judging" },
+  { type: "INFP", label: "Introversion, Intuition, Feeling, Perceiving" },
+  { type: "ENFJ", label: "Extraversion, Intuition, Feeling, Judging" },
+  { type: "ENFP", label: "Extraversion, Intuition, Feeling, Perceiving" },
+  { type: "ISTJ", label: "Introversion, Sensing, Thinking, Judging" },
+  { type: "ISFJ", label: "Introversion, Sensing, Feeling, Judging" },
+  { type: "ESTJ", label: "Extraversion, Sensing, Thinking, Judging" },
+  { type: "ESFJ", label: "Extraversion, Sensing, Feeling, Judging" },
+  { type: "ISTP", label: "Introversion, Sensing, Thinking, Perceiving" },
+  { type: "ISFP", label: "Introversion, Sensing, Feeling, Perceiving" },
+  { type: "ESTP", label: "Extraversion, Sensing, Thinking, Perceiving" },
+  { type: "ESFP", label: "Extraversion, Sensing, Feeling, Perceiving" },
+] as const;
+
 /** Sameera PDF result scores — shared so every role sees the same five dimensions. */
 export function buildDemoReportDimensions(seed = 0): ReportDimensions {
   const wobble = (n: number) => ((seed + n) % 5) - 2;
   const clamp = (n: number) => Math.max(0, Math.min(100, n));
+  const persona = MBTI_TYPES[Math.abs(seed) % MBTI_TYPES.length];
+  const ei = persona.type.includes("E") ? { left: 62, right: 38 } : { left: 38, right: 62 };
+  const sn = persona.type.includes("S") ? { left: 58, right: 42 } : { left: 42, right: 58 };
+  const tf = persona.type.includes("T") ? { left: 61, right: 39 } : { left: 33, right: 67 };
+  const jp = persona.type.includes("J") ? { left: 60, right: 40 } : { left: 29, right: 71 };
 
   return {
     personality: {
-      type: "ISFP",
-      typeLabel: "Introversion, Sensing, Feeling, Perceiving",
+      type: persona.type,
+      typeLabel: persona.label,
       traits: [
-        { left: "Extraversion", right: "Introversion", leftScore: 40, rightScore: 60 },
-        { left: "Sensing", right: "Intuition", leftScore: 58, rightScore: 42 },
-        { left: "Thinking", right: "Feeling", leftScore: 33, rightScore: 67 },
-        { left: "Judging", right: "Perceiving", leftScore: 29, rightScore: 71 },
+        { left: "Extraversion", right: "Introversion", leftScore: ei.left, rightScore: ei.right },
+        { left: "Sensing", right: "Intuition", leftScore: sn.left, rightScore: sn.right },
+        { left: "Thinking", right: "Feeling", leftScore: tf.left, rightScore: tf.right },
+        { left: "Judging", right: "Perceiving", leftScore: jp.left, rightScore: jp.right },
       ],
     },
     interest: [
-      { key: "enterprising", label: "Enterprising", score: clamp(80 + wobble(1)), description: "Leadership, persuasion and starting projects." },
-      { key: "investigative", label: "Investigative", score: clamp(77 + wobble(2)), description: "Research, analysis and solving puzzles." },
-      { key: "artistic", label: "Artistic", score: clamp(73 + wobble(3)), description: "Creative expression and unstructured work." },
-      { key: "conventional", label: "Conventional", score: clamp(63 + wobble(4)), description: "Organisation, accuracy and structured tasks." },
-      { key: "social", label: "Social", score: clamp(60 + wobble(5)), description: "Helping, teaching and supporting others." },
-      { key: "realistic", label: "Realistic", score: clamp(53 + wobble(6)), description: "Hands-on, tools and practical systems." },
+      { key: "realistic", label: "Realistic (R)", score: clamp(53 + wobble(6) + (seed % 7) * 2), description: "Hands-on, tools and practical systems." },
+      { key: "investigative", label: "Investigative (I)", score: clamp(77 + wobble(2) + ((seed + 1) % 5)), description: "Research, analysis and solving puzzles." },
+      { key: "artistic", label: "Artistic (A)", score: clamp(73 + wobble(3) + ((seed + 2) % 6)), description: "Creative expression and unstructured work." },
+      { key: "social", label: "Social (S)", score: clamp(60 + wobble(5) + ((seed + 3) % 7)), description: "Helping, teaching and supporting others." },
+      { key: "enterprising", label: "Enterprising (E)", score: clamp(80 + wobble(1) - (seed % 5) * 3), description: "Leadership, persuasion and starting projects." },
+      { key: "conventional", label: "Conventional (C)", score: clamp(63 + wobble(4) + ((seed + 4) % 4)), description: "Organisation, accuracy and structured tasks." },
     ].sort((a, b) => b.score - a.score),
     aptitude: [
-      { key: "numerical", label: "Numerical", score: clamp(0 + Math.abs(wobble(1))), band: "Developing", description: "Numbers, patterns and mathematical logic." },
-      { key: "verbal", label: "Verbal", score: clamp(40 + wobble(2)), band: "Average", description: "Expressing ideas and understanding text." },
-      { key: "spatial", label: "Spatial", score: clamp(40 + wobble(3)), band: "Average", description: "Visualising and manipulating shapes." },
-      { key: "clerical", label: "Clerical", score: clamp(40 + wobble(4)), band: "Average", description: "Managing detailed information accurately." },
-      { key: "closure", label: "Closure", score: clamp(60 + wobble(5)), band: "Average", description: "Finding meaning when information is incomplete." },
-      { key: "psychomotor", label: "Psychomotor", score: clamp(0 + Math.abs(wobble(6))), band: "Developing", description: "Hand-eye coordination and steadiness." },
-      { key: "reasoning", label: "Reasoning", score: clamp(80 + wobble(7)), band: "High", description: "Patterns and evidence-based decisions." },
-      { key: "mechanical", label: "Mechanical", score: clamp(60 + wobble(8)), band: "Average", description: "Tools, machines and physical systems." },
+      { key: "numerical", label: "Numerical Ability (NA)", score: clamp(35 + Math.abs(wobble(1)) * 8 + (seed % 4) * 5), band: "Developing", description: "Numbers, patterns and mathematical logic." },
+      { key: "spatial", label: "Spatial Ability (SA)", score: clamp(40 + wobble(3) + (seed % 5) * 4), band: "Average", description: "Visualising and manipulating shapes." },
+      { key: "closure", label: "Closure Ability (CA)", score: clamp(60 + wobble(5)), band: "Average", description: "Finding meaning when information is incomplete." },
+      { key: "clerical", label: "Clerical Ability (CL)", score: clamp(40 + wobble(4)), band: "Average", description: "Managing detailed information accurately." },
+      { key: "reasoning", label: "Reasoning Ability (RA)", score: clamp(80 + wobble(7) - (seed % 3) * 4), band: "High", description: "Patterns and evidence-based decisions." },
+      { key: "mechanical", label: "Mechanical Ability (MA)", score: clamp(60 + wobble(8)), band: "Average", description: "Tools, machines and physical systems." },
+      { key: "psychomotor", label: "Psychomotor Ability (PM)", score: clamp(28 + Math.abs(wobble(6)) * 6), band: "Developing", description: "Hand-eye coordination and steadiness." },
+      { key: "verbal", label: "Verbal Ability (VA)", score: clamp(40 + wobble(2) + ((seed + 2) % 6) * 3), band: "Average", description: "Expressing ideas and understanding text." },
     ],
     motivation: [
-      { key: "autonomy", label: "Autonomy & Freedom", score: clamp(73 + wobble(1)) },
-      { key: "power", label: "Power & Influence", score: clamp(62 + wobble(2)) },
-      { key: "creative", label: "Creative Expression", score: clamp(54 + wobble(3)) },
-      { key: "impact", label: "Social Impact", score: clamp(52 + wobble(4)) },
-      { key: "security", label: "Security & Stability", score: clamp(47 + wobble(5)) },
+      { key: "financial", label: "Financial Reward", score: clamp(18 + wobble(8) + (seed % 6) * 5) },
       { key: "status", label: "Social Status & Prestige", score: clamp(47 + wobble(6)) },
-      { key: "intellectual", label: "Intellectual Challenge", score: clamp(45 + wobble(7)) },
-      { key: "financial", label: "Financial Reward", score: clamp(18 + wobble(8)) },
+      { key: "security", label: "Security & Stability", score: clamp(47 + wobble(5) + ((seed + 1) % 4) * 4) },
+      { key: "power", label: "Power & Influence", score: clamp(62 + wobble(2) - (seed % 4) * 3) },
+      { key: "impact", label: "Social Impact", score: clamp(52 + wobble(4) + ((seed + 3) % 5) * 3) },
+      { key: "creative", label: "Creative Expression", score: clamp(54 + wobble(3)) },
+      { key: "autonomy", label: "Autonomy & Freedom", score: clamp(73 + wobble(1) - (seed % 5) * 4) },
+      { key: "intellectual", label: "Intellectual Challenge", score: clamp(45 + wobble(7) + (seed % 7) * 3) },
     ].sort((a, b) => b.score - a.score),
     learning: [
-      { key: "kinesthetic", label: "Kinesthetic", score: clamp(62 + wobble(1)), description: "Learn by doing and practising." },
-      { key: "visual", label: "Visual", score: clamp(61 + wobble(2)), description: "Learn through pictures, charts and diagrams." },
-      { key: "auditory", label: "Auditory", score: clamp(48 + wobble(3)), description: "Learn by listening and discussing." },
-      { key: "read_write", label: "Read & Write", score: clamp(31 + wobble(4)), description: "Learn by reading and taking notes." },
+      { key: "visual", label: "Visual", score: clamp(61 + wobble(2) + ((seed + 1) % 5) * 3), description: "Learn through pictures, charts and diagrams." },
+      { key: "auditory", label: "Auditory", score: clamp(48 + wobble(3) + ((seed + 2) % 4) * 4), description: "Learn by listening and discussing." },
+      { key: "read_write", label: "Read & Write", score: clamp(31 + wobble(4) + (seed % 6) * 5), description: "Learn by reading and taking notes." },
+      { key: "kinesthetic", label: "Kinesthetic", score: clamp(62 + wobble(1) - (seed % 4) * 4), description: "Learn by doing and practising." },
     ].sort((a, b) => b.score - a.score),
   };
 }
@@ -692,14 +716,28 @@ export function resolveStudentCareerReport(student?: {
     gradeBandFromGrade(student?.grade) ||
     (student?.cohort === "ix_x" ? "class_9_10" : student?.cohort === "xi_xii" ? "class_11_12" : "class_9_10");
   const fallback = buildDemoCareerReport(seed, band);
+  const clusterScores = student?.career_report?.clusterScores || fallback.clusterScores;
+  // Keep Class 8–10 stream share charts diverse: primary stream follows top clusters
+  // even when an older mock report hard-coded Arts for everyone.
+  const streamRecommendations =
+    band === "class_9_10" || band === "class_11_12"
+      ? streamRecommendationsFromTopClusters(clusterScores.slice(0, 5).map((row) => row.key))
+      : student?.career_report?.streamRecommendations || fallback.streamRecommendations;
+  const primaryStream =
+    streamRecommendations.find((row) => row.status === "primary") || streamRecommendations[0];
+  const recommendedStreamKey = (primaryStream?.key ||
+    student?.career_report?.recommendedStreamKey ||
+    fallback.recommendedStreamKey) as StreamKey | "arts_humanities";
+
   return {
     ...fallback,
     ...(student?.career_report || {}),
     gradeBand: band,
+    recommendedStreamKey,
     dimensions: student?.career_report?.dimensions || fallback.dimensions,
-    clusterScores: student?.career_report?.clusterScores || fallback.clusterScores,
+    clusterScores,
     subjectScores: student?.career_report?.subjectScores || fallback.subjectScores,
-    streamRecommendations: student?.career_report?.streamRecommendations || fallback.streamRecommendations,
+    streamRecommendations,
     pathways: student?.career_report?.pathways || fallback.pathways,
   };
 }
@@ -753,17 +791,112 @@ export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_
     score: Math.max(20, Math.min(95, row.score + (((seed + index) % 5) - 2))),
   }));
 
+  const streamRecommendations = streamRecommendationsFromTopClusters(
+    clusterScores.slice(0, 5).map((row) => row.key),
+  );
+  const primaryStream =
+    streamRecommendations.find((row) => row.status === "primary") || streamRecommendations[0];
+  const recommendedStreamKey = (primaryStream?.key || "arts_humanities") as StreamKey | "arts_humanities";
+  const pathwayStream: StreamKey | "undecided" =
+    recommendedStreamKey === "arts_humanities"
+      ? "arts"
+      : recommendedStreamKey === "pcmb"
+        ? "pcm"
+        : (recommendedStreamKey as StreamKey);
+
   return {
     // Class 9–10 is the default demo band (Sameera report); stream mapping guides Class 11 choice.
     gradeBand,
-    recommendedStreamKey: "arts_humanities",
-    streamRecommendations: DEFAULT_STREAM_RECOMMENDATIONS,
+    recommendedStreamKey,
+    streamRecommendations,
     subjectScores,
     clusterScores,
-    pathways: pathwaysFromClusters(clusterScores, "arts"),
+    pathways: pathwaysFromClusters(clusterScores, pathwayStream),
     dimensions: buildDemoReportDimensions(seed),
   };
 }
+
+/** Canonical 29 report subjects (Sameera Module 2) — used by cohort overview charts. */
+export const REPORT_SUBJECTS = [
+  "Mathematics (Core & Applied)",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "Accounts / Accountancy",
+  "Business Studies / Management",
+  "Economics",
+  "Commerce",
+  "History",
+  "Political Science / Politics",
+  "Geography & Earth Science",
+  "Sociology",
+  "Computer Science & Coding",
+  "Information Technology / ICT",
+  "Biotechnology",
+  "Environmental Studies / Sci.",
+  "Psychology",
+  "Entrepreneurship",
+  "Legal Studies / Law",
+  "Mass Media & Communication",
+  "Home Science & Nutrition",
+  "Fine Arts / Visual Arts",
+  "Fashion Designing & Apparel",
+  "Arts - Performing (Drama/Dance)",
+  "Music (Vocal & Instrumental)",
+  "Physical Education & Sports",
+  "English / First Language",
+  "Hindi / Second Languages",
+  "Research & Critical Thinking",
+] as const;
+
+/** Canonical stream recommendation titles for Class 8–10 reports. */
+export const REPORT_STREAM_OPTIONS = [
+  { key: "pcm", name: "PCM" },
+  { key: "pcmb", name: "PCMB" },
+  { key: "pcb", name: "PCB" },
+  { key: "commerce", name: "Commerce" },
+  { key: "arts_humanities", name: "Arts and Humanities" },
+] as const;
+
+export const REPORT_RIASEC = [
+  { key: "realistic", name: "Realistic (R)" },
+  { key: "investigative", name: "Investigative (I)" },
+  { key: "artistic", name: "Artistic (A)" },
+  { key: "social", name: "Social (S)" },
+  { key: "enterprising", name: "Enterprising (E)" },
+  { key: "conventional", name: "Conventional (C)" },
+] as const;
+
+export const REPORT_MBTI_TYPES = MBTI_TYPES.map((row) => ({ key: row.type, name: row.type }));
+
+export const REPORT_LEARNING_STYLES = [
+  { key: "visual", name: "Visual" },
+  { key: "auditory", name: "Auditory" },
+  { key: "read_write", name: "Read & Write" },
+  { key: "kinesthetic", name: "Kinesthetic" },
+] as const;
+
+export const REPORT_MOTIVATIONS = [
+  { key: "financial", name: "Financial Reward" },
+  { key: "status", name: "Social Status & Prestige" },
+  { key: "security", name: "Security & Stability" },
+  { key: "power", name: "Power & Influence" },
+  { key: "impact", name: "Social Impact" },
+  { key: "creative", name: "Creative Expression" },
+  { key: "autonomy", name: "Autonomy & Freedom" },
+  { key: "intellectual", name: "Intellectual Challenge" },
+] as const;
+
+export const REPORT_APTITUDES = [
+  { key: "numerical", name: "Numerical Ability (NA)" },
+  { key: "spatial", name: "Spatial Ability (SA)" },
+  { key: "closure", name: "Closure Ability (CA)" },
+  { key: "clerical", name: "Clerical Ability (CL)" },
+  { key: "reasoning", name: "Reasoning Ability (RA)" },
+  { key: "mechanical", name: "Mechanical Ability (MA)" },
+  { key: "psychomotor", name: "Psychomotor Ability (PM)" },
+  { key: "verbal", name: "Verbal Ability (VA)" },
+] as const;
 
 export type CareerFilterState = {
   gradeBand: GradeBand | "";

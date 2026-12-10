@@ -43,8 +43,15 @@ const EMPTY = {
 
 export const emptyFilters = EMPTY;
 
-export function StudentFilters({ filters, setFilters, options, resultCount, total }) {
+const compactSelectCls =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
+const compactInputCls =
+  "h-7 w-full rounded-md border border-input/90 bg-card px-2 text-[11px] text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-1 focus:ring-ring/30 focus:border-primary/40";
+
+export function StudentFilters({ filters, setFilters, options, resultCount, total, compact = false }) {
   const [expanded, setExpanded] = useState(false);
+  const fieldCls = compact ? compactSelectCls : selectCls;
+  const textCls = compact ? compactInputCls : inputCls;
 
   const careerFilterState: CareerFilterState = {
     gradeBand: filters.gradeBand || "",
@@ -89,16 +96,24 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
   });
 
   return (
-    <div className="avenues-surface px-4 py-3.5">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={compact ? "rounded-md border border-border/80 bg-card px-2.5 py-2" : "avenues-surface px-4 py-3.5"}>
+      {compact && (
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Filters</p>
+          <p className="text-[10.5px] tabular-nums text-muted-foreground">
+            {resultCount} of {total}
+          </p>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
         <input
           value={filters.q}
           onChange={set("q")}
-          placeholder="Search by name, student reference or institution"
+          placeholder={compact ? "Name or reference" : "Search by name, student reference or institution"}
           aria-label="Search students"
-          className={`${inputCls} sm:max-w-xs`}
+          className={`${textCls} ${compact ? "sm:max-w-[180px]" : "sm:max-w-xs"}`}
         />
-        <select value={filters.district} onChange={set("district")} aria-label="District" className={`${selectCls} sm:w-[180px]`}>
+        <select value={filters.district} onChange={set("district")} aria-label="District" className={`${fieldCls} sm:w-[150px]`}>
           <option value="">All districts</option>
           {(options.districts || []).map((district: string) => (
             <option key={district} value={district}>
@@ -113,8 +128,6 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             setFilters({
               ...filters,
               cohort,
-              // Cohort and class band are the same programme split — keep gradeBand
-              // in sync so cluster / stream scoping stays correct.
               gradeBand: cohortToGradeBand(cohort),
               stream: "",
               focus910: "all",
@@ -122,7 +135,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             });
           }}
           aria-label="Cohort"
-          className={`${selectCls} sm:w-[160px]`}
+          className={`${fieldCls} sm:w-[140px]`}
         >
           <option value="">All cohorts</option>
           {COHORTS.map((cohort) => (
@@ -137,7 +150,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             value={filters.stream}
             onChange={(event) => setFilters({ ...filters, stream: event.target.value, cluster: "" })}
             aria-label="Stream"
-            className={`${selectCls} sm:w-[220px]`}
+            className={`${fieldCls} sm:w-[160px]`}
           >
             <option value="">All streams</option>
             {CLASS_11_12_STREAMS.map((stream) => (
@@ -151,7 +164,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             value={filters.focus910}
             onChange={(event) => setFilters({ ...filters, focus910: event.target.value, cluster: "" })}
             aria-label="Class 9-10 focus"
-            className={`${selectCls} sm:w-[220px]`}
+            className={`${fieldCls} sm:w-[160px]`}
           >
             {CLASS_9_10_FOCUS.map((focus) => (
               <option key={focus.key} value={focus.key}>
@@ -165,9 +178,9 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
           value={filters.cluster}
           onChange={set("cluster")}
           aria-label="Profile cluster"
-          className={`${selectCls} sm:w-[200px]`}
+          className={`${fieldCls} sm:w-[170px]`}
         >
-          <option value="">Any profile cluster ({clusterOptions.length})</option>
+          <option value="">Any cluster ({clusterOptions.length})</option>
           {clusterOptions.map((cluster) => (
             <option key={cluster.key} value={cluster.key}>
               {cluster.label}
@@ -178,38 +191,33 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md border border-border font-medium text-muted-foreground transition-colors hover:text-foreground ${compact ? "h-7 px-2 text-[11px]" : "gap-1.5 px-2.5 py-1.5 text-[11.5px]"}`}
           aria-expanded={expanded}
         >
           <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-          More filters
+          More
           {activeCount > 0 && (
             <span className="rounded-full bg-primary/10 px-1.5 text-[10px] text-primary">{activeCount}</span>
           )}
         </button>
 
-        <span className="ml-auto text-[10.5px] tabular-nums text-muted-foreground">
-          {resultCount} of {total} students
-        </span>
+        {!compact && (
+          <span className="ml-auto text-[10.5px] tabular-nums text-muted-foreground">
+            {resultCount} of {total} students
+          </span>
+        )}
         <button
           type="button"
           onClick={() => setFilters({ ...EMPTY })}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-muted-foreground hover:text-foreground"
+          className={`inline-flex items-center gap-1 rounded-md text-muted-foreground hover:text-foreground ${compact ? "h-7 px-1.5 text-[10.5px]" : "px-1.5 py-1 text-[10.5px]"} ${compact ? "ml-auto" : ""}`}
         >
           <RotateCcw className="h-3 w-3" aria-hidden="true" /> Clear
         </button>
       </div>
 
-      {filters.gradeBand === "class_11_12" && filters.stream && (
-        <p className="mt-2 text-[10.5px] text-muted-foreground">
-          Cluster list is stream-scoped ({clusterOptions.length} of {CAREER_CLUSTERS.length}). Same student career data is
-          shared with Student / Admin / Client views.
-        </p>
-      )}
-
       {expanded && (
-        <div className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-3 lg:grid-cols-4">
-          <select value={filters.block} onChange={set("block")} aria-label="Block" className={selectCls}>
+        <div className={`grid gap-1.5 border-t border-border sm:grid-cols-3 lg:grid-cols-4 ${compact ? "mt-2 pt-2" : "mt-3 gap-2 pt-3"}`}>
+          <select value={filters.block} onChange={set("block")} aria-label="Block" className={fieldCls}>
             <option value="">All blocks</option>
             {blockOptions.map((block: string) => (
               <option key={block} value={block}>
@@ -221,7 +229,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             value={filters.institution}
             onChange={set("institution")}
             aria-label="Institution"
-            className={selectCls}
+            className={fieldCls}
           >
             <option value="">All institutions</option>
             {institutionOptions.map((institution: string) => (
@@ -230,7 +238,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
               </option>
             ))}
           </select>
-          <select value={filters.grade} onChange={set("grade")} aria-label="Class or year" className={selectCls}>
+          <select value={filters.grade} onChange={set("grade")} aria-label="Class or year" className={fieldCls}>
             <option value="">All classes / years</option>
             {options.grades.map((grade: string) => (
               <option key={grade} value={grade}>
@@ -242,7 +250,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             value={filters.assessment}
             onChange={set("assessment")}
             aria-label="Assessment status"
-            className={selectCls}
+            className={fieldCls}
           >
             <option value="">Any assessment</option>
             <option value="not_assigned">Not assigned</option>
@@ -250,22 +258,22 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             <option value="completed">Completed</option>
             <option value="reviewed">Reviewed</option>
           </select>
-          <select value={filters.group} onChange={set("group")} aria-label="Group counselling" className={selectCls}>
+          <select value={filters.group} onChange={set("group")} aria-label="Group counselling" className={fieldCls}>
             <option value="">Any group status</option>
             <option value="not_assigned">Not assigned</option>
             <option value="assigned">Assigned</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={filters.referral} onChange={set("referral")} aria-label="Individual referral" className={selectCls}>
+          <select value={filters.referral} onChange={set("referral")} aria-label="Individual referral" className={fieldCls}>
             <option value="">Any referral status</option>
             <option value="none">No referral</option>
             <option value="requested">Requested</option>
             <option value="scheduled">Scheduled</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={filters.pathway} onChange={set("pathway")} aria-label="Pathway plan status" className={selectCls}>
+          <select value={filters.pathway} onChange={set("pathway")} aria-label="Pathway plan status" className={fieldCls}>
             <option value="">Any pathway plan status</option>
-            <option value="not_applicable">Not applicable (IX–X · stream exploration)</option>
+            <option value="not_applicable">Not applicable (IX–X)</option>
             <option value="not_started">Not started</option>
             <option value="draft">Draft</option>
             <option value="shared">Shared</option>
@@ -273,7 +281,7 @@ export function StudentFilters({ filters, setFilters, options, resultCount, tota
             <option value="in_progress">In progress</option>
             <option value="completed">Completed</option>
           </select>
-          <select value={filters.followup} onChange={set("followup")} aria-label="Follow-up" className={selectCls}>
+          <select value={filters.followup} onChange={set("followup")} aria-label="Follow-up" className={fieldCls}>
             <option value="">Any follow-up status</option>
             <option value="none">None</option>
             <option value="open">Open</option>

@@ -619,7 +619,7 @@ export function MacroProfilingBoard({ user, students, loading, onChanged, onGrou
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-muted-foreground">
           <li>Student finishes assessment → top of 21 clusters is known.</li>
           <li>
-            That cluster maps into one of 5 macros: Technology, Biology, Commerce, Psychology, Legal.
+            That cluster maps into one of 5 macros: Engineering, Digital Tech & Infrastructure; Health, Life Sciences & Agro-Ecology; Business, Finance, Logistics & Hospitality; Creative Arts, Media & Sports; Governance, Education, Law & Community.
           </li>
           <li>You confirm or change the macro here.</li>
           <li>
