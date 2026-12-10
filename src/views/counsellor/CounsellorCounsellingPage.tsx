@@ -137,19 +137,20 @@ function CounsellorCounsellingPage() {
       <Panel
         eyebrow="Queue"
         title="Individual counselling queue"
-        dense
+        bodyClassName="px-0 py-0"
         action={
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search requests"
             aria-label="Search requests"
-            className={`${inputCls} h-8 w-[150px]`}
+            className={`${inputCls} h-9 w-full min-w-[140px] sm:w-[180px]`}
           />
         }
       >
-        <div className="border-b border-border px-4 py-2">
+        <div className="overflow-x-auto border-b border-border px-3 py-2.5 sm:px-4">
           <Segmented
+            className="w-full min-w-max sm:w-auto"
             options={tabOptions}
             value={status}
             onChange={(next) => {

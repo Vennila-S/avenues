@@ -5,7 +5,7 @@ import { Link } from "@/lib/router";
 import { toast } from "sonner";
 import { CalendarPlus, ClipboardCheck, Download, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Btn, Chip, Field, inputCls, textareaCls } from "@/components/counsellor/ui";
+import { Btn, Chip, Field, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { exportGroupSessionSummary, type ExportFormat } from "@/lib/counsellorReportExports";
@@ -221,7 +221,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
     );
     onSaved?.();
     toast.success("Session completed — report updated on student profiles");
-    onCompleted?.();
+    if (!completed) onCompleted?.();
   }
 
   async function save() {
@@ -243,7 +243,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
       {(group.objective || group.purpose) && (
         <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2.5">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-sky-900/75">Objective</p>
@@ -268,21 +268,21 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
 
       <div>
         <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Attendance</p>
-        <ul className="grid gap-1.5 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {members.map((student) => {
             const ref = student.student_ref || student.id;
             return (
               <li
                 key={ref}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-secondary/20 px-2.5 py-2"
+                className="flex h-full min-h-[4.25rem] items-center justify-between gap-2 rounded-xl border border-border/80 bg-secondary/20 px-3 py-2.5"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium">{student.full_name}</p>
-                  <p className="truncate text-[10px] text-muted-foreground">
-                    {ref} · {student.grade || cohortShort(group.cohort)}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[12px] font-medium">{student.full_name || student.student_name}</p>
+                  <p className="truncate text-[10.5px] text-muted-foreground">
+                    {ref} · {student.grade || student.class_year || cohortShort(group.cohort)}
                   </p>
                 </div>
-                <div className="flex shrink-0 gap-0.5">
+                <div className="flex shrink-0 gap-1">
                   {ATTENDANCE_OPTIONS.map((option) => {
                     const active = attendance[ref] === option.key;
                     return (
@@ -293,7 +293,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
                         aria-pressed={active}
                         onClick={() => setAttendance({ ...attendance, [ref]: option.key })}
                         className={cn(
-                          "h-7 w-7 rounded-md border text-[10px] font-bold",
+                          "h-8 w-8 rounded-md border text-[11px] font-bold",
                           active
                             ? option.tone === "positive"
                               ? "border-emerald-400 bg-emerald-100 text-emerald-800"
@@ -314,7 +314,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
             );
           })}
         </ul>
-        <p className="mt-1 text-[10px] text-muted-foreground">P present · A absent · E excused · ? not marked</p>
+        <p className="mt-1.5 text-[10px] text-muted-foreground">P present · A absent · E excused · ? not marked</p>
       </div>
 
       <Field label="Remarks *" hint="Saved to the group session report on each student profile.">
@@ -327,7 +327,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
         />
       </Field>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
           <Link
             to="/counsellor/sessions/schedule"
@@ -344,15 +344,15 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
             Edit students
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
           {completed && (
             <Btn variant="outline" onClick={() => downloadReport("pdf")} disabled={downloading}>
               <Download className="h-3 w-3" aria-hidden="true" />
               {downloading ? "…" : "PDF"}
             </Btn>
           )}
-          <Btn onClick={save} disabled={saving}>
-            {completed ? <Save className="h-3 w-3" aria-hidden="true" /> : <ClipboardCheck className="h-3 w-3" aria-hidden="true" />}
+          <Btn onClick={save} disabled={saving} className="min-h-10 px-4 text-[12.5px]">
+            {completed ? <Save className="h-3.5 w-3.5" aria-hidden="true" /> : <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             {saving ? "Saving…" : completed ? "Save remarks" : "Mark complete & submit"}
           </Btn>
         </div>

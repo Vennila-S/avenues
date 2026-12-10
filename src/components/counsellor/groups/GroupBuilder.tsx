@@ -458,7 +458,7 @@ export function GroupBuilder({
   const schedulePane = showSchedule ? (
     sessionBlock
   ) : (
-    <div className="flex h-full min-h-[180px] items-center justify-center rounded-xl border border-dashed border-border bg-secondary/20 px-4 py-6 text-center text-[12px] text-muted-foreground">
+    <div className="flex min-h-[160px] w-full items-center justify-center rounded-[1.05rem] border border-dashed border-border bg-secondary/20 px-4 py-6 text-center text-[12px] text-muted-foreground xl:min-h-[240px]">
       {path === "filters"
         ? "Select students on the left to schedule here."
         : "Pick a profiling group on the left to schedule here."}
@@ -479,8 +479,8 @@ export function GroupBuilder({
         <p className="text-[11px] text-muted-foreground">Left: pick · Right: schedule</p>
       </div>
 
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <div className="min-w-0 space-y-3">
+      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.85fr)]">
+        <div className="flex min-w-0 flex-col gap-3">
           {path === "filters" ? (
             <>
               <CriteriaPanel
@@ -514,9 +514,9 @@ export function GroupBuilder({
             </>
           ) : (
             <Panel
-              dense
               eyebrow="Profiling groups"
               title="Choose a group"
+              bodyClassName="px-3 py-3 pl-4 sm:px-5 sm:py-3.5 sm:pl-6"
               action={<Chip tone="neutral">{visibleProfilingGroups.length}</Chip>}
             >
               {visibleProfilingGroups.length === 0 ? (
@@ -530,32 +530,40 @@ export function GroupBuilder({
                   }
                 />
               ) : (
-                <ul className="max-h-[min(58vh,520px)] divide-y divide-border/70 overflow-y-auto rounded-lg border border-border">
+                <ul className="max-h-[min(58vh,520px)] space-y-2 overflow-y-auto">
                   {visibleProfilingGroups.map((group) => {
                     const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
                     const selected = profilingGroupId === group.id;
+                    const memberCount = (group.member_refs || []).length;
                     return (
                       <li key={group.id}>
                         <button
                           type="button"
                           onClick={() => applyProfilingGroup(group)}
                           className={cn(
-                            "flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors",
-                            selected ? "bg-primary/8 ring-1 ring-inset ring-primary/25" : "hover:bg-secondary/40",
+                            "flex w-full flex-col gap-2 rounded-xl border px-3 py-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3",
+                            selected
+                              ? "border-primary/40 bg-primary/8 ring-1 ring-inset ring-primary/25"
+                              : "border-border bg-card hover:border-primary/30 hover:bg-secondary/40",
                           )}
                         >
-                          <div className="min-w-0">
-                            <p className="truncate text-[12.5px] font-medium text-foreground">{group.name}</p>
-                            <p className="truncate text-[10.5px] text-muted-foreground">
-                              {def ? def.shortLabel : "Macro —"} · {(group.member_refs || []).length} ·{" "}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-semibold text-foreground">{group.name}</p>
+                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                              {def ? def.shortLabel : "Macro —"} · {memberCount} students ·{" "}
                               {group.cohort ? cohortShort(group.cohort) : "—"} · {fmtDate(group.created_date)}
                             </p>
                           </div>
-                          {selected ? (
-                            <Chip tone="positive">Selected</Chip>
-                          ) : (
-                            <Chip tone="neutral">Use</Chip>
-                          )}
+                          <span
+                            className={cn(
+                              "inline-flex h-10 min-w-[5.5rem] shrink-0 items-center justify-center rounded-lg px-3.5 text-[12.5px] font-semibold",
+                              selected
+                                ? "bg-emerald-100 text-emerald-900"
+                                : "bg-primary text-primary-foreground",
+                            )}
+                          >
+                            {selected ? "Selected" : "Use"}
+                          </span>
                         </button>
                       </li>
                     );
@@ -566,7 +574,7 @@ export function GroupBuilder({
           )}
         </div>
 
-        <div className="min-w-0 lg:sticky lg:top-3">{schedulePane}</div>
+        <div className="flex min-w-0 flex-col xl:sticky xl:top-3 xl:self-start">{schedulePane}</div>
       </div>
     </div>
   );

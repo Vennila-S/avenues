@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Printer } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
@@ -11,8 +10,6 @@ import { MonthlyReport, StudentHistoryReport, GroupReport } from "@/components/c
 import { DownloadsPanel } from "@/components/counsellor/reports/DownloadsPanel";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { scopedStudents, todayISO } from "@/lib/counsellor";
-import { hasRbacPermission } from "@/lib/rbac";
-import { toast } from "sonner";
 
 const TABS = [
   { key: "downloads", label: "Downloads" },
@@ -79,94 +76,68 @@ function CounsellorReportsPage() {
     [followupsQ.items, user, refs],
   );
 
+  const pageTabs = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Segmented options={TABS} value={tab} onChange={setTab} className="rounded-md p-0.5" />
+      <p className="text-[10.5px] text-muted-foreground">As at {todayISO()}</p>
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Reports"
-        actions={
-          <button
-            type="button"
-            onClick={() => {
-              if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
-                toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
-                return;
-              }
-              window.print();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/50 hover:text-primary"
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" /> Print view
-          </button>
-        }
-      />
+    <div className="space-y-3">
+      <PageHeader title="Reports" />
 
       <OfflineNotice />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented options={TABS} value={tab} onChange={setTab} />
-        <p className="text-[10.5px] text-muted-foreground">Reporting period: current cycle · as at {todayISO()}</p>
-      </div>
-
       {tab === "downloads" ? (
-        <Panel eyebrow="Bulk & filtered exports" title="Report downloads">
-          <DownloadsPanel
-            students={caseload}
-            groups={groups}
-            requests={requests}
-            guidance={guidance}
-            followups={followups}
-            participants={participantsQ.items}
-            assessments={assessments}
-            macroSessions={macroSessions}
-          />
-        </Panel>
+        <DownloadsPanel
+          students={caseload}
+          groups={groups}
+          requests={requests}
+          guidance={guidance}
+          followups={followups}
+          participants={participantsQ.items}
+          assessments={assessments}
+          macroSessions={macroSessions}
+          beforeContent={pageTabs}
+        />
       ) : (
-        <Panel
-          eyebrow={tab === "monthly" ? "Annexure F" : tab === "student" ? "Permitted report" : "Session report"}
-          title={
-            tab === "monthly"
-              ? "Monthly operational summary"
-              : tab === "student"
-                ? "Individual student counselling history"
-                : "Group counselling session report"
-          }
-          description={
-            tab === "monthly"
-              ? "Coverage, assessment, counselling, pathway and programme indicators for your authorised scope."
-              : tab === "student"
-                ? "A printable summary of one student's counselling journey, excluding confidential notes."
-                : "A printable session report with attendance and shared discussion themes."
-          }
-        >
-          {tab === "monthly" && (
-            <MonthlyReport
-              students={caseload}
-              groups={groups}
-              requests={requests}
-              guidance={guidance}
-              followups={followups}
-              mentorship={mentorshipQ.items}
-              tickets={ticketsQ.items}
-              availability={user?.data?.counsellor_availability}
-            />
-          )}
-          {tab === "student" && (
-            <StudentHistoryReport
-              students={caseload}
-              groups={groups}
-              requests={requests}
-              guidance={guidance}
-              followups={followups}
-            />
-          )}
-          {tab === "group" && <GroupReport groups={groups} participants={participantsQ.items} />}
-        </Panel>
+        <>
+          {pageTabs}
+          <Panel
+            title={
+              tab === "monthly"
+                ? "Monthly summary"
+                : tab === "student"
+                  ? "Student history"
+                  : "Group session"
+            }
+          >
+            {tab === "monthly" && (
+              <MonthlyReport
+                students={caseload}
+                groups={groups}
+                requests={requests}
+                guidance={guidance}
+                followups={followups}
+                mentorship={mentorshipQ.items}
+                tickets={ticketsQ.items}
+                availability={user?.data?.counsellor_availability}
+              />
+            )}
+            {tab === "student" && (
+              <StudentHistoryReport
+                students={caseload}
+                groups={groups}
+                requests={requests}
+                guidance={guidance}
+                followups={followups}
+              />
+            )}
+            {tab === "group" && <GroupReport groups={groups} participants={participantsQ.items} />}
+          </Panel>
+        </>
       )}
-
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        District expenditure, contract milestones, financial forecasting and district-level staffing vacancies are not part
-        of the counsellor workspace. They remain with authorised management and finance roles.
-      </p>
     </div>
   );
 }

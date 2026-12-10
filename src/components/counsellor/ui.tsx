@@ -50,8 +50,8 @@ export function Panel({
     <section className={cn("avenues-surface relative min-w-0 overflow-hidden", className)}>
       <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
       {(title || action) && (
-        <div className="avenues-card-head pl-5 sm:pl-6">
-          <div className="min-w-0 flex-1">
+        <div className="avenues-card-head flex-col items-stretch gap-2.5 pl-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:pl-6">
+          <div className="min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[11rem]">
             {eyebrow && (
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#B35D2D]">{eyebrow}</p>
             )}
@@ -66,7 +66,7 @@ export function Panel({
               </p>
             )}
           </div>
-          {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
+          {action && <div className="min-w-0 w-full shrink sm:w-auto sm:max-w-[55%]">{action}</div>}
         </div>
       )}
       <div className={cn("avenues-inset-canvas min-w-0", dense ? "" : "px-3 py-3.5 pl-4 sm:px-5 sm:py-4 sm:pl-6", bodyClassName)}>

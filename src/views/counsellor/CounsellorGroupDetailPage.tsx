@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Link } from "@/lib/router";
+import { Link, useNavigate } from "@/lib/router";
 import { toast } from "sonner";
 import { ArrowLeft, Download, MapPin, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -15,10 +15,10 @@ import { cohortLabel, cohortShort, fmtDate, fmtTime, labelFor, toneFor } from "@
 
 function CounsellorGroupDetailPage() {
   const routeParams = useParams();
+  const navigate = useNavigate();
   const [downloading, setDownloading] = useState(false);
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
   const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
-  const requestsQ = useCollection(() => base44.entities.CounsellingRequest.list({ sort: "-request_date", limit: 200 }), []);
 
   const groupId = useMemo(() => {
     const raw = routeParams?.groupId;
@@ -164,12 +164,14 @@ function CounsellorGroupDetailPage() {
         group={group}
         students={studentsQ.items}
         participants={participantsQ.items}
-        requests={requestsQ.items}
         onSaved={() => {
           groupsQ.refresh();
           participantsQ.refresh();
           studentsQ.refresh();
-          requestsQ.refresh();
+        }}
+        onCompleted={() => {
+          groupsQ.refresh();
+          navigate({ to: "/counsellor/groups", search: { tab: "completed" } });
         }}
       />
 

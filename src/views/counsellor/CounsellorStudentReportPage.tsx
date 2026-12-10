@@ -157,10 +157,10 @@ function CounsellorStudentReportPage() {
     <div className="space-y-3">
       {tab === "assessment" && (
         <>
-          <AssessmentReportSection
-            student={originalStudent}
-            report={originalReport}
-            variant="original"
+      <AssessmentReportSection
+        student={originalStudent}
+        report={originalReport}
+        variant="original"
             downloading={busy === "assessment"}
             onDownload={downloadAssessment}
             pdfLang={pdfLang}

@@ -36,9 +36,9 @@ export function SessionForm({
 
   return (
     <Panel
-      dense={compact}
       title={title}
       description={description}
+      bodyClassName="px-3 py-3 pl-4 sm:px-5 sm:py-3.5 sm:pl-6"
       action={
         compact ? (
           <span className="text-[10.5px] tabular-nums text-muted-foreground">

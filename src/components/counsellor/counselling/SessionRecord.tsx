@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ClipboardCheck, Download, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Btn, Chip, Field, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { Btn, Chip, Field, Panel, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { addDaysISO, todayISO } from "@/lib/counsellor";
 import { canDownloadCounsellingReport, downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
@@ -173,18 +173,18 @@ export function SessionRecord({ request, followups, user, student, onSaved, onCo
   }
 
   return (
-    <div className="flex h-full w-full flex-col space-y-3 rounded-xl border border-border bg-card p-3.5 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold text-foreground">
-          {alreadyCompleted ? "Completed" : "Pending · complete session"}
-        </p>
-        {!alreadyCompleted && (
+    <Panel
+      className="flex h-full min-h-0 w-full flex-col"
+      title={alreadyCompleted ? "Completed" : "Pending · complete session"}
+      action={
+        !alreadyCompleted ? (
           <Chip tone="caution" dot>
             Pending
           </Chip>
-        )}
-      </div>
-
+        ) : undefined
+      }
+      bodyClassName="flex flex-1 flex-col gap-3 px-3 py-3.5 pl-4 sm:px-5 sm:py-4 sm:pl-6"
+    >
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label="Attendance *">
           <select
@@ -242,6 +242,6 @@ export function SessionRecord({ request, followups, user, student, onSaved, onCo
           {saving ? "Saving…" : alreadyCompleted ? "Save remarks" : "Mark complete"}
         </Btn>
       </div>
-    </div>
+    </Panel>
   );
 }
