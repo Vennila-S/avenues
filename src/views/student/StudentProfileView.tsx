@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock, FileCheck2, History, Lock, RefreshCw, Settings2, ShieldAlert, UserRound } from "lucide-react";
+import { CheckCircle2, Clock, FileCheck2, History, Lock, RefreshCw, Settings2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -12,13 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 import { SCHOOLS } from "@/lib/mockData";
 import { hasRbacPermission } from "@/lib/rbac";
 import { formatDateTime } from "@/lib/format";
 
 export default function StudentProfileView() {
-  const { student, assignedCounsellor, masterData, correctionHistory, updateProfile } = useStudent();
+  const { student, masterData, correctionHistory, updateProfile } = useStudent();
   const activeSchools = (masterData?.institutions || []).filter((i: any) => i.active !== false);
   const schoolOptions = activeSchools.length ? activeSchools : SCHOOLS;
   const activeDistricts = (masterData?.districts || []).filter((d: any) => d.active !== false).map((d: any) => d.name);
@@ -113,281 +114,334 @@ export default function StudentProfileView() {
                 <strong>M&amp;E remarks:</strong> {student.verification_note || "Please verify your Date of Birth, School, and Contact information."}
               </p>
               <p className="mt-1 text-muted-foreground">
-                Update the permitted fields below, describe your fix, and click <strong>Save &amp; resubmit to M&amp;E</strong> to return your record to the verification queue.
+                Update the permitted fields in the Profile tab, describe your fix, and click <strong>Save &amp; resubmit to M&amp;E</strong> to return your record to the verification queue.
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Registration & Verification Tracker */}
-      <SectionCard
-        title="Registration & M&E verification tracker"
-        description="Every submitted student enters the Registration Base. Only M&E-verified students enter the Programme Base."
-      >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Step 1 · Registration Base</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
-              <CheckCircle2 className="h-4 w-4 text-primary" /> Submitted
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Reference <span className="font-medium text-foreground">{student.student_ref}</span> · Registered on {student.registered_on}
-            </p>
-          </div>
+      <Tabs defaultValue="profile" className="space-y-4">
+        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
+          <TabsTrigger value="profile" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="tracker" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
+            M&amp;E tracker
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
+            Settings
+          </TabsTrigger>
+        </TabsList>
 
-          <div className={`rounded-xl border p-4 ${verified || underReview ? "border-primary/30 bg-primary/5" : returned ? "border-destructive/40 bg-destructive/5" : "border-border"}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Step 2 · M&E Document Review</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
-              {verified ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> ID document verified
-                </>
-              ) : returned ? (
-                <>
-                  <ShieldAlert className="h-4 w-4 text-destructive" /> Returned / Exception
-                </>
-              ) : (
-                <>
-                  <Clock className="h-4 w-4 text-amber-600" /> {underReview ? "Under M&E review" : "Awaiting M&E check"}
-                </>
-              )}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {student.verification_note || "An M&E officer verifies your details and attaches your ID document."}
-            </p>
-          </div>
-
-          <div className={`rounded-xl border p-4 ${verified ? "border-emerald-300 bg-emerald-50/70" : "border-border bg-secondary/20"}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Step 3 · Programme Base</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
-              {verified ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Active in Programme Base
-                </>
-              ) : (
-                <>
-                  <Lock className="h-4 w-4 text-muted-foreground" /> Pending M&E approval
-                </>
-              )}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {verified ? `Verified on ${student.verified_on}` : "Automatically updates once M&E completes verification."}
-            </p>
-          </div>
-        </div>
-
-        {/* M&E ID Document notice — Students do NOT upload ID documents themselves */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 p-4">
-          <div className="flex items-start gap-3">
-            <FileCheck2 className="mt-0.5 h-5 w-5 text-primary" />
-            <div>
-              <p className="text-xs font-semibold">Student identification document (Managed by M&E)</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {student.id_document
-                  ? `${student.id_document.type}: ${student.id_document.name} · Uploaded by ${student.id_document.uploaded_by} on ${student.id_document.uploaded_at}`
-                  : "No ID document attached yet. Students are not required to upload ID documents themselves — your M&E coordinator uploads and verifies it."}
-              </p>
-            </div>
-          </div>
-          <Badge variant={student.id_document ? "default" : "secondary"}>
-            {student.id_document ? "M&E Verified File" : "M&E Upload Only"}
-          </Badge>
-        </div>
-      </SectionCard>
-
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_0.6fr]">
-        <SectionCard title="Personal & academic details" description="Keep your class, stream and career goals up to date">
-          <form onSubmit={(e) => handleSave(e, returned)} className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-name">Full name</Label>
-              <Input id="sp-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-email">Registered email</Label>
-              <Input id="sp-email" value={student.email} disabled className="bg-secondary/40" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-phone">Phone number</Label>
-              <Input id="sp-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-dob">Date of birth</Label>
-              <Input id="sp-dob" type="date" value={form.date_of_birth} onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-gender">Gender</Label>
-              <select
-                id="sp-gender"
-                value={form.gender}
-                onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-school">Institution / School</Label>
-              <select
-                id="sp-school"
-                value={form.school}
-                onChange={(e) => {
-                  const schoolName = e.target.value;
-                  const matched = schoolOptions.find((s: any) => s.name === schoolName);
-                  setForm({
-                    ...form,
-                    school: schoolName,
-                    district: matched?.district || form.district,
-                    block: matched?.block || form.block,
-                  });
-                }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {schoolOptions.map((s: any) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-                {!schoolOptions.some((s: any) => s.name === form.school) && form.school && (
-                  <option value={form.school}>{form.school}</option>
-                )}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-district">District</Label>
-              <select
-                id="sp-district"
-                value={form.district}
-                onChange={(e) => setForm({ ...form, district: e.target.value })}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {districtOptions.map((d: string) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-block">Block</Label>
-              {blockOptions.length > 0 ? (
+        <TabsContent value="profile" className="space-y-4">
+          <SectionCard tone="ember" title="Personal & academic details" description="Keep your class, stream and career goals up to date">
+            <form onSubmit={(e) => handleSave(e, returned)} className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-name">Full name</Label>
+                <Input id="sp-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-email">Registered email</Label>
+                <Input id="sp-email" value={student.email} disabled className="bg-secondary/40" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-phone">Phone number</Label>
+                <Input id="sp-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-dob">Date of birth</Label>
+                <Input id="sp-dob" type="date" value={form.date_of_birth} onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-gender">Gender</Label>
                 <select
-                  id="sp-block"
-                  value={form.block}
-                  onChange={(e) => setForm({ ...form, block: e.target.value })}
+                  id="sp-gender"
+                  value={form.gender}
+                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
                   className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
-                  {blockOptions.map((b: string) => (
-                    <option key={b} value={b}>{b}</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-school">Institution / School</Label>
+                <select
+                  id="sp-school"
+                  value={form.school}
+                  onChange={(e) => {
+                    const schoolName = e.target.value;
+                    const matched = schoolOptions.find((s: any) => s.name === schoolName);
+                    setForm({
+                      ...form,
+                      school: schoolName,
+                      district: matched?.district || form.district,
+                      block: matched?.block || form.block,
+                    });
+                  }}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {schoolOptions.map((s: any) => (
+                    <option key={s.name} value={s.name}>
+                      {s.name}
+                    </option>
                   ))}
-                  {form.block && !blockOptions.includes(form.block) && (
-                    <option value={form.block}>{form.block}</option>
+                  {!schoolOptions.some((s: any) => s.name === form.school) && form.school && (
+                    <option value={form.school}>{form.school}</option>
                   )}
                 </select>
-              ) : (
-                <Input id="sp-block" value={form.block} onChange={(e) => setForm({ ...form, block: e.target.value })} />
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-grade">Class / Year</Label>
-              <select
-                id="sp-grade"
-                value={form.grade}
-                onChange={(e) => setForm({ ...form, grade: e.target.value })}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {classOptions.map((g: string) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-stream">Stream</Label>
-              <select
-                id="sp-stream"
-                value={form.stream}
-                onChange={(e) => setForm({ ...form, stream: e.target.value })}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {STREAMS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="sp-goals">Career interests & goals</Label>
-              <Textarea
-                id="sp-goals"
-                rows={3}
-                value={form.goals}
-                onChange={(e) => setForm({ ...form, goals: e.target.value })}
-                placeholder="Share the courses, careers or skills you want to explore"
-              />
-            </div>
-            {returned && (
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-district">District</Label>
+                <select
+                  id="sp-district"
+                  value={form.district}
+                  onChange={(e) => setForm({ ...form, district: e.target.value })}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {districtOptions.map((d: string) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-block">Block</Label>
+                {blockOptions.length > 0 ? (
+                  <select
+                    id="sp-block"
+                    value={form.block}
+                    onChange={(e) => setForm({ ...form, block: e.target.value })}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    {blockOptions.map((b: string) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                    {form.block && !blockOptions.includes(form.block) && (
+                      <option value={form.block}>{form.block}</option>
+                    )}
+                  </select>
+                ) : (
+                  <Input id="sp-block" value={form.block} onChange={(e) => setForm({ ...form, block: e.target.value })} />
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-grade">Class / Year</Label>
+                <select
+                  id="sp-grade"
+                  value={form.grade}
+                  onChange={(e) => setForm({ ...form, grade: e.target.value })}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {classOptions.map((g: string) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="sp-stream">Stream</Label>
+                <select
+                  id="sp-stream"
+                  value={form.stream}
+                  onChange={(e) => setForm({ ...form, stream: e.target.value })}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {STREAMS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="sp-correction">Correction summary for M&amp;E reviewer (required to resubmit)</Label>
-                <Input
-                  id="sp-correction"
-                  value={correctionNote}
-                  onChange={(e) => setCorrectionNote(e.target.value)}
-                  placeholder="e.g. Updated Date of Birth as per school register to 2008-05-14"
+                <Label htmlFor="sp-goals">Career interests & goals</Label>
+                <Textarea
+                  id="sp-goals"
+                  rows={3}
+                  value={form.goals}
+                  onChange={(e) => setForm({ ...form, goals: e.target.value })}
+                  placeholder="Share the courses, careers or skills you want to explore"
                 />
               </div>
-            )}
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
-              {returned ? (
-                <>
-                  <Button type="submit">
-                    <RefreshCw className="mr-1.5 h-4 w-4" /> Save &amp; resubmit to M&amp;E
-                  </Button>
-                  <Button type="button" variant="outline" onClick={(e) => handleSave(e, false)}>
-                    Save draft only
-                  </Button>
-                </>
-              ) : (
-                <Button type="submit">Save profile changes</Button>
+              {returned && (
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="sp-correction">Correction summary for M&amp;E reviewer (required to resubmit)</Label>
+                  <Input
+                    id="sp-correction"
+                    value={correctionNote}
+                    onChange={(e) => setCorrectionNote(e.target.value)}
+                    placeholder="e.g. Updated Date of Birth as per school register to 2008-05-14"
+                  />
+                </div>
               )}
-            </div>
-          </form>
-        </SectionCard>
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                {returned ? (
+                  <>
+                    <Button type="submit">
+                      <RefreshCw className="mr-1.5 h-4 w-4" /> Save &amp; resubmit to M&amp;E
+                    </Button>
+                    <Button type="button" variant="outline" onClick={(e) => handleSave(e, false)}>
+                      Save draft only
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="submit">Save profile changes</Button>
+                )}
+              </div>
+            </form>
+          </SectionCard>
+        </TabsContent>
 
-        <div className="space-y-5">
-          <SectionCard title="Assigned career coach" description="Counsellor assigned after assessment & psychometric profiling">
-            {assignedCounsellor ? (
+        <TabsContent value="tracker" className="space-y-4">
+          <SectionCard
+            tone="sky"
+            title="Registration & M&E verification tracker"
+            description="Every submitted student enters the Registration Base. Only M&E-verified students enter the Programme Base."
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-orange-300/80 bg-gradient-to-br from-orange-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-900">Step 1 · Registration Base</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-orange-950">
+                  <CheckCircle2 className="h-4 w-4 text-primary" /> Submitted
+                </p>
+                <p className="mt-1 text-xs text-orange-900/75">
+                  Reference <span className="font-medium text-foreground">{student.student_ref}</span> · Registered on {student.registered_on}
+                </p>
+              </div>
+
+              <div
+                className={`rounded-2xl border p-4 shadow-[var(--surface-shadow)] ${
+                  verified || underReview
+                    ? "border-sky-300 bg-gradient-to-br from-sky-50 via-card to-card"
+                    : returned
+                      ? "border-rose-300 bg-gradient-to-br from-rose-50 via-card to-card"
+                      : "border-amber-300 bg-gradient-to-br from-amber-50 via-card to-card"
+                }`}
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Step 2 · M&E Document Review</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                  {verified ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" /> ID document verified
+                    </>
+                  ) : returned ? (
+                    <>
+                      <ShieldAlert className="h-4 w-4 text-destructive" /> Returned / Exception
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="h-4 w-4 text-amber-600" /> {underReview ? "Under M&E review" : "Awaiting M&E check"}
+                    </>
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {student.verification_note || "An M&E officer verifies your details and attaches your ID document."}
+                </p>
+              </div>
+
+              <div
+                className={`rounded-2xl border p-4 shadow-[var(--surface-shadow)] ${
+                  verified
+                    ? "border-emerald-300 bg-gradient-to-br from-emerald-50 via-card to-card"
+                    : "border-slate-300 bg-gradient-to-br from-slate-50 via-card to-card"
+                }`}
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Step 3 · Programme Base</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                  {verified ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Active in Programme Base
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 text-muted-foreground" /> Pending M&E approval
+                    </>
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {verified ? `Verified on ${student.verified_on}` : "Automatically updates once M&E completes verification."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-300/70 bg-gradient-to-br from-violet-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <UserRound className="h-5 w-5" />
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-300 bg-violet-100 text-violet-900">
+                  <FileCheck2 className="h-4 w-4" />
                 </span>
-                <div className="text-xs">
-                  <p className="text-sm font-semibold">{assignedCounsellor.name}</p>
-                  <p className="text-muted-foreground">{assignedCounsellor.email}</p>
-                  <p className="mt-2 text-muted-foreground">{assignedCounsellor.cell}</p>
-                  <p className="mt-1 text-muted-foreground">Modes: {assignedCounsellor.mode}</p>
+                <div>
+                  <p className="text-xs font-semibold text-violet-950">Student identification document (Managed by M&E)</p>
+                  <p className="mt-0.5 text-xs text-violet-900/75">
+                    {student.id_document
+                      ? `${student.id_document.type}: ${student.id_document.name} · Uploaded by ${student.id_document.uploaded_by} on ${student.id_document.uploaded_at}`
+                      : "No ID document attached yet. Students are not required to upload ID documents themselves — your M&E coordinator uploads and verifies it."}
+                  </p>
                 </div>
               </div>
-            ) : (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                No counsellor assigned yet. Under AVENUES rules, a career coach is assigned after M&amp;E verification, assessment completion, and psychometric profiling.
-              </p>
-            )}
-            <p className="mt-4 border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
-              Even if a Super Admin reassigns you to another counsellor, your assessment and counselling history stays linked to your profile.
-            </p>
+              <Badge
+                className={
+                  student.id_document
+                    ? "border-emerald-300 bg-emerald-100 text-emerald-950"
+                    : "border-violet-300 bg-violet-100 text-violet-950"
+                }
+              >
+                {student.id_document ? "M&E Verified File" : "M&E Upload Only"}
+              </Badge>
+            </div>
           </SectionCard>
 
           <SectionCard
+            tone="neutral"
+            title={`Verification & correction history (${correctionHistory.length})`}
+            description="Chronological audit trail of M&E document checks, return remarks and resubmissions"
+            action={<History className="h-4 w-4 text-primary" />}
+          >
+            {correctionHistory.length === 0 ? (
+              <p className="py-4 text-center text-xs text-muted-foreground">No verification or correction events recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[660px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="py-2.5">Date &amp; time</th>
+                      <th>Action / Field</th>
+                      <th>Record ref</th>
+                      <th>Performed by</th>
+                      <th>Status</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {correctionHistory.map((item: any) => (
+                      <tr key={item.id} className="border-b last:border-0">
+                        <td className="py-2.5 text-muted-foreground">{formatDateTime(item.at)}</td>
+                        <td className="font-medium">{item.field_label}</td>
+                        <td className="font-mono text-[11px]">{item.student_ref}</td>
+                        <td>{item.by}</td>
+                        <td><Badge variant="outline">{String(item.record_status || "recorded").replaceAll("_", " ")}</Badge></td>
+                        <td className="text-muted-foreground">{item.reason} {item.next && item.next !== "—" ? `(${item.next})` : ""}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-4">
+          <SectionCard
+            tone="violet"
             title="Profile & notification settings"
             description="Manage your communication preferences"
             action={<Settings2 className="h-4 w-4 text-primary" />}
           >
-            <div className="space-y-3 text-xs">
+            <div className="mx-auto max-w-lg space-y-3 text-xs">
               <div className="space-y-1">
                 <Label htmlFor="sp-lang">Preferred guidance language</Label>
                 <select
@@ -407,7 +461,7 @@ export default function StudentProfileView() {
                   <option value="Hindi">Hindi</option>
                 </select>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-violet-200 bg-card p-2.5 shadow-[var(--surface-shadow-sm)]">
                 <span>Session &amp; M&amp;E email alerts</span>
                 <Switch
                   checked={form.notify_email}
@@ -417,7 +471,7 @@ export default function StudentProfileView() {
                   }}
                 />
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-violet-200 bg-card p-2.5 shadow-[var(--surface-shadow-sm)]">
                 <span>SMS appointment reminders</span>
                 <Switch
                   checked={form.notify_sms}
@@ -429,46 +483,8 @@ export default function StudentProfileView() {
               </div>
             </div>
           </SectionCard>
-        </div>
-      </div>
-
-      {/* Registration, Verification & Correction History */}
-      <SectionCard
-        title={`Verification & correction history (${correctionHistory.length})`}
-        description="Chronological audit trail of M&E document checks, return remarks and resubmissions"
-        action={<History className="h-4 w-4 text-primary" />}
-      >
-        {correctionHistory.length === 0 ? (
-          <p className="py-4 text-center text-xs text-muted-foreground">No verification or correction events recorded yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[660px] text-left text-xs">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="py-2.5">Date &amp; time</th>
-                  <th>Action / Field</th>
-                  <th>Record ref</th>
-                  <th>Performed by</th>
-                  <th>Status</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {correctionHistory.map((item: any) => (
-                  <tr key={item.id} className="border-b last:border-0">
-                    <td className="py-2.5 text-muted-foreground">{formatDateTime(item.at)}</td>
-                    <td className="font-medium">{item.field_label}</td>
-                    <td className="font-mono text-[11px]">{item.student_ref}</td>
-                    <td>{item.by}</td>
-                    <td><Badge variant="outline">{String(item.record_status || "recorded").replaceAll("_", " ")}</Badge></td>
-                    <td className="text-muted-foreground">{item.reason} {item.next && item.next !== "—" ? `(${item.next})` : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </SectionCard>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

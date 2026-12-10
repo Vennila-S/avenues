@@ -5,13 +5,11 @@ import { Link } from "@/lib/router";
 import {
   CalendarPlus,
   CheckCircle2,
-  Compass,
   Download,
   Eye,
   Lock,
   MapPin,
   MessageSquarePlus,
-  Route,
   Sparkles,
   UserRound,
   Video,
@@ -21,17 +19,17 @@ import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { StatusPill } from "@/components/common/StatusPill";
-import { FilterBar } from "@/components/common/TableControls";
+import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { requestOneOnOneSession, updateStudentAppointment } from "@/lib/demoStoreOps";
 import { downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
 import { downloadSessionReportPdf } from "@/lib/studentAssessmentEngine";
-import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 
@@ -42,7 +40,7 @@ const DEFAULT_ROADMAP = [
 ];
 
 export default function StudentCounsellingView() {
-  const { student, assessments, sessions, requests, guidance, followUps, groups, assignedCounsellor, toggleActionStep, refresh } = useStudent();
+  const { student, assessments, sessions, requests, guidance, followUps, groups, assignedCounsellor, refresh } = useStudent();
   const [requestOpen, setRequestOpen] = useState(false);
   const [followUpMode, setFollowUpMode] = useState(false);
   const [roomSession, setRoomSession] = useState<any | null>(null);
@@ -56,6 +54,23 @@ export default function StudentCounsellingView() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [sesPage, setSesPage] = useState(1);
+  const [sesPageSize, setSesPageSize] = useState(8);
+  const [grpQuery, setGrpQuery] = useState("");
+  const [grpStatus, setGrpStatus] = useState("all");
+  const [grpDateFrom, setGrpDateFrom] = useState("");
+  const [grpDateTo, setGrpDateTo] = useState("");
+  const [grpSortDir, setGrpSortDir] = useState<"asc" | "desc">("desc");
+  const [grpPage, setGrpPage] = useState(1);
+  const [grpPageSize, setGrpPageSize] = useState(8);
+  const [reqQuery, setReqQuery] = useState("");
+  const [reqStatus, setReqStatus] = useState("all");
+  const [reqPage, setReqPage] = useState(1);
+  const [reqPageSize, setReqPageSize] = useState(8);
+  const [fuQuery, setFuQuery] = useState("");
+  const [fuStatus, setFuStatus] = useState("all");
+  const [fuPage, setFuPage] = useState(1);
+  const [fuPageSize, setFuPageSize] = useState(8);
   const [form, setForm] = useState({
     preferredDate: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10),
     preferredTime: "10:30",
@@ -89,6 +104,60 @@ export default function StudentCounsellingView() {
       });
   }, [sessions, sesQuery, sesStatus, sesMode, dateFrom, dateTo, sortDir]);
 
+  const filteredGroups = useMemo(() => {
+    const q = grpQuery.trim().toLowerCase();
+    return [...groups]
+      .filter((g) => {
+        const d = String(g.completed_on || g.scheduled_date || "").slice(0, 10);
+        const textOk =
+          !q ||
+          `${g.name} ${g.group_ref} ${g.venue || ""} ${g.profile_theme || ""} ${g.objective || ""}`
+            .toLowerCase()
+            .includes(q);
+        const statusOk = grpStatus === "all" || g.status === grpStatus;
+        const fromOk = !grpDateFrom || d >= grpDateFrom;
+        const toOk = !grpDateTo || d <= grpDateTo;
+        return textOk && statusOk && fromOk && toOk;
+      })
+      .sort((a, b) => {
+        const factor = grpSortDir === "asc" ? 1 : -1;
+        return String(a.completed_on || a.scheduled_date || "").localeCompare(String(b.completed_on || b.scheduled_date || "")) * factor;
+      });
+  }, [groups, grpQuery, grpStatus, grpDateFrom, grpDateTo, grpSortDir]);
+
+  const filteredRequests = useMemo(() => {
+    const q = reqQuery.trim().toLowerCase();
+    return [...requests]
+      .filter((r) => {
+        const textOk =
+          !q ||
+          `${r.request_ref} ${r.presenting_concern || ""} ${r.status || ""} ${r.mode || ""}`
+            .toLowerCase()
+            .includes(q);
+        const statusOk = reqStatus === "all" || r.status === reqStatus;
+        return textOk && statusOk;
+      });
+  }, [requests, reqQuery, reqStatus]);
+
+  const filteredFollowUps = useMemo(() => {
+    const q = fuQuery.trim().toLowerCase();
+    return [...followUps]
+      .filter((f) => {
+        const textOk =
+          !q ||
+          `${f.objective || ""} ${f.status || ""} ${f.mode || ""} ${f.outcome_note || ""}`
+            .toLowerCase()
+            .includes(q);
+        const statusOk = fuStatus === "all" || f.status === fuStatus;
+        return textOk && statusOk;
+      });
+  }, [followUps, fuQuery, fuStatus]);
+
+  const pagedSessions = filteredSessions.slice((sesPage - 1) * sesPageSize, sesPage * sesPageSize);
+  const pagedGroups = filteredGroups.slice((grpPage - 1) * grpPageSize, grpPage * grpPageSize);
+  const pagedRequests = filteredRequests.slice((reqPage - 1) * reqPageSize, reqPage * reqPageSize);
+  const pagedFollowUps = filteredFollowUps.slice((fuPage - 1) * fuPageSize, fuPage * fuPageSize);
+
   if (!student) return null;
 
   const canViewCounselling = hasRbacPermission("student", "counselling_notes", "view");
@@ -109,7 +178,6 @@ export default function StudentCounsellingView() {
   const hasCompletedAssessment = isVerified && assessments.length > 0;
   const hasAssignedCoach = Boolean(assignedCounsellor);
   const canBookCounselling = isVerified && hasCompletedAssessment && hasAssignedCoach;
-  const pastSessions = sessions.filter((s) => s.status === "completed");
   const activeGuidance = guidance[0];
 
   function openBooking(isFollowUp = false) {
@@ -147,8 +215,8 @@ export default function StudentCounsellingView() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="One-on-one & group counselling"
-        title="Counselling, session reviews & roadmap"
-        description="Schedule 1-on-1 sessions, review what was discussed in individual and group sessions, track your next steps and Career Roadmap, and download any session report."
+        title="Counselling & session reviews"
+        description="View your assigned career coach, schedule 1-on-1 sessions, and review group counselling sessions."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
@@ -191,481 +259,645 @@ export default function StudentCounsellingView() {
         </div>
       )}
 
-      {/* Assigned Career Coach */}
-      <SectionCard title="Assigned career coach" description="Your counsellor / career coach for 1-on-1 and group sessions">
-        {assignedCounsellor ? (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-700">
-                <UserRound className="h-6 w-6" />
-              </span>
-              <div className="space-y-1 text-xs">
-                <p className="text-base font-semibold">{assignedCounsellor.name}</p>
-                <p className="text-muted-foreground">{assignedCounsellor.email}</p>
-                <p className="text-muted-foreground">{assignedCounsellor.cell}</p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  <Badge variant="outline">Online</Badge>
-                  <Badge variant="outline">In person</Badge>
-                  <Badge variant="secondary">Modes: {assignedCounsellor.mode || "Online · In person"}</Badge>
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
-                <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> Schedule 1-on-1
-              </Button>
-              <Button size="sm" variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
-                <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Request follow-up
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <p className="py-2 text-sm text-muted-foreground">
-            No career coach assigned yet. Details appear after assessment, psychometric profiling and assignment.
-          </p>
-        )}
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-[11px] text-muted-foreground">
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-          You can review permitted summaries and next steps. Confidential counsellor notes stay restricted.
-        </p>
-      </SectionCard>
+      <Tabs defaultValue="coach" className="space-y-4">
+        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
+          <TabsTrigger value="coach" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            Assign coach
+          </TabsTrigger>
+          <TabsTrigger value="sessions" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
+            1-on-1 sessions ({sessions.length})
+          </TabsTrigger>
+          <TabsTrigger value="groups" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
+            Group counselling sessions ({groups.length})
+          </TabsTrigger>
+          <TabsTrigger value="requests" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
+            Session request ({requests.length})
+          </TabsTrigger>
+          <TabsTrigger value="followups" className="rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
+            Request follow-up ({followUps.length})
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Filters + 1-on-1 table */}
-      <SectionCard
-        title={`1-on-1 sessions (${filteredSessions.length} / ${sessions.length})`}
-        description="Filter and manage appointments in table format"
-        action={
-          filteredSessions.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  downloadTableCsv(
-                    `counselling-history-${student.student_ref}`,
-                    [
-                      { key: "session_ref", label: "Ref" },
-                      { key: "date", label: "Date" },
-                      { key: "focus", label: "Focus" },
-                      { key: "mode", label: "Mode" },
-                      { key: "status", label: "Status" },
-                      { key: "counsellor", label: "Coach" },
-                    ],
-                    filteredSessions.map((s) => ({
-                      session_ref: s.session_ref || s.id,
-                      date: String(s.scheduled_for || "").slice(0, 10),
-                      focus: s.focus,
-                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
-                      status: s.status,
-                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                    })),
-                  )
-                }
-              >
-                CSV
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  downloadTableExcel(
-                    `counselling-history-${student.student_ref}`,
-                    "Counselling History",
-                    [
-                      { key: "session_ref", label: "Ref" },
-                      { key: "date", label: "Date" },
-                      { key: "focus", label: "Focus" },
-                      { key: "mode", label: "Mode" },
-                      { key: "status", label: "Status" },
-                      { key: "counsellor", label: "Coach" },
-                    ],
-                    filteredSessions.map((s) => ({
-                      session_ref: s.session_ref || s.id,
-                      date: String(s.scheduled_for || "").slice(0, 10),
-                      focus: s.focus,
-                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
-                      status: s.status,
-                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                    })),
-                  )
-                }
-              >
-                Excel
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  downloadTablePdf(
-                    `counselling-history-${student.student_ref}`,
-                    `1-on-1 Counselling History — ${student.full_name}`,
-                    `${student.student_ref} · ${student.school}`,
-                    [
-                      { key: "session_ref", label: "Ref" },
-                      { key: "date", label: "Date" },
-                      { key: "focus", label: "Focus" },
-                      { key: "mode", label: "Mode" },
-                      { key: "status", label: "Status" },
-                      { key: "counsellor", label: "Coach" },
-                    ],
-                    filteredSessions.map((s) => ({
-                      session_ref: s.session_ref || s.id,
-                      date: String(s.scheduled_for || "").slice(0, 10),
-                      focus: s.focus,
-                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
-                      status: s.status,
-                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                    })),
-                  )
-                }
-              >
-                PDF
-              </Button>
-            </div>
-          ) : null
-        }
-      >
-        {sessions.length > 0 && (
-          <FilterBar
-            searchValue={sesQuery}
-            onSearchChange={setSesQuery}
-            searchPlaceholder="Search topic, ref or summary…"
-            selects={[
-              {
-                key: "status",
-                label: "Status",
-                value: sesStatus,
-                onChange: setSesStatus,
-                options: [
-                  { value: "scheduled", label: "Scheduled" },
-                  { value: "requested", label: "Requested" },
-                  { value: "completed", label: "Completed" },
-                  { value: "cancelled", label: "Cancelled" },
-                ],
-              },
-              {
-                key: "mode",
-                label: "Mode",
-                value: sesMode,
-                onChange: setSesMode,
-                options: [
-                  { value: "online", label: "Online" },
-                  { value: "video", label: "Online video" },
-                  { value: "in_person", label: "In person" },
-                ],
-              },
-            ]}
-            dateRange={{
-              from: dateFrom,
-              to: dateTo,
-              onFromChange: setDateFrom,
-              onToChange: setDateTo,
-            }}
-            sort={{
-              value: "date",
-              dir: sortDir,
-              options: [{ value: "date", label: "Session date" }],
-              onChange: () => {},
-              onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
-            }}
-            onClearAll={() => {
-              setSesQuery("");
-              setSesStatus("all");
-              setSesMode("all");
-              setDateFrom("");
-              setDateTo("");
-            }}
-            filteredCount={filteredSessions.length}
-            totalCount={sessions.length}
-          />
-        )}
-
-        <div className="mt-3 overflow-x-auto rounded-xl border border-border">
-          <table className="min-w-full text-left text-xs">
-            <thead className="bg-secondary/40 text-[10px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5 font-semibold">Ref</th>
-                <th className="px-3 py-2.5 font-semibold">Date</th>
-                <th className="px-3 py-2.5 font-semibold">Focus</th>
-                <th className="px-3 py-2.5 font-semibold">Mode</th>
-                <th className="px-3 py-2.5 font-semibold">Status</th>
-                <th className="px-3 py-2.5 font-semibold">Coach</th>
-                <th className="px-3 py-2.5 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredSessions.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    No 1-on-1 appointments match your filters.
-                  </td>
-                </tr>
-              ) : (
-                filteredSessions.map((session) => {
-                  const isOnline = session.mode === "video" || session.mode === "online";
-                  return (
-                    <tr key={session.id} className="border-t border-border/70 align-top hover:bg-secondary/20">
-                      <td className="px-3 py-2.5 font-mono text-[10px]">{session.session_ref || session.id}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(session.scheduled_for, "d MMM yyyy, HH:mm")}</td>
-                      <td className="px-3 py-2.5 max-w-[220px]">
-                        <p className="font-medium">{session.focus}</p>
-                        {session.permitted_summary ? (
-                          <p className="mt-0.5 line-clamp-2 text-[10px] text-muted-foreground">{session.permitted_summary}</p>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1">
-                          {isOnline ? <Video className="h-3 w-3" /> : <MapPin className="h-3 w-3" />}
-                          {isOnline ? "Online" : "In person"}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5"><StatusPill value={session.status} /></td>
-                      <td className="px-3 py-2.5">{session.counsellor_name || assignedCounsellor?.name || "—"}</td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex flex-wrap gap-1">
-                          {session.status === "scheduled" && isOnline && (
-                            <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setRoomSession(session)}>
-                              Join
-                            </Button>
-                          )}
-                          {(session.status === "scheduled" || session.status === "requested") && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 px-2 text-[10px]"
-                                onClick={() => {
-                                  setReschedSession(session);
-                                  setReschedDate(String(session.scheduled_for || "").slice(0, 10) || new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10));
-                                  setReschedTime("11:00");
-                                }}
-                              >
-                                Reschedule
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 px-2 text-[10px]"
-                                onClick={() => {
-                                  updateStudentAppointment(session.id, "cancel");
-                                  refresh();
-                                  toast.success("Appointment cancelled");
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                            </>
-                          )}
-                          <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setReviewModal({ kind: "individual", item: session })}>
-                            <Eye className="mr-1 h-3 w-3" /> Review
-                          </Button>
-                          <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => handleDownloadSession(session, "individual")}>
-                            <Download className="mr-1 h-3 w-3" /> PDF
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </SectionCard>
-
-      {/* Group sessions table */}
-      <SectionCard
-        title={`Group counselling sessions (${groups.length})`}
-        description="Profile-based group sessions after career assessment"
-      >
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="min-w-full text-left text-xs">
-            <thead className="bg-secondary/40 text-[10px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5 font-semibold">Group</th>
-                <th className="px-3 py-2.5 font-semibold">Date</th>
-                <th className="px-3 py-2.5 font-semibold">Venue</th>
-                <th className="px-3 py-2.5 font-semibold">Profile</th>
-                <th className="px-3 py-2.5 font-semibold">Attendance</th>
-                <th className="px-3 py-2.5 font-semibold">Status</th>
-                <th className="px-3 py-2.5 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {groups.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    Not currently enrolled in a group counselling session.
-                  </td>
-                </tr>
-              ) : (
-                groups.map((grp) => (
-                  <tr key={grp.id} className="border-t border-border/70 align-top hover:bg-secondary/20">
-                    <td className="px-3 py-2.5">
-                      <p className="font-semibold">{grp.name}</p>
-                      <p className="font-mono text-[10px] text-muted-foreground">{grp.group_ref}</p>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      {grp.scheduled_date}{grp.start_time ? ` · ${grp.start_time}` : ""}
-                    </td>
-                    <td className="px-3 py-2.5 max-w-[180px]">
-                      {grp.venue || "—"}
-                      {grp.block ? <span className="block text-[10px] text-muted-foreground">{grp.block}</span> : null}
-                    </td>
-                    <td className="px-3 py-2.5">{grp.profile_theme || "—"}</td>
-                    <td className="px-3 py-2.5">
-                      <Badge variant={grp.myAttendance === "present" ? "default" : "outline"}>
-                        {grp.myAttendance || "scheduled"}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-2.5"><StatusPill value={grp.status} /></td>
-                    <td className="px-3 py-2.5">
-                      <div className="flex flex-wrap gap-1">
-                        <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setReviewModal({ kind: "group", item: grp })}>
-                          <Eye className="mr-1 h-3 w-3" /> Review
-                        </Button>
-                        <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => handleDownloadSession(grp, "group")}>
-                          <Download className="mr-1 h-3 w-3" /> PDF
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </SectionCard>
-
-      {/* Career Action Plan + Student Career Roadmap + Follow-up Schedule */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard
-          title="Career roadmap & individual action plan"
-          description={activeGuidance ? `Shared by ${activeGuidance.counsellor_name || assignedCounsellor.name} · Status: ${activeGuidance.status}` : "Personalised phased roadmap & next steps"}
-        >
-          {activeGuidance ? (
-            <div className="space-y-4 text-xs">
-              <p className="leading-relaxed text-muted-foreground">{activeGuidance.summary}</p>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Recommended courses</p>
-                  <ul className="mt-1.5 space-y-1">
-                    {(activeGuidance.recommended_courses || ["B.Sc. Nursing / Allied Health", "B.Sc. Life Sciences"]).map((c: string) => (
-                      <li key={c} className="flex items-center gap-1.5">
-                        <Compass className="h-3 w-3 text-primary" /> {c}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="rounded-xl border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Suggested institutions</p>
-                  <ul className="mt-1.5 space-y-1">
-                    {(activeGuidance.recommended_institutions || ["NEIGRIHMS Shillong", "Lady Keane College"]).map((inst: string) => (
-                      <li key={inst}>• {inst}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Next steps to complete (click to toggle progress)</p>
-                {(activeGuidance.action_steps || []).map((st: any, idx: number) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      toggleActionStep(activeGuidance.id, idx);
-                      toast.success(st.done ? "Marked step as pending" : "Marked next step completed!");
-                    }}
-                    className="flex w-full items-start gap-2.5 rounded-lg border bg-secondary/20 p-2.5 text-left transition-colors hover:border-primary/40"
-                  >
-                    <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${st.done ? "text-emerald-600" : "text-muted-foreground"}`} />
-                    <div>
-                      <p className={`font-medium ${st.done ? "line-through text-muted-foreground" : ""}`}>{st.step}</p>
-                      <p className="text-[10.5px] text-muted-foreground">Target: {st.timeline}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p className="py-4 text-sm text-muted-foreground">
-              Your counsellor will publish your individual career action plan and roadmap here after your session.
-            </p>
-          )}
-        </SectionCard>
-
-        <div className="space-y-4">
+        <TabsContent value="coach" className="space-y-4">
           <SectionCard
-            title="Phased student career roadmap"
-            description="Step-by-step progression from exploration to admission"
-            action={<Route className="h-4 w-4 text-primary" />}
+            tone="ember"
+            title="Assigned career coach"
+            description="Your counsellor / career coach for 1-on-1 and group sessions"
+            action={
+              <div className="flex flex-wrap gap-1.5">
+                <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
+                  <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> Schedule 1-on-1
+                </Button>
+                <Button size="sm" variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
+                  <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Request follow-up
+                </Button>
+              </div>
+            }
           >
-            <div className="space-y-2.5 text-xs">
-              {(pastSessions[0]?.career_roadmap || DEFAULT_ROADMAP).map((ph: any) => (
-                <div key={ph.phase} className="rounded-xl border p-3">
-                  <p className="font-semibold text-primary">{ph.phase}</p>
-                  <p className="text-[11px] font-medium">{ph.focus}</p>
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-muted-foreground">
-                    {(ph.steps || []).map((s: string) => (
-                      <li key={s}>{s}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            <div className="space-y-4">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[880px] table-fixed text-left text-xs">
+                  <colgroup>
+                    <col className="w-[22%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[16%]" />
+                    <col className="w-[16%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[14%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="px-3 py-2.5 align-middle font-medium">Coach</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Email</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Contact</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Modes</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Status</th>
+                      <th className="px-3 py-2.5 align-middle text-right font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {assignedCounsellor ? (
+                      <tr className="border-b last:border-0">
+                        <td className="px-3 py-3 align-middle">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-700">
+                              <UserRound className="h-4 w-4" />
+                            </span>
+                            <span className="font-medium">{assignedCounsellor.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">{assignedCounsellor.email || "—"}</td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">{assignedCounsellor.cell || "—"}</td>
+                        <td className="px-3 py-3 align-middle">
+                          <Badge variant="outline">{assignedCounsellor.mode || "Online · In person"}</Badge>
+                        </td>
+                        <td className="px-3 py-3 align-middle">
+                          <Badge>Assigned</Badge>
+                        </td>
+                        <td className="px-3 py-3 align-middle text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                            <Button size="sm" variant="ghost" className="h-7 px-2" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
+                              Schedule
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 px-2" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
+                              Follow-up
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">
+                          No career coach assigned yet. Details appear after assessment, psychometric profiling and assignment.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-[11px] text-muted-foreground">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                You can review permitted summaries and next steps. Confidential counsellor notes stay restricted.
+              </p>
             </div>
           </SectionCard>
+        </TabsContent>
 
+        <TabsContent value="sessions" className="space-y-4">
           <SectionCard
-            title="Follow-up schedule & next steps"
-            description="Track follow-up milestones agreed with your counsellor"
+            tone="emerald"
+            title={`1-on-1 sessions (${filteredSessions.length} / ${sessions.length})`}
+            description="Filter and manage appointments in table format"
+          >
+            <div className="space-y-4">
+              <FilterBar
+                searchValue={sesQuery}
+                onSearchChange={(v) => {
+                  setSesQuery(v);
+                  setSesPage(1);
+                }}
+                searchPlaceholder="Search topic, ref or summary…"
+                selects={[
+                  {
+                    key: "status",
+                    label: "Status",
+                    value: sesStatus,
+                    onChange: (v) => {
+                      setSesStatus(v);
+                      setSesPage(1);
+                    },
+                    options: [
+                      { value: "scheduled", label: "Scheduled" },
+                      { value: "requested", label: "Requested" },
+                      { value: "completed", label: "Completed" },
+                      { value: "cancelled", label: "Cancelled" },
+                    ],
+                  },
+                  {
+                    key: "mode",
+                    label: "Mode",
+                    value: sesMode,
+                    onChange: (v) => {
+                      setSesMode(v);
+                      setSesPage(1);
+                    },
+                    options: [
+                      { value: "online", label: "Online" },
+                      { value: "video", label: "Online video" },
+                      { value: "in_person", label: "In person" },
+                    ],
+                  },
+                ]}
+                dateRange={{
+                  from: dateFrom,
+                  to: dateTo,
+                  onFromChange: (v) => {
+                    setDateFrom(v);
+                    setSesPage(1);
+                  },
+                  onToChange: (v) => {
+                    setDateTo(v);
+                    setSesPage(1);
+                  },
+                }}
+                sort={{
+                  value: "date",
+                  dir: sortDir,
+                  options: [{ value: "date", label: "Session date" }],
+                  onChange: () => {},
+                  onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
+                }}
+                onClearAll={() => {
+                  setSesQuery("");
+                  setSesStatus("all");
+                  setSesMode("all");
+                  setDateFrom("");
+                  setDateTo("");
+                  setSesPage(1);
+                }}
+                filteredCount={filteredSessions.length}
+                totalCount={sessions.length}
+              />
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[960px] table-fixed text-left text-xs">
+                  <colgroup>
+                    <col className="w-[12%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[24%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[18%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="px-3 py-2.5 align-middle font-medium">Ref</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Date</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Focus / Summary</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Mode</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Status</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Coach</th>
+                      <th className="px-3 py-2.5 align-middle text-right font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedSessions.map((session) => {
+                      const isOnline = session.mode === "video" || session.mode === "online";
+                      return (
+                        <tr key={session.id} className="border-b last:border-0">
+                          <td className="px-3 py-3 align-middle font-mono font-medium">{session.session_ref || session.id}</td>
+                          <td className="px-3 py-3 align-middle whitespace-nowrap text-muted-foreground">
+                            {formatDate(session.scheduled_for, "d MMM yyyy, HH:mm")}
+                          </td>
+                          <td className="px-3 py-3 align-middle">
+                            <p className="font-medium leading-snug">{session.focus}</p>
+                            {session.permitted_summary ? (
+                              <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-muted-foreground">{session.permitted_summary}</p>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-3 align-middle whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-muted-foreground">
+                              {isOnline ? <Video className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
+                              {isOnline ? "Online" : "In person"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 align-middle">
+                            <StatusPill value={session.status} />
+                          </td>
+                          <td className="px-3 py-3 align-middle text-muted-foreground">
+                            {session.counsellor_name || assignedCounsellor?.name || "—"}
+                          </td>
+                          <td className="px-3 py-3 align-middle text-right">
+                            <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                              {session.status === "scheduled" && isOnline && (
+                                <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => setRoomSession(session)}>
+                                  Join
+                                </Button>
+                              )}
+                              {(session.status === "scheduled" || session.status === "requested") && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-7 px-2"
+                                    onClick={() => {
+                                      setReschedSession(session);
+                                      setReschedDate(
+                                        String(session.scheduled_for || "").slice(0, 10) ||
+                                          new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10),
+                                      );
+                                      setReschedTime("11:00");
+                                    }}
+                                  >
+                                    Reschedule
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-7 px-2"
+                                    onClick={() => {
+                                      updateStudentAppointment(session.id, "cancel");
+                                      refresh();
+                                      toast.success("Appointment cancelled");
+                                    }}
+                                  >
+                                    Cancel
+                                  </Button>
+                                </>
+                              )}
+                              <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setReviewModal({ kind: "individual", item: session })}>
+                                <Eye className="mr-1 h-3.5 w-3.5" /> Review
+                              </Button>
+                              <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => handleDownloadSession(session, "individual")}>
+                                <Download className="mr-1 h-3.5 w-3.5" /> PDF
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {pagedSessions.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
+                          No 1-on-1 appointments match your active filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <PaginationBar
+                page={sesPage}
+                pageSize={sesPageSize}
+                total={filteredSessions.length}
+                onPageChange={setSesPage}
+                onPageSizeChange={setSesPageSize}
+              />
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="groups" className="space-y-4">
+          <SectionCard
+            tone="violet"
+            title={`Group counselling sessions (${filteredGroups.length} / ${groups.length})`}
+            description="Filter and manage profile-based group sessions"
+          >
+            <div className="space-y-4">
+              <FilterBar
+                searchValue={grpQuery}
+                onSearchChange={(v) => {
+                  setGrpQuery(v);
+                  setGrpPage(1);
+                }}
+                searchPlaceholder="Search group, venue or profile…"
+                selects={[
+                  {
+                    key: "status",
+                    label: "Status",
+                    value: grpStatus,
+                    onChange: (v) => {
+                      setGrpStatus(v);
+                      setGrpPage(1);
+                    },
+                    options: [
+                      { value: "scheduled", label: "Scheduled" },
+                      { value: "planned", label: "Planned" },
+                      { value: "completed", label: "Completed" },
+                      { value: "cancelled", label: "Cancelled" },
+                    ],
+                  },
+                ]}
+                dateRange={{
+                  from: grpDateFrom,
+                  to: grpDateTo,
+                  onFromChange: (v) => {
+                    setGrpDateFrom(v);
+                    setGrpPage(1);
+                  },
+                  onToChange: (v) => {
+                    setGrpDateTo(v);
+                    setGrpPage(1);
+                  },
+                }}
+                sort={{
+                  value: "date",
+                  dir: grpSortDir,
+                  options: [{ value: "date", label: "Session date" }],
+                  onChange: () => {},
+                  onToggleDir: () => setGrpSortDir((d) => (d === "asc" ? "desc" : "asc")),
+                }}
+                onClearAll={() => {
+                  setGrpQuery("");
+                  setGrpStatus("all");
+                  setGrpDateFrom("");
+                  setGrpDateTo("");
+                  setGrpPage(1);
+                }}
+                filteredCount={filteredGroups.length}
+                totalCount={groups.length}
+              />
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[960px] table-fixed text-left text-xs">
+                  <colgroup>
+                    <col className="w-[20%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[18%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[14%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="px-3 py-2.5 align-middle font-medium">Group</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Date</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Venue</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Profile</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Attendance</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Status</th>
+                      <th className="px-3 py-2.5 align-middle text-right font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedGroups.map((grp) => (
+                      <tr key={grp.id} className="border-b last:border-0">
+                        <td className="px-3 py-3 align-middle">
+                          <p className="font-medium leading-snug">{grp.name}</p>
+                          <p className="font-mono text-[10px] text-muted-foreground">{grp.group_ref}</p>
+                        </td>
+                        <td className="px-3 py-3 align-middle whitespace-nowrap text-muted-foreground">
+                          {grp.scheduled_date}
+                          {grp.start_time ? ` · ${grp.start_time}` : ""}
+                        </td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">
+                          {grp.venue || "—"}
+                          {grp.block ? <span className="mt-0.5 block text-[10px]">{grp.block}</span> : null}
+                        </td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">{grp.profile_theme || "—"}</td>
+                        <td className="px-3 py-3 align-middle">
+                          <Badge variant={grp.myAttendance === "present" ? "default" : "outline"}>
+                            {grp.myAttendance || "scheduled"}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-3 align-middle">
+                          <StatusPill value={grp.status} />
+                        </td>
+                        <td className="px-3 py-3 align-middle text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setReviewModal({ kind: "group", item: grp })}>
+                              <Eye className="mr-1 h-3.5 w-3.5" /> Review
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => handleDownloadSession(grp, "group")}>
+                              <Download className="mr-1 h-3.5 w-3.5" /> PDF
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {pagedGroups.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
+                          No group counselling sessions match your active filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <PaginationBar
+                page={grpPage}
+                pageSize={grpPageSize}
+                total={filteredGroups.length}
+                onPageChange={setGrpPage}
+                onPageSizeChange={setGrpPageSize}
+              />
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="requests" className="space-y-4">
+          <SectionCard
+            tone="sky"
+            title={`Session request (${filteredRequests.length} / ${requests.length})`}
+            description="Requests sent to your counsellor queue"
             action={
-              <Button size="sm" variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
-                Request follow-up
+              <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
+                <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> New session request
               </Button>
             }
           >
-            {followUps.length === 0 ? (
-              <p className="py-3 text-xs text-muted-foreground">No follow-ups scheduled yet.</p>
-            ) : (
-              <div className="space-y-2.5 text-xs">
-                {followUps.map((fu) => (
-                  <div key={fu.id} className="rounded-xl border p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{fu.objective}</span>
-                      <StatusPill value={fu.status} />
-                    </div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      Due: {fu.due_date} · Mode: {fu.mode?.replaceAll("_", " ")}
-                    </p>
-                    {fu.outcome_note && <p className="mt-1 text-[11px] text-emerald-700">{fu.outcome_note}</p>}
-                  </div>
-                ))}
-              </div>
-            )}
-          </SectionCard>
-        </div>
-      </div>
+            <div className="space-y-4">
+              <FilterBar
+                searchValue={reqQuery}
+                onSearchChange={(v) => {
+                  setReqQuery(v);
+                  setReqPage(1);
+                }}
+                searchPlaceholder="Search request ref or concern…"
+                selects={[
+                  {
+                    key: "status",
+                    label: "Status",
+                    value: reqStatus,
+                    onChange: (v) => {
+                      setReqStatus(v);
+                      setReqPage(1);
+                    },
+                    options: [
+                      { value: "pending", label: "Pending" },
+                      { value: "approved", label: "Approved" },
+                      { value: "scheduled", label: "Scheduled" },
+                      { value: "rejected", label: "Rejected" },
+                    ],
+                  },
+                ]}
+                onClearAll={() => {
+                  setReqQuery("");
+                  setReqStatus("all");
+                  setReqPage(1);
+                }}
+                filteredCount={filteredRequests.length}
+                totalCount={requests.length}
+              />
 
-      {requests.length > 0 && (
-        <SectionCard title="My session requests" description="Requests sent to your counsellor queue">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {requests.map((req) => (
-              <div key={req.id} className="rounded-xl border p-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{req.request_ref}</span>
-                  <StatusPill value={req.status} />
-                </div>
-                <p className="mt-1">{req.presenting_concern}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Preferred: {req.appointment_date || req.request_date} · {req.mode?.replaceAll("_", " ")}
-                </p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[800px] table-fixed text-left text-xs">
+                  <colgroup>
+                    <col className="w-[16%]" />
+                    <col className="w-[36%]" />
+                    <col className="w-[18%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[15%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="px-3 py-2.5 align-middle font-medium">Ref</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Concern / Focus</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Preferred date</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Mode</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedRequests.map((req) => (
+                      <tr key={req.id} className="border-b last:border-0">
+                        <td className="px-3 py-3 align-middle font-mono font-medium">{req.request_ref}</td>
+                        <td className="px-3 py-3 align-middle truncate text-muted-foreground">{req.presenting_concern}</td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">{req.appointment_date || req.request_date || "—"}</td>
+                        <td className="px-3 py-3 align-middle capitalize text-muted-foreground">{req.mode?.replaceAll("_", " ") || "—"}</td>
+                        <td className="px-3 py-3 align-middle">
+                          <StatusPill value={req.status} />
+                        </td>
+                      </tr>
+                    ))}
+                    {pagedRequests.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
+                          No session requests match your active filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
-        </SectionCard>
-      )}
+
+              <PaginationBar
+                page={reqPage}
+                pageSize={reqPageSize}
+                total={filteredRequests.length}
+                onPageChange={setReqPage}
+                onPageSizeChange={setReqPageSize}
+              />
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="followups" className="space-y-4">
+          <SectionCard
+            tone="amber"
+            title={`Request follow-up (${filteredFollowUps.length} / ${followUps.length})`}
+            description="Track follow-up milestones and request another session with your career coach"
+            action={
+              <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
+                <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Request follow-up
+              </Button>
+            }
+          >
+            <div className="space-y-4">
+              <FilterBar
+                searchValue={fuQuery}
+                onSearchChange={(v) => {
+                  setFuQuery(v);
+                  setFuPage(1);
+                }}
+                searchPlaceholder="Search follow-up objective or notes…"
+                selects={[
+                  {
+                    key: "status",
+                    label: "Status",
+                    value: fuStatus,
+                    onChange: (v) => {
+                      setFuStatus(v);
+                      setFuPage(1);
+                    },
+                    options: [
+                      { value: "open", label: "Open" },
+                      { value: "due", label: "Due" },
+                      { value: "overdue", label: "Overdue" },
+                      { value: "closed", label: "Closed" },
+                    ],
+                  },
+                ]}
+                onClearAll={() => {
+                  setFuQuery("");
+                  setFuStatus("all");
+                  setFuPage(1);
+                }}
+                filteredCount={filteredFollowUps.length}
+                totalCount={followUps.length}
+              />
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[800px] table-fixed text-left text-xs">
+                  <colgroup>
+                    <col className="w-[34%]" />
+                    <col className="w-[16%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[22%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="px-3 py-2.5 align-middle font-medium">Objective</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Due date</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Mode</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Status</th>
+                      <th className="px-3 py-2.5 align-middle font-medium">Outcome note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedFollowUps.map((fu) => (
+                      <tr key={fu.id} className="border-b last:border-0">
+                        <td className="px-3 py-3 align-middle font-medium">{fu.objective}</td>
+                        <td className="px-3 py-3 align-middle text-muted-foreground">{fu.due_date || "—"}</td>
+                        <td className="px-3 py-3 align-middle capitalize text-muted-foreground">
+                          {fu.mode?.replaceAll("_", " ") || "—"}
+                        </td>
+                        <td className="px-3 py-3 align-middle">
+                          <StatusPill value={fu.status} />
+                        </td>
+                        <td className="px-3 py-3 align-middle truncate text-muted-foreground">
+                          {fu.outcome_note || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                    {pagedFollowUps.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
+                          No follow-ups match your active filters. Use Request follow-up to send one to your coach.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <PaginationBar
+                page={fuPage}
+                pageSize={fuPageSize}
+                total={filteredFollowUps.length}
+                onPageChange={setFuPage}
+                onPageSizeChange={setFuPageSize}
+              />
+            </div>
+          </SectionCard>
+        </TabsContent>
+      </Tabs>
 
       {/* Full Session Review Modal (Individual or Group) */}
       <Dialog open={!!reviewModal} onOpenChange={(open) => !open && setReviewModal(null)}>
@@ -684,8 +916,8 @@ export default function StudentCounsellingView() {
               </DialogHeader>
 
               <div className="space-y-4 text-xs">
-                <div className="rounded-xl bg-secondary/40 p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">1. What we discussed</p>
+                <div className="rounded-xl border border-sky-300/70 bg-gradient-to-br from-sky-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-800">1. What we discussed</p>
                   <p className="mt-1.5 leading-relaxed">
                     {reviewModal.kind === "group"
                       ? reviewModal.item.common_discussion || reviewModal.item.objective
@@ -710,22 +942,22 @@ export default function StudentCounsellingView() {
                   )}
                 </div>
 
-                <div className="rounded-xl border p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">2. Counsellor recommendations</p>
-                  <p className="mt-1.5 leading-relaxed text-muted-foreground">
+                <div className="rounded-xl border border-amber-300/70 bg-gradient-to-br from-amber-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-900">2. Counsellor recommendations</p>
+                  <p className="mt-1.5 leading-relaxed text-amber-950/80">
                     {reviewModal.item.recommendations || activeGuidance?.summary || "Follow aligned subject & college checklist."}
                   </p>
                 </div>
 
-                <div className="rounded-xl border p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">3. Steps for student to do next</p>
+                <div className="rounded-xl border border-emerald-300/70 bg-gradient-to-br from-emerald-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">3. Steps for student to do next</p>
                   <div className="mt-2 space-y-2">
                     {(
                       (reviewModal.kind === "group" ? reviewModal.item.next_steps_list : reviewModal.item.next_steps) ||
                       activeGuidance?.action_steps?.map((s: any) => ({ task: s.step, timeline: s.timeline, done: s.done })) ||
                       []
                     ).map((st: any, idx: number) => (
-                      <div key={idx} className="flex items-start gap-2 rounded-lg bg-secondary/30 p-2.5">
+                      <div key={idx} className="flex items-start gap-2 rounded-lg border border-emerald-200/70 bg-card p-2.5">
                         <CheckCircle2 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${st.done ? "text-emerald-600" : "text-muted-foreground"}`} />
                         <div>
                           <p className="font-medium">{st.task}</p>
@@ -736,12 +968,12 @@ export default function StudentCounsellingView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border p-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">4. Career roadmap</p>
+                <div className="rounded-xl border border-violet-300/70 bg-gradient-to-br from-violet-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-800">4. Career roadmap</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
                     {(reviewModal.item.career_roadmap?.length ? reviewModal.item.career_roadmap : DEFAULT_ROADMAP).map((ph: any) => (
-                      <div key={ph.phase} className="rounded-lg border bg-background p-2.5">
-                        <p className="font-semibold text-primary">{ph.phase}</p>
+                      <div key={ph.phase} className="rounded-lg border border-violet-200 bg-card p-2.5 shadow-[var(--surface-shadow-sm)]">
+                        <p className="font-semibold text-violet-900">{ph.phase}</p>
                         <p className="mt-0.5 text-[11px] font-medium">{ph.focus}</p>
                         <ul className="mt-1 list-disc space-y-0.5 pl-3.5 text-[10.5px] text-muted-foreground">
                           {(ph.steps || []).map((s: string) => <li key={s}>{s}</li>)}
@@ -769,7 +1001,7 @@ export default function StudentCounsellingView() {
           <DialogHeader>
             <DialogTitle>{followUpMode ? "Request a follow-up session" : "Schedule 1-on-1 counselling session"}</DialogTitle>
             <DialogDescription>
-              Sent directly to {assignedCounsellor.name} for confirmation.
+              Sent directly to {assignedCounsellor?.name || "your career coach"} for confirmation.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleBook} className="space-y-4">
@@ -869,7 +1101,7 @@ export default function StudentCounsellingView() {
           <DialogHeader>
             <DialogTitle>Online 1-on-1 Counselling Room</DialogTitle>
             <DialogDescription>
-              {roomSession?.counsellor_name || assignedCounsellor.name} · {roomSession?.focus}
+              {roomSession?.counsellor_name || assignedCounsellor?.name || "Career coach"} · {roomSession?.focus}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl border border-primary/20 bg-secondary/40 p-5 text-center text-xs">

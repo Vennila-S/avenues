@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import {
-  ArrowRight,
   Banknote,
   BookOpen,
   Brain,
   Briefcase,
   CalendarClock,
-  CheckCircle2,
   Compass,
   FileText,
   Heart,
@@ -146,32 +144,6 @@ export default function StudentDashboardView() {
     .sort((a, b) => b.score - a.score)
     .slice(0, 8);
 
-  const journeySteps = [
-    { label: "Self-registration submitted", done: true, detail: "In Registration Base" },
-    {
-      label: "M&E ID verification",
-      done: verified,
-      detail: verified ? "In Programme Base" : student.registration_status === "returned" ? "Returned for fix" : "Awaiting M&E review",
-    },
-    {
-      label: "Assessment & test code",
-      done: hasAssessment,
-      detail: hasAssessment ? `${latest.mbti_type || "Completed"} · Attempt #${latest.attempt_number || 1}` : canStartWithCode ? `Code ${student.test_code}` : "Unlocks after M&E",
-    },
-    {
-      label: "Profiling & coach assignment",
-      done: Boolean(assignedCounsellor),
-      detail: assignedCounsellor ? assignedCounsellor.name : hasAssessment ? "Awaiting assignment" : "Unlocks after test",
-    },
-    {
-      label: "Counselling & action plan",
-      done: Boolean(activeGuidance) || sessions.some((s) => s.status === "completed") || groups.some((g) => g.status === "completed"),
-      detail: activeGuidance ? `${pendingMilestones} milestone(s) pending` : assignedCounsellor ? "Schedule with coach" : "Unlocks after assignment",
-    },
-  ];
-  const completedSteps = journeySteps.filter((s) => s.done).length;
-  const progressPct = Math.round((completedSteps / journeySteps.length) * 100);
-
   const resultTiles = hasAssessment
     ? [
         {
@@ -261,63 +233,6 @@ export default function StudentDashboardView() {
         }
       />
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/[0.07] via-card to-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span
-              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${verified ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}
-            >
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-heading text-base font-semibold">Your career journey</h2>
-                <Badge variant={verified ? "default" : "secondary"}>
-                  {verified ? "Verified · Programme Base" : student.registration_status.replaceAll("_", " ")}
-                </Badge>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {verified
-                  ? `Verified by M&E on ${student.verified_on || "record"}. Results below unlock after your assessment.`
-                  : "Your record is in the Registration Base until M&E verifies your ID."}
-              </p>
-            </div>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/student/profile">
-              Profile details <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-            </Link>
-          </Button>
-        </div>
-        <div className="mt-4 border-t border-border/60 pt-4">
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-medium">Journey progress</span>
-            <span className="text-muted-foreground">
-              {completedSteps} of {journeySteps.length} · {progressPct}%
-            </span>
-          </div>
-          <Progress value={progressPct} className="h-2.5" />
-          <div className="avenues-grid-nav mt-3">
-            {journeySteps.map((step, i) => (
-              <div
-                key={step.label}
-                className={`avenues-inset-card px-2.5 py-2 text-[11px] ${step.done ? "border-emerald-300 bg-gradient-to-br from-emerald-50 to-card" : ""}`}
-              >
-                <p className="flex items-start gap-1 font-medium">
-                  {step.done ? (
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  ) : (
-                    <span className="shrink-0 text-muted-foreground">{i + 1}.</span>
-                  )}
-                  <span className="leading-snug">{step.label}</span>
-                </p>
-                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{step.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
       <div className="avenues-grid-3">
         <StatCard
           tone={hasAssessment ? "emerald" : canStartWithCode ? "amber" : "default"}
@@ -359,6 +274,7 @@ export default function StudentDashboardView() {
       {hasAssessment ? (
         <>
           <SectionCard
+            tone="sky"
             title="Student result"
             description="Personality, Interest, Motivation, Learning Style & Aptitude from your assessment"
             action={
@@ -387,25 +303,30 @@ export default function StudentDashboardView() {
           </SectionCard>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <SectionCard title="Top 5 suggested suitable careers" description="Ranked from your psychometric & cluster scores">
+            <SectionCard tone="ember" title="Top 5 suggested suitable careers" description="Ranked from your psychometric & cluster scores">
               <div className="space-y-2">
                 {topCareers.map((career, idx) => (
-                  <div key={career.id} className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">
+                  <div
+                    key={career.id}
+                    className="flex items-center gap-3 rounded-xl border border-orange-200/80 bg-gradient-to-r from-orange-50/80 via-card to-card px-3 py-2.5 shadow-[var(--surface-shadow-sm)]"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-orange-300 bg-orange-100 text-xs font-bold text-orange-950">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{career.title}</p>
                       <p className="text-[11px] text-muted-foreground">Suitability {career.score}%</p>
                     </div>
-                    <Badge variant="outline">{CAREER_STATUS_LABEL[career.status] || "Explored"}</Badge>
+                    <Badge className="border-orange-300 bg-orange-100 text-orange-950">
+                      {CAREER_STATUS_LABEL[career.status] || "Explored"}
+                    </Badge>
                   </div>
                 ))}
                 {!topCareers.length && <p className="text-sm text-muted-foreground">No career matches yet.</p>}
               </div>
             </SectionCard>
 
-            <SectionCard title="Streams & subject mapping" description="Primary / secondary stream with strongest subjects">
+            <SectionCard tone="emerald" title="Streams & subject mapping" description="Primary / secondary stream with strongest subjects">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Recommended primary stream</p>
@@ -442,6 +363,7 @@ export default function StudentDashboardView() {
 
           {outcomes.macro && (
             <SectionCard
+              tone="violet"
               title={`Macro level profiling · ${outcomes.macro.shortLabel}`}
               description={outcomes.macro.label}
             >
@@ -489,6 +411,7 @@ export default function StudentDashboardView() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <SectionCard
+              tone="sky"
               title="Upcoming group counselling"
               description="Post career assessment — profile-based on-ground / group sessions"
               action={
@@ -520,6 +443,7 @@ export default function StudentDashboardView() {
             </SectionCard>
 
             <SectionCard
+              tone="ember"
               title="Upcoming 1-to-1 session"
               description={assignedCounsellor ? `With ${assignedCounsellor.name}` : "Assigned career coach required"}
               action={
@@ -551,25 +475,10 @@ export default function StudentDashboardView() {
             </SectionCard>
           </div>
         </>
-      ) : (
-        <SectionCard title="Assessment results unlock next" description="Complete your 106-question assessment to see careers, streams, macro profile and skills">
-          <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {verified
-                ? `Your test code (${student.test_code || "pending"}) is ready. Personality, Top 5 careers, streams and macro profiling appear on this dashboard after you submit.`
-                : "M&E verification into the Programme Base is required before assessments and counselling."}
-            </p>
-            <Button asChild size="sm">
-              <Link to={verified ? "/student/assessments" : "/student/profile"}>
-                {verified ? "Enter test code & start" : "Check verification"}
-              </Link>
-            </Button>
-          </div>
-        </SectionCard>
-      )}
+      ) : null}
 
-      <SectionCard title="Explore your workspace" description="Libraries and tools for deeper planning">
-        <div className="avenues-grid-nav">
+      <SectionCard tone="amber" title="Explore your workspace" description="Libraries and tools for deeper planning">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {QUICK_LINKS.map((item, index) => (
             <InsetNavCard
               key={item.to}
@@ -578,6 +487,7 @@ export default function StudentDashboardView() {
               description={item.desc}
               icon={item.icon}
               index={index}
+              size="lg"
             />
           ))}
         </div>
