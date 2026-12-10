@@ -38,12 +38,20 @@ import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/re
 import { hasRbacPermission } from "@/lib/rbac";
 import { formatDate } from "@/lib/format";
 import { macroOutcomesOf } from "@/lib/macroProfiling";
+import { normalizeReportLang, REPORT_PDF_LANGUAGES } from "@/lib/reportLanguages";
 
 export default function StudentReportsView() {
   const { student, assessments, sessions, groups, guidance } = useStudent();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [downloading, setDownloading] = useState(false);
+  const [pdfLang, setPdfLang] = useState("en");
   const [previewSession, setPreviewSession] = useState<{ kind: "individual" | "group"; item: any } | null>(null);
+
+  useEffect(() => {
+    if (student?.preferred_language) {
+      setPdfLang(normalizeReportLang(student.preferred_language));
+    }
+  }, [student?.preferred_language]);
   const [repQuery, setRepQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -160,8 +168,10 @@ export default function StudentReportsView() {
   async function handlePdf() {
     setDownloading(true);
     try {
-      await downloadStudentAssessmentPdf(student, assessment, latestGuidance);
-      toast.success("Downloaded individual student assessment PDF");
+      const lang = normalizeReportLang(pdfLang);
+      await downloadStudentAssessmentPdf(student, assessment, latestGuidance, { lang });
+      const label = REPORT_PDF_LANGUAGES.find((l) => l.code === lang)?.label || "English";
+      toast.success(`Downloaded assessment PDF (${label})`);
     } catch {
       toast.error("Could not generate PDF");
     } finally {
@@ -286,11 +296,29 @@ export default function StudentReportsView() {
             </Button>
             {canExport && (
               <>
+                <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="whitespace-nowrap">PDF language</span>
+                  <select
+                    aria-label="Report PDF language"
+                    value={pdfLang}
+                    onChange={(e) => setPdfLang(e.target.value)}
+                    className="h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+                  >
+                    {REPORT_PDF_LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <Button variant="outline" size="sm" disabled={downloading} onClick={handlePortfolioPdf}>
                   <FolderDown className="mr-1.5 h-3.5 w-3.5" /> Download full portfolio PDF
                 </Button>
                 <Button size="sm" disabled={downloading} onClick={handlePdf}>
-                  <Download className="mr-1.5 h-3.5 w-3.5" /> {downloading ? "Preparing…" : "Download assessment PDF"}
+                  <Download className="mr-1.5 h-3.5 w-3.5" />{" "}
+                  {downloading
+                    ? "Preparing…"
+                    : `Download ${REPORT_PDF_LANGUAGES.find((l) => l.code === pdfLang)?.label || "English"} PDF`}
                 </Button>
               </>
             )}

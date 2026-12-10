@@ -143,7 +143,7 @@ export default function StudentAssessmentsView() {
     setRunning(false);
     setEnteredCode("");
     setCompletedId(saved.id);
-    toast.success(`Attempt #${saved.attempt_number} submitted! Report generated and test code ${saved.test_code} is now expired.`);
+    toast.success(`Attempt #${saved.attempt_number} submitted! Assessment completed — your report is ready.`);
   }
 
   function handleSubmitRetakeRequest(e: React.FormEvent) {
@@ -221,7 +221,7 @@ export default function StudentAssessmentsView() {
             <div>
               <p className="text-sm font-semibold text-emerald-950">Assessment completed &amp; report retained in history</p>
               <p className="mt-0.5 text-xs text-emerald-800">
-                Your used test code is now expired. Your Career DNA report and psychometric profile are ready.
+                Assessment completed. Your Career DNA report and profile are ready to download.
               </p>
             </div>
           </div>
@@ -248,7 +248,12 @@ export default function StudentAssessmentsView() {
                     : "outline"
               }
             >
-              Code Status: {codeStatus === "in_use" ? "In Use (Paused / Active)" : codeStatus.replaceAll("_", " ")}
+              Code Status:{" "}
+              {codeStatus === "in_use"
+                ? "In Use (Paused / Active)"
+                : codeStatus === "expired" || assessments.length > 0
+                  ? "Completed"
+                  : codeStatus.replaceAll("_", " ")}
             </Badge>
           }
         >
@@ -265,7 +270,7 @@ export default function StudentAssessmentsView() {
                     ? "Available — enter below to start"
                     : codeStatus === "in_use"
                       ? "In Use — restarts from Q1 on re-entry"
-                      : "Expired after report generation"}
+                      : "Completed — report generated"}
                 </p>
               </div>
               <div className="rounded-xl border bg-background p-3.5">
@@ -335,7 +340,7 @@ export default function StudentAssessmentsView() {
                   <p className="font-semibold">
                     {pendingRetake
                       ? `Retake request (${pendingRetake.request_ref}) is Pending M&E Approval`
-                      : "Your assessment test code is expired after report generation."}
+                      : "Assessment completed. Open My Reports to download your PDF."}
                   </p>
                   <p className="mt-0.5 text-muted-foreground">
                     {pendingRetake
