@@ -1,57 +1,41 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  RotateCcw,
-} from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import {
   EMPTY_REPORT_FILTERS,
   ReportScopeFilters,
 } from "@/components/counsellor/reports/ReportExportBar";
+import { FormatDownloadGroup } from "@/components/counsellor/reports/FormatDownloadGroup";
 import { Segmented } from "@/components/counsellor/ui";
 import {
   buildFilterOptions,
+  buildMacroMentorshipRows,
   buildSessionRows,
   exportAnswersWithQuestionsPack,
   exportAssessmentCompletionPack,
   exportAssessmentReportsPack,
   exportCaseloadInFormat,
-  exportEditReportsPack,
   exportIndividualReportsPack,
+  exportMacroMentorshipPack,
   exportSessionReportsPack,
   filterStudentsByGeo,
   shouldWarnBulkPdf,
   type ExportFormat,
   type ReportGeoFilters,
 } from "@/lib/counsellorReportExports";
-import { hasEditedCareerReport } from "@/lib/editReportPlan";
 import { labelFor } from "@/lib/counsellor";
 import { hasRbacPermission } from "@/lib/rbac";
-import { cn } from "@/lib/utils";
 
 type PackKey =
   | "caseload"
   | "assessment"
   | "assessment_report"
   | "answers"
-  | "edit"
+  | "macro"
   | "sessions"
   | "individual";
-
-const FORMAT_BUTTONS: Array<{
-  format: ExportFormat;
-  label: string;
-  icon: typeof FileSpreadsheet;
-}> = [
-  { format: "excel", label: "Excel", icon: FileSpreadsheet },
-  { format: "csv", label: "CSV", icon: Download },
-  { format: "pdf", label: "PDF", icon: FileText },
-];
 
 type ListRow = {
   value: string;
@@ -135,6 +119,7 @@ export function DownloadsPanel({
   followups,
   participants = [],
   assessments = [],
+  macroSessions = [],
 }: {
   students: any[];
   groups: any[];
@@ -143,6 +128,7 @@ export function DownloadsPanel({
   followups: any[];
   participants?: any[];
   assessments?: any[];
+  macroSessions?: any[];
 }) {
   const [filters, setFilters] = useState<ReportGeoFilters>({ ...EMPTY_REPORT_FILTERS });
   const [pack, setPack] = useState<PackKey>("caseload");
@@ -162,11 +148,13 @@ export function DownloadsPanel({
   );
 
   const scopedStudents = useMemo(() => filterStudentsByGeo(students, filters), [students, filters]);
-  const editedStudents = useMemo(() => students.filter(hasEditedCareerReport), [students]);
-  const scopedEdited = useMemo(() => filterStudentsByGeo(editedStudents, filters), [editedStudents, filters]);
   const sessionRows = useMemo(
     () => buildSessionRows({ groups, requests, students, filters }),
     [groups, requests, students, filters],
+  );
+  const macroRows = useMemo(
+    () => buildMacroMentorshipRows({ sessions: macroSessions, students, filters }),
+    [macroSessions, students, filters],
   );
   const assessedInScope = useMemo(
     () => scopedStudents.filter((s) => ["completed", "reviewed"].includes(s.assessment_status)),
@@ -191,7 +179,7 @@ export function DownloadsPanel({
     { key: "assessment", label: "Assessment completion", count: assignedInScope.length },
     { key: "assessment_report", label: "Assessment report", count: assessedInScope.length },
     { key: "answers", label: "Answers with questions", count: assessedInScope.length },
-    { key: "edit", label: "Edited reports", count: scopedEdited.length },
+    { key: "macro", label: "Macro Mentorship", count: macroRows.length },
     { key: "sessions", label: "Session reports", count: sessionRows.length },
     { key: "individual", label: "Individual history", count: scopedStudents.length },
   ];
@@ -205,12 +193,12 @@ export function DownloadsPanel({
         status: row.status || undefined,
       }));
     }
-    if (pack === "edit") {
-      return scopedEdited.map((s) => ({
-        value: s.student_ref,
-        title: s.full_name || "Student",
-        meta: `${s.student_ref || ""} · ${s.school || "—"} · ${s.grade || "—"}`,
-        status: "Edited",
+    if (pack === "macro") {
+      return macroRows.map((row) => ({
+        value: row.session_key,
+        title: row.title || row.ref,
+        meta: `${row.domain || "Macro Mentorship"} · ${row.ref} · ${row.date || "—"} · ${row.members} students`,
+        status: row.status || undefined,
       }));
     }
     if (pack === "assessment") {
@@ -235,7 +223,7 @@ export function DownloadsPanel({
       meta: `${s.student_ref || ""} · ${s.school || "—"} · ${s.grade || "—"}`,
       status: labelFor(s.assessment_status),
     }));
-  }, [pack, sessionRows, scopedEdited, assignedInScope, assessedInScope, scopedStudents]);
+  }, [pack, sessionRows, macroRows, assignedInScope, assessedInScope, scopedStudents]);
 
   const activeTab = tabs.find((item) => item.key === pack) || tabs[0];
   const listUsesSelection = true;
@@ -252,7 +240,7 @@ export function DownloadsPanel({
         : assessedInScope.length;
     }
     if (pack === "sessions") return selected.length || sessionRows.length;
-    if (pack === "edit") return selected.length || scopedEdited.length;
+    if (pack === "macro") return selected.length || macroRows.length;
     if (pack === "individual") {
       return selected.length
         ? scopedStudents.filter(
@@ -322,8 +310,13 @@ export function DownloadsPanel({
           filters: scope,
           format,
         });
-      } else if (pack === "edit") {
-        result = await exportEditReportsPack({ students, filters: scope, format });
+      } else if (pack === "macro") {
+        result = await exportMacroMentorshipPack({
+          sessions: macroSessions,
+          students,
+          filters: scope,
+          format,
+        });
       } else if (pack === "sessions") {
         result = await exportSessionReportsPack({
           groups,
@@ -363,12 +356,12 @@ export function DownloadsPanel({
   const listLabel =
     pack === "sessions"
       ? "Sessions"
-      : pack === "assessment_report"
-        ? "Students with assessment reports"
-        : pack === "answers"
-          ? "Students — answers with questions"
-          : pack === "edit"
-            ? "Students with edited reports"
+      : pack === "macro"
+        ? "Macro Mentorship sessions"
+        : pack === "assessment_report"
+          ? "Students with assessment reports"
+          : pack === "answers"
+            ? "Students — answers with questions"
             : pack === "assessment"
               ? "Students with assessments assigned"
               : "Students";
@@ -376,43 +369,17 @@ export function DownloadsPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {FORMAT_BUTTONS.map((button) => {
-            const Icon = button.icon;
-            const busy = busyFormat === button.format;
-            const empty = effectiveCount === 0;
-            const pdfLabel =
-              button.format === "pdf" && (pack === "assessment_report" || pack === "answers") && pdfEstimate > 1
-                ? "PDF ZIP"
-                : button.label;
-            return (
-              <button
-                key={button.format}
-                type="button"
-                disabled={Boolean(busyFormat) || empty}
-                onClick={() => download(button.format)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[11.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                  button.format === "excel"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-900 hover:border-emerald-400"
-                    : button.format === "csv"
-                      ? "border-sky-200 bg-sky-50 text-sky-900 hover:border-sky-400"
-                      : "border-violet-200 bg-violet-50 text-violet-900 hover:border-violet-400",
-                )}
-              >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {busy ? "Preparing…" : pdfLabel}
-              </button>
-            );
-          })}
-          <span className="text-[10.5px] tabular-nums text-muted-foreground">
-            {activeTab.label} · {effectiveCount} selected/in scope
-          </span>
-        </div>
+        <FormatDownloadGroup
+          onDownload={download}
+          busyFormat={busyFormat}
+          disabled={effectiveCount === 0}
+          hint={`${activeTab.label} · ${effectiveCount} selected/in scope`}
+          labelFor={(format, defaultLabel) =>
+            format === "pdf" && (pack === "assessment_report" || pack === "answers") && pdfEstimate > 1
+              ? "PDF ZIP"
+              : defaultLabel
+          }
+        />
         <button
           type="button"
           onClick={resetFilters}

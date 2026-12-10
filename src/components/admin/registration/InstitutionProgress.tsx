@@ -12,7 +12,6 @@ export function InstitutionProgress() {
       <CardHead
         eyebrow="Institution-wise progress"
         title="Registration and verification by institution"
-        description="Open an institution to see the student records behind these totals."
         action={
           filters.institution ? (
             <button

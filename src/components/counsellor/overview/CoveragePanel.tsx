@@ -273,22 +273,25 @@ export function CoveragePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[10.5px] text-muted-foreground">Group by {groupLabel.toLowerCase()}</p>
-        <div className="inline-flex flex-wrap gap-0.5 rounded-md border border-border/80 bg-secondary/40 p-0.5">
-          {GROUP_BY.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              onClick={() => setGroupBy(option.key)}
-              aria-pressed={groupBy === option.key}
-              className={
-                groupBy === option.key
-                  ? "rounded px-2 py-0.5 text-[10.5px] font-medium text-foreground bg-card shadow-[var(--surface-shadow-sm)]"
-                  : "rounded px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground hover:text-foreground"
-              }
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+          {GROUP_BY.map((option) => {
+            const active = groupBy === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => setGroupBy(option.key)}
+                aria-pressed={active}
+                className={
+                  active
+                    ? "rounded-full px-3 py-1 text-[11px] font-semibold text-primary-foreground bg-primary shadow-[var(--surface-shadow-sm)]"
+                    : "rounded-full px-3 py-1 text-[11px] font-medium text-foreground/80 hover:bg-card/70 hover:text-foreground"
+                }
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

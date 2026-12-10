@@ -1,12 +1,11 @@
 import { REPORT_CATEGORIES, REPORTS } from "@/lib/admin-reports";
+import { Card, CardHead } from "@/components/client/ui";
 import { cn } from "@/lib/utils";
 
 export function ReportLibrary({ selectedKey, onSelect }) {
   return (
-    <div className="avenues-surface overflow-hidden">
-      <p className="border-b border-border/70 px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        Report library
-      </p>
+    <Card>
+      <CardHead eyebrow="Catalogue" title="Report library" />
       <div className="max-h-[540px] overflow-y-auto px-2 py-2">
         {REPORT_CATEGORIES.map((category) => (
           <div key={category.key} className="mb-2.5">
@@ -31,6 +30,6 @@ export function ReportLibrary({ selectedKey, onSelect }) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

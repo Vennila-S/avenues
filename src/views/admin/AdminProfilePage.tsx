@@ -31,11 +31,7 @@ function AdminProfilePage() {
 
   return (
     <div className="space-y-4">
-      <PageTitle
-        eyebrow="Profile settings"
-        title="Profile and permissions"
-        description="Your Admin account carries operational permissions only. Anything outside this list belongs to the Super Admin."
-      />
+      <PageTitle title="Profile and permissions" />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
@@ -85,11 +81,7 @@ function AdminProfilePage() {
       </div>
 
       <Card>
-        <CardHead
-          eyebrow="Restricted"
-          title="Not available in the Admin workspace"
-          description="These actions are restricted to the Super Admin and are not shown anywhere in this workspace."
-        />
+        <CardHead eyebrow="Restricted" title="Not available in the Admin workspace" />
         <ul className="grid gap-1 px-4 py-3 sm:grid-cols-2">
           {CANNOT.map((item) => (
             <li key={item} className="text-[11.5px] text-muted-foreground">

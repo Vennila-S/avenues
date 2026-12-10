@@ -50,20 +50,16 @@ export function CounsellorGuidancePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Pathway plans & stream guidance"
-        title="Guidance records"
-        description="Class IX–X: simple stream and subject mapping from the assessment. Classes XI–XII / College: career pathway plans. Select a student, edit recommendations, then save and download the report on their profile."
-      />
+      <PageHeader title="Pathway & stream guidance" />
 
       <OfflineNotice />
 
       <Segmented options={TABS} value={tab} onChange={setTab} />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Eligible students" value={stats.eligible} hint={tab === "stream" ? "Classes IX–X" : "Classes XI–XII and College"} tone="ember" />
+      <div className="avenues-grid-kpi">
+        <Metric label="Eligible students" value={stats.eligible} hint={tab === "stream" ? "Classes IX–X" : "Classes XI–XII and College"} icon={Compass} tone="ember" />
         <Metric label="Records generated" value={stats.generated} hint={`${stats.shared} shared with students`} icon={FileText} tone="info" />
-        <Metric label="Acknowledged" value={stats.acknowledged} hint="Student received or discussed the plan" tone="info" />
+        <Metric label="Acknowledged" value={stats.acknowledged} hint="Student received or discussed the plan" icon={FileText} tone="violet" />
         <Metric label="Action underway" value={stats.actioned} hint={`${stats.completed} completed`} icon={Compass} tone="positive" />
       </div>
 

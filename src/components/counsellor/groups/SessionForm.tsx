@@ -1,4 +1,5 @@
 import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { cn } from "@/lib/utils";
 
 const WARNING_STYLES = {
   critical: "border-rose-200 bg-rose-50 text-rose-800",
@@ -23,22 +24,37 @@ export function SessionForm({
   ready,
   online,
   title = "Schedule the group",
-  description = "Choose online or offline. Offline sessions need a venue at the institution.",
+  description = undefined,
   confirmLabel = "Confirm schedule",
   draftLabel = "Save as draft",
   showDraft = true,
+  compact = false,
 }) {
   const isOffline = form.mode === "in_person";
   const isOnline = form.mode === "online";
+  const areaCls = cn(textareaCls, compact && "min-h-[52px] px-2.5 py-1.5 text-[12px]");
 
   return (
-    <Panel eyebrow="Session record" title={title} description={description}>
-      <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-2">
-        <Detail label="Group reference" value={groupRef} />
-        <Detail label="Participants" value={`${selectedCount} student${selectedCount === 1 ? "" : "s"}`} />
-      </div>
+    <Panel
+      dense={compact}
+      title={title}
+      description={description}
+      action={
+        compact ? (
+          <span className="text-[10.5px] tabular-nums text-muted-foreground">
+            {groupRef} · {selectedCount} student{selectedCount === 1 ? "" : "s"}
+          </span>
+        ) : undefined
+      }
+    >
+      {!compact && (
+        <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-2">
+          <Detail label="Group reference" value={groupRef} />
+          <Detail label="Participants" value={`${selectedCount} student${selectedCount === 1 ? "" : "s"}`} />
+        </div>
+      )}
 
-      <div className="mt-3 grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className={cn("grid items-start gap-x-3 sm:grid-cols-2", compact ? "gap-y-2" : "mt-3 gap-x-4 gap-y-3")}>
         <Field label="Group name">
           <input
             value={form.name}
@@ -58,7 +74,7 @@ export function SessionForm({
         <Field label="Date">
           <input type="date" value={form.date} onChange={(event) => setField("date", event.target.value)} className={inputCls} />
         </Field>
-        <Field label="Online or offline" hint="Required — offline sessions also need a venue.">
+        <Field label="Online or offline" hint={compact ? undefined : "Required — offline sessions also need a venue."}>
           <select
             value={form.mode || ""}
             onChange={(event) => {
@@ -84,43 +100,39 @@ export function SessionForm({
           <input type="time" value={form.end} onChange={(event) => setField("end", event.target.value)} className={inputCls} />
         </Field>
         {isOffline && (
-          <Field label="Venue" hint="Required for offline sessions — room or hall at the institution." className="sm:col-span-2">
+          <Field label="Venue" className="sm:col-span-2">
             <input
               value={form.venue}
               onChange={(event) => setField("venue", event.target.value)}
-              placeholder="Room or hall at the institution"
+              placeholder="Room or hall"
               className={inputCls}
               required
             />
           </Field>
         )}
         {isOnline && (
-          <Field label="Meeting link (optional)" hint="Students will be told the session is online." className="sm:col-span-2">
-            <input
-              value={form.venue}
-              onChange={(event) => setField("venue", event.target.value)}
-              placeholder="https://… or leave blank"
-              className={inputCls}
-            />
-          </Field>
+          <p className="sm:col-span-2 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[10.5px] leading-snug text-sky-950">
+            {compact
+              ? "Online meeting link is created automatically on confirm."
+              : "Meeting link is created automatically when you confirm the schedule and is sent to participants by email. You do not need to enter a link."}
+          </p>
         )}
-      </div>
-
-      <div className="mt-2 space-y-2">
-        <Field label="Purpose" hint="What students take away from this session.">
+        <Field label="Purpose" className={compact ? undefined : "sm:col-span-2"}>
           <textarea
             value={form.purpose}
             onChange={(event) => setField("purpose", event.target.value)}
-            placeholder="For example: compare science and health pathways together and agree next steps."
-            className={textareaCls}
+            placeholder="Session purpose"
+            rows={compact ? 2 : 3}
+            className={areaCls}
           />
         </Field>
-        <Field label="Counselling objective" hint="Select at least one focus for the session.">
+        <Field label="Counselling objective" className={compact ? undefined : "sm:col-span-2"}>
           <textarea
             value={form.objective}
             onChange={(event) => setField("objective", event.target.value)}
             placeholder="Career awareness and subject/stream exploration — no permanent stream decision."
-            className={textareaCls}
+            rows={compact ? 2 : 3}
+            className={areaCls}
           />
         </Field>
       </div>
@@ -156,11 +168,6 @@ export function SessionForm({
           {saving ? "Saving…" : confirmLabel}
         </Btn>
       </div>
-      <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-        Confirming schedules the session
-        {isOffline ? " at the venue you entered" : isOnline ? " as an online session" : ""}
-        . Attendance and discussion points are recorded on the group record afterwards.
-      </p>
     </Panel>
   );
 }

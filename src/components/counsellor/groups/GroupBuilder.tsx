@@ -6,7 +6,16 @@ import { MatchTable } from "@/components/counsellor/groups/MatchTable";
 import { SessionForm } from "@/components/counsellor/groups/SessionForm";
 import { Btn, Chip, EmptyRow, Panel, Segmented } from "@/components/counsellor/ui";
 import { buildAssessmentIndex, profileFor } from "@/lib/assessmentFilters";
-import { addDaysISO, cohortObjective, cohortShort, fmtDate, journeyIndex, nextRef, scopedStudents } from "@/lib/counsellor";
+import {
+  addDaysISO,
+  autoOnlineMeetingLink,
+  cohortObjective,
+  cohortShort,
+  fmtDate,
+  journeyIndex,
+  nextRef,
+  scopedStudents,
+} from "@/lib/counsellor";
 import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import {
   MACRO_PROFILE_BY_KEY,
@@ -169,18 +178,11 @@ export function GroupBuilder({
     [caseload, memberRefs],
   );
 
-  /** STRICT geo: same institution, or (if institutions differ) same district. Macro/profile is optional. */
-  const geoCheck = useMemo(() => {
-    if (selectedStudents.length === 0) return { ok: true, sameInstitution: true, district: "", institution: "" };
+  const geoMeta = useMemo(() => {
     const schools = [...new Set(selectedStudents.map((s) => String(s.school || s.institution || "").trim()).filter(Boolean))];
     const districts = [...new Set(selectedStudents.map((s) => String(s.district || "").trim()).filter(Boolean))];
-    const sameInstitution = schools.length <= 1;
-    const sameDistrict = districts.length === 1;
-    const ok = sameInstitution || sameDistrict;
     return {
-      ok,
-      sameInstitution,
-      sameDistrict,
+      sameInstitution: schools.length <= 1,
       schools,
       districts,
       institution: schools[0] || institution || "",
@@ -188,7 +190,8 @@ export function GroupBuilder({
     };
   }, [selectedStudents, institution, district]);
 
-  const groupInstitution = institution || geoCheck.institution || selectedStudents[0]?.institution || selectedStudents[0]?.school || "";
+  const groupInstitution =
+    institution || geoMeta.institution || selectedStudents[0]?.institution || selectedStudents[0]?.school || "Mixed institutions";
   const context = useMemo(() => {
     const sample = selectedStudents[0] || matched[0];
     return {
@@ -205,14 +208,6 @@ export function GroupBuilder({
     const list = [];
     if (selectedStudents.length === 0) {
       list.push({ key: "empty", tone: "critical", text: "Select at least one matching student before saving." });
-    }
-    if (selectedStudents.length > 0 && !geoCheck.ok) {
-      list.push({
-        key: "geo",
-        tone: "critical",
-        text:
-          "Cannot save: selected students must share the same institution, or (if institutions differ) the same district. Macro/profile matching is optional and does not replace this rule.",
-      });
     }
     if (path === "filters") {
       const matchedIds = new Set(matched.map((student) => student.id));
@@ -268,13 +263,11 @@ export function GroupBuilder({
       });
     }
     return list;
-  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path, form.mode, form.venue, geoCheck.ok]);
+  }, [selectedStudents, matched, index, groups, memberRefs, excludedCount, path, form.mode, form.venue]);
 
   const groupRef = useMemo(() => nextRef("EKH-GRP", groups, "group_ref"), [groups]);
   const ready = Boolean(
-    groupInstitution &&
-      memberRefs.length > 0 &&
-      geoCheck.ok &&
+    memberRefs.length > 0 &&
       form.date &&
       form.start &&
       form.end &&
@@ -358,21 +351,17 @@ export function GroupBuilder({
   }
 
   async function submit(status) {
-    if (!geoCheck.ok) {
-      setSaving(false);
-      onDone(null, new Error("Selected students must share the same institution or the same district."));
-      return;
-    }
     setSaving(true);
     const theme = form.theme.trim() || autoTheme || "Shared assessment profile";
-    const crossInstitution = !geoCheck.sameInstitution && geoCheck.ok;
+    const crossInstitution = !geoMeta.sameInstitution;
+    const meetingLink = form.mode === "online" ? autoOnlineMeetingLink(groupRef) : "";
     const payload = {
       group_ref: groupRef,
       name: form.name.trim() || `${theme} · ${groupInstitution}`,
       profile_theme: theme,
       purpose: form.purpose,
       institution: groupInstitution,
-      district: geoCheck.district || context.district,
+      district: geoMeta.district || context.district,
       block: context.block,
       cohort,
       class_range: [...new Set(selectedStudents.map((student) => student.grade).filter(Boolean))].join(", "),
@@ -381,7 +370,8 @@ export function GroupBuilder({
       scheduled_date: form.date,
       start_time: form.start,
       end_time: form.end,
-      venue: form.mode === "online" ? form.venue.trim() || "Online" : form.venue.trim(),
+      venue: form.mode === "online" ? meetingLink : form.venue.trim(),
+      meeting_link: meetingLink,
       mode: form.mode === "online" ? "online" : "in_person",
       objective: form.objective || cohortObjective(cohort),
       status,
@@ -393,9 +383,7 @@ export function GroupBuilder({
       absent_refs: [],
       excused_refs: [],
       cross_institution: crossInstitution,
-      cross_institution_reason: crossInstitution
-        ? "Members from different institutions in the same district"
-        : "",
+      cross_institution_reason: crossInstitution ? "Members from mixed institutions / locations" : "",
       profiling_group_id: profilingGroupId || "",
       macro_profile_key: macro || "",
       career_cluster_key: "",
@@ -425,7 +413,9 @@ export function GroupBuilder({
           notifyStudentFromPortal(
             ref,
             `Group Counselling Scheduled (${groupRef})`,
-            `${payload.name} on ${payload.scheduled_date} at ${payload.start_time} (${payload.venue || "Institution campus"}).`,
+            payload.mode === "online"
+              ? `${payload.name} on ${payload.scheduled_date} at ${payload.start_time} (Online). Join link: ${meetingLink}`
+              : `${payload.name} on ${payload.scheduled_date} at ${payload.start_time} (${payload.venue || "Institution campus"}).`,
             "counselling",
           );
         }),
@@ -447,24 +437,36 @@ export function GroupBuilder({
     }
   }
 
-  const sessionColumn = (
-    <div className="min-w-0">
-      <SessionForm
-        form={form}
-        setField={setField}
-        groupRef={groupRef}
-        selectedCount={memberRefs.length}
-        warnings={warnings}
-        onSubmit={submit}
-        saving={saving}
-        ready={ready}
-        online={online}
-      />
+  const showSchedule =
+    path === "filters" ? memberRefs.length > 0 : Boolean(profilingGroupId && memberRefs.length > 0);
+
+  const sessionBlock = (
+    <SessionForm
+      form={form}
+      setField={setField}
+      groupRef={groupRef}
+      selectedCount={memberRefs.length}
+      warnings={warnings}
+      onSubmit={submit}
+      saving={saving}
+      ready={ready}
+      online={online}
+      compact
+    />
+  );
+
+  const schedulePane = showSchedule ? (
+    sessionBlock
+  ) : (
+    <div className="flex h-full min-h-[180px] items-center justify-center rounded-xl border border-dashed border-border bg-secondary/20 px-4 py-6 text-center text-[12px] text-muted-foreground">
+      {path === "filters"
+        ? "Select students on the left to schedule here."
+        : "Pick a profiling group on the left to schedule here."}
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented
           options={[
@@ -474,103 +476,98 @@ export function GroupBuilder({
           value={path}
           onChange={(key) => setPath(key as "filters" | "profiling")}
         />
-        <p className="text-[11px] text-muted-foreground">
-          {path === "filters"
-            ? "Filter by location and macro, tick students, then fill the session record."
-            : "Pick a saved profiling group, then fill the session record."}
-        </p>
+        <p className="text-[11px] text-muted-foreground">Left: pick · Right: schedule</p>
       </div>
 
-      {path === "filters" ? (
-        <>
-          <CriteriaPanel
-            cohort={cohort}
-            onCohort={changeCohort}
-            district={district}
-            onDistrict={changeDistrict}
-            districts={districts}
-            block={block}
-            onBlock={changeBlock}
-            blocks={blocks}
-            institutions={institutions}
-            institution={institution}
-            onInstitution={changeInstitution}
-            macro={macro}
-            onMacro={changeMacro}
-            context={context}
-          />
-
-          <div className="grid items-start gap-5 lg:grid-cols-2">
-            <MatchTable
-              students={visible}
-              profiles={profiles}
-              memberRefs={memberRefs}
-              onToggle={toggleMember}
-              onSelectAll={() => setMemberRefs(visible.map((student) => student.student_ref || student.id))}
-              onClear={() => setMemberRefs([])}
-              search={search}
-              onSearch={setSearch}
-              institution={institution}
-            />
-            {sessionColumn}
-          </div>
-        </>
-      ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <Panel
-            eyebrow="Profiling groups"
-            title="Choose a saved group"
-            description="These are groups you named on Profiling. Selecting one loads the students into the session form."
-            action={<Chip tone="neutral">{visibleProfilingGroups.length} available</Chip>}
-          >
-            {visibleProfilingGroups.length === 0 ? (
-              <EmptyRow
-                title="No profiling groups yet"
-                description="Open Profiling, confirm macros, save a named group, then return here to schedule the session."
-                action={
-                  <Btn variant="outline" onClick={() => setPath("filters")}>
-                    Use filters instead
-                  </Btn>
-                }
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="min-w-0 space-y-3">
+          {path === "filters" ? (
+            <>
+              <CriteriaPanel
+                cohort={cohort}
+                onCohort={changeCohort}
+                district={district}
+                onDistrict={changeDistrict}
+                districts={districts}
+                block={block}
+                onBlock={changeBlock}
+                blocks={blocks}
+                institutions={institutions}
+                institution={institution}
+                onInstitution={changeInstitution}
+                macro={macro}
+                onMacro={changeMacro}
+                context={context}
               />
-            ) : (
-              <ul className="divide-y divide-border/70 rounded-xl border border-border">
-                {visibleProfilingGroups.map((group) => {
-                  const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
-                  const selected = profilingGroupId === group.id;
-                  return (
-                    <li key={group.id}>
-                      <button
-                        type="button"
-                        onClick={() => applyProfilingGroup(group)}
-                        className={cn(
-                          "flex w-full flex-wrap items-start justify-between gap-3 px-3 py-3 text-left transition-colors",
-                          selected ? "bg-primary/8 ring-1 ring-inset ring-primary/25" : "hover:bg-secondary/40",
-                        )}
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-foreground">{group.name}</p>
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {def ? `${def.shortLabel} — ${def.label}` : "Macro not set"} ·{" "}
-                            {(group.member_refs || []).length} students
-                            {group.institution ? ` · ${group.institution}` : ""}
-                            {group.cohort ? ` · ${cohortShort(group.cohort)}` : ""}
-                          </p>
-                          <p className="mt-0.5 text-[10.5px] text-muted-foreground">
-                            Saved {fmtDate(group.created_date)}
-                          </p>
-                        </div>
-                        {selected ? <Chip tone="positive">Selected</Chip> : <Chip tone="neutral">Use for session</Chip>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Panel>
-          {sessionColumn}
+
+              <MatchTable
+                students={visible}
+                profiles={profiles}
+                memberRefs={memberRefs}
+                onToggle={toggleMember}
+                onSelectAll={() => setMemberRefs(visible.map((student) => student.student_ref || student.id))}
+                onClear={() => setMemberRefs([])}
+                search={search}
+                onSearch={setSearch}
+                institution={institution}
+              />
+            </>
+          ) : (
+            <Panel
+              dense
+              eyebrow="Profiling groups"
+              title="Choose a group"
+              action={<Chip tone="neutral">{visibleProfilingGroups.length}</Chip>}
+            >
+              {visibleProfilingGroups.length === 0 ? (
+                <EmptyRow
+                  title="No profiling groups yet"
+                  description="Save a group in Profiling, then return here."
+                  action={
+                    <Btn variant="outline" onClick={() => setPath("filters")}>
+                      Use filters instead
+                    </Btn>
+                  }
+                />
+              ) : (
+                <ul className="max-h-[min(58vh,520px)] divide-y divide-border/70 overflow-y-auto rounded-lg border border-border">
+                  {visibleProfilingGroups.map((group) => {
+                    const def = MACRO_PROFILE_BY_KEY[group.macro_profile_key as MacroProfileKey];
+                    const selected = profilingGroupId === group.id;
+                    return (
+                      <li key={group.id}>
+                        <button
+                          type="button"
+                          onClick={() => applyProfilingGroup(group)}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors",
+                            selected ? "bg-primary/8 ring-1 ring-inset ring-primary/25" : "hover:bg-secondary/40",
+                          )}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-medium text-foreground">{group.name}</p>
+                            <p className="truncate text-[10.5px] text-muted-foreground">
+                              {def ? def.shortLabel : "Macro —"} · {(group.member_refs || []).length} ·{" "}
+                              {group.cohort ? cohortShort(group.cohort) : "—"} · {fmtDate(group.created_date)}
+                            </p>
+                          </div>
+                          {selected ? (
+                            <Chip tone="positive">Selected</Chip>
+                          ) : (
+                            <Chip tone="neutral">Use</Chip>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Panel>
+          )}
         </div>
-      )}
+
+        <div className="min-w-0 lg:sticky lg:top-3">{schedulePane}</div>
+      </div>
     </div>
   );
 }

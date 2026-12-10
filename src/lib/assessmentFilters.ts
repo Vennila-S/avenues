@@ -281,7 +281,7 @@ export function profileFor(student, index) {
     ),
     macro: (() => {
       const macro = effectiveMacroOf(student);
-      return macro ? `${macro.shortLabel} — ${macro.label}` : "";
+      return macro ? macro.label : "";
     })(),
     assessed,
   };

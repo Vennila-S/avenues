@@ -172,7 +172,7 @@ function CounsellorStudentsPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented options={VIEWS} value={view} onChange={setView} className="rounded-md p-0.5" />
+        <Segmented options={VIEWS} value={view} onChange={setView} />
       </div>
 
       {view === "caseload" ? (

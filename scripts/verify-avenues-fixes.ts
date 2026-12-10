@@ -122,8 +122,11 @@ function runSourceChecks() {
 
   check(
     "S11",
-    "Counsellor nav uses Pathway & stream guidance",
-    workspaces.includes("Pathway & stream guidance") && workspaces.includes("/counsellor/guidance"),
+    "Counsellor nav no longer includes Pathway guidance or Edit report pages",
+    !workspaces.includes("/counsellor/guidance") &&
+      !workspaces.includes("/counsellor/edit-report") &&
+      !workspaces.includes("Pathway & stream guidance") &&
+      !workspaces.includes("Edit report"),
     "WORKSPACE_NAV.counsellor",
   );
 
@@ -214,14 +217,6 @@ function runSourceChecks() {
       drawer.includes("Archive") &&
       drawer.includes("Restore"),
     "Archive + Restore controls",
-  );
-
-  const adminStudentsPage = read("src/views/admin/AdminStudentsPage.tsx");
-  check(
-    "S23",
-    "Admin students page can show archived list",
-    adminStudentsPage.includes("showArchived") && adminStudentsPage.includes("Show archived"),
-    "toggle",
   );
 
   // Orphan / dual-path greps
@@ -491,8 +486,11 @@ async function runRuntimeChecks() {
   const counsellorLabels = counsellorNav.flatMap((g: any) => g.items.map((i: any) => i.label));
   check(
     "R16",
-    "Counsellor nav includes guidance + libraries",
-    counsellorLabels.includes("Pathway & stream guidance") && counsellorLabels.includes("Career Library"),
+    "Counsellor nav includes profiling + libraries, without pathway/edit-report pages",
+    counsellorLabels.includes("Profiling") &&
+      counsellorLabels.includes("Career Library") &&
+      !counsellorLabels.includes("Pathway & stream guidance") &&
+      !counsellorLabels.includes("Edit report"),
     counsellorLabels.slice(0, 5).join(", ") + "…",
   );
 

@@ -143,14 +143,21 @@ export const PRIORITIES = [
 
 export const REQUEST_STATUS = [
   { key: "requested", label: "Requested", tone: "caution" },
-  { key: "acknowledged", label: "Accepted", tone: "info" },
-  { key: "under_review", label: "Under review", tone: "info" },
-  { key: "scheduled", label: "Session created", tone: "violet" },
+  { key: "acknowledged", label: "Pending", tone: "caution" },
+  { key: "under_review", label: "Pending", tone: "caution" },
+  { key: "scheduled", label: "Pending", tone: "caution" },
   { key: "completed", label: "Completed", tone: "positive" },
   { key: "escalated", label: "Escalated", tone: "critical" },
   { key: "closed", label: "Closed", tone: "neutral" },
   { key: "referred_further", label: "Referred further", tone: "violet" },
 ];
+
+/** Individual counselling queue stages: Request → Pending → Completed. */
+export function individualRequestStage(status: string) {
+  if (status === "requested") return "request";
+  if (["completed", "closed"].includes(status)) return "completed";
+  return "pending";
+}
 
 export const PLAN_STATUSES = [
   { key: "draft", label: "Draft", tone: "neutral" },
@@ -356,6 +363,15 @@ export function nextRef(prefix, items, field) {
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0);
   return `${prefix}-${String(highest + 1).padStart(3, "0")}`;
+}
+
+/** Auto meeting URL for online sessions — emailed to participants on schedule; not entered by the counsellor. */
+export function autoOnlineMeetingLink(sessionRef: string) {
+  const slug = String(sessionRef || Date.now())
+    .replace(/[^a-zA-Z0-9-]/g, "")
+    .toLowerCase()
+    .slice(0, 48);
+  return `https://meet.avenues.in/s/${slug || "session"}`;
 }
 
 export function pct(part, total) {

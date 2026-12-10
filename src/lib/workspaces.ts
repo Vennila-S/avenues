@@ -25,7 +25,6 @@ import {
   Landmark,
   Library,
   ListChecks,
-  Map,
   MapPinned,
   Settings2,
   ShieldCheck,
@@ -35,6 +34,7 @@ import {
   UserPlus,
   UserRound,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { WorkspaceKey } from "@/types/avenues";
@@ -98,7 +98,15 @@ export function navFor(user: any) {
 
 /** Shared Admin operations — same labels in Admin and Super Admin (path prefix differs). */
 export type AdminOpsNavItem = {
-  key: "dashboard" | "students" | "uploads" | "registration" | "records" | "reports" | "content_library";
+  key:
+    | "dashboard"
+    | "students"
+    | "uploads"
+    | "registration"
+    | "records"
+    | "reports"
+    | "content_library"
+    | "macro_mentorship";
   label: string;
   icon: LucideIcon;
   /** Path segment after workspace root (`/admin` or `/super-admin/ops`). Empty = workspace root. */
@@ -136,6 +144,13 @@ export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
   { key: "uploads", label: "Bulk uploads", icon: UploadCloud, segment: "uploads", rbacKey: "bulk_import" },
   { key: "registration", label: "Verification progress", icon: ClipboardCheck, segment: "registration", rbacKey: "me_verification" },
   { key: "records", label: "Permitted records", icon: FolderOpen, segment: "records", rbacKey: "student_records_view" },
+  {
+    key: "macro_mentorship",
+    label: "Macro Mentorship",
+    icon: UsersRound,
+    segment: "macro-mentorship",
+    adminOnly: true,
+  },
   { key: "reports", label: "Reports & downloads", icon: FileText, segment: "reports", rbacKey: "programme_settings" },
   {
     key: "content_library",
@@ -222,12 +237,11 @@ export const WORKSPACE_NAV = {
           { label: "Overview", icon: LayoutDashboard, to: "/counsellor", exact: true },
           { label: "Assigned students", icon: Users, to: "/counsellor/students", rbacKey: "student_records_view" },
           { label: "Profiling", icon: Layers3, to: "/counsellor/profiling", rbacKey: "assessments_manage" },
+          { label: "Macro Mentorship", icon: UsersRound, to: "/counsellor/macro-mentorship", rbacKey: "counselling_notes" },
           { label: "Sessions", icon: CalendarClock, to: "/counsellor/sessions", rbacKey: "counselling_notes" },
           { label: "Group counselling", icon: Users, to: "/counsellor/groups", rbacKey: "counselling_notes" },
           { label: "Individual counselling", icon: ClipboardList, to: "/counsellor/counselling", rbacKey: "counselling_notes" },
-          { label: "Pathway & stream guidance", icon: Compass, to: "/counsellor/guidance", rbacKey: "counselling_notes" },
           { label: "Follow-ups & mentorship", icon: CalendarDays, to: "/counsellor/followups", rbacKey: "counselling_notes" },
-          { label: "Edit report", icon: Map, to: "/counsellor/edit-report", rbacKey: "assessments_manage" },
         ],
       },
       {

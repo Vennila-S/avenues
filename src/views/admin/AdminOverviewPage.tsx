@@ -18,9 +18,7 @@ function Overview() {
   return (
     <div className="space-y-4">
       <PageTitle
-        eyebrow="Admin – assigned programme scope"
         title="Dashboard"
-        description="Your student data management position for the EKH-IYEP programme: records to review, corrections in flight, imports and the two programme bases."
         actions={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10.5px] font-semibold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -34,10 +32,6 @@ function Overview() {
         <ActionQueue />
         <BaseSummary />
         <OpsActivity />
-        <p className="pb-2 text-[10px] leading-snug text-muted-foreground">
-          Demonstration data: institution, student and geographical records shown here are fictional examples for East Khasi
-          Hills District and are not actual programme statistics.
-        </p>
       </div>
     </div>
   );

@@ -14,7 +14,6 @@ export function BaseSummary() {
         <CardHead
           eyebrow="Registration Base"
           title="Successfully submitted registrations"
-          description="Every registration submitted in your scope, whatever its verification position."
           action={
             <Link to="/admin/registration" className="text-[10.5px] font-semibold text-primary hover:underline">
               Registration progress
@@ -36,7 +35,6 @@ export function BaseSummary() {
         <CardHead
           eyebrow="Programme Base"
           title="Students verified by M&E"
-          description="Only records verified by an authorised M&E user enter the Programme Base."
           action={
             <Link to="/admin/registration" className="text-[10.5px] font-semibold text-primary hover:underline">
               Verification detail

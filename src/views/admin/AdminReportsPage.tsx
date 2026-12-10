@@ -1,7 +1,8 @@
 "use client";
 
 import { useSearch, useNavigate } from "@/lib/router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { useServerFn } from "@/lib/useServerFn";
 import { logAdminReport } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
@@ -10,21 +11,30 @@ import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { ReportLibrary } from "@/components/admin/reports/ReportLibrary";
 import { ReportPreview } from "@/components/admin/reports/ReportPreview";
 import { ReportHistory } from "@/components/admin/reports/ReportHistory";
-import { PageTitle } from "@/components/client/ui";
+import { PageTitle, downloadBtn } from "@/components/client/ui";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
 import { filtersSummary, num } from "@/lib/admin-model";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
+import { cn } from "@/lib/utils";
+import { resolveKpiTone } from "@/lib/kpi-tones";
+
+const DOWNLOAD_BUTTONS = [
+  { kind: "excel", label: "Excel", icon: FileSpreadsheet, className: downloadBtn.excel },
+  { kind: "csv", label: "CSV", icon: Download, className: downloadBtn.csv },
+  { kind: "pdf", label: "PDF", icon: FileText, className: downloadBtn.pdf },
+];
 
 function AdminReportsPage() {
-  const { students, filters, dataset, refresh } = useAdmin();
+  const { students, filters, dataset, summary, refresh } = useAdmin();
   const { user } = useAuth();
   const { report: selected } = useSearch();
   const navigate = useNavigate();
   const logReport = useServerFn(logAdminReport);
   const [notice, setNotice] = useState("");
+  const [busyKind, setBusyKind] = useState("");
   const workspace = workspaceOf(user);
 
   const report = reportByKey(selected || "student_registration");
@@ -38,6 +48,18 @@ function AdminReportsPage() {
     ["Assigned scope", dataset.scope.label],
     ["Confidentiality", "No counselling notes, safeguarding records, identity documents or raw assessment responses."],
   ];
+
+  const tiles = useMemo(() => {
+    const districts = new Set(students.map((student) => student.district).filter(Boolean)).size;
+    return [
+      { label: "Records in filter", value: students.length, note: "Current Admin filter scope", tone: "info" },
+      { label: "Rows in this report", value: rows.length, note: report.name, tone: "ember" },
+      { label: "Programme Base", value: summary?.programmeBase || 0, note: "Verified in filtered scope", tone: "positive" },
+      { label: "Assessments completed", value: summary?.assessed || 0, note: "Completed or reviewed", tone: "violet" },
+      { label: "Districts covered", value: districts, note: dataset?.scope?.label || "Assigned scope", tone: "caution" },
+      { label: "Reports generated", value: summary?.reportsGenerated || 0, note: "From this Admin account", tone: "neutral" },
+    ];
+  }, [students, rows.length, report.name, summary, dataset?.scope?.label]);
 
   const record = async (format) => {
     await logReport({
@@ -60,34 +82,87 @@ function AdminReportsPage() {
       setNotice("Report export is restricted for Admin in Super Admin Role & Permissions.");
       return;
     }
+    if (busyKind) return;
+    setBusyKind(kind);
     setNotice("Your requested report is being prepared using the selected filters.");
-    const annexure = { name: report.name, level: "Programme record", columns: report.columns, rows };
-    if (kind === "csv") downloadCsv(report.name, annexure, meta);
-    if (kind === "excel") downloadExcel(report.name, annexure, meta);
-    if (kind === "pdf") window.print();
-    await record(kind === "csv" ? "CSV" : kind === "excel" ? "Excel" : "PDF");
-    setNotice(`${report.name} generated from ${rows.length} records using the selected filters.`);
+    try {
+      const annexure = { name: report.name, level: "Programme record", columns: report.columns, rows };
+      if (kind === "csv") downloadCsv(report.name, annexure, meta);
+      if (kind === "excel") downloadExcel(report.name, annexure, meta);
+      if (kind === "pdf") window.print();
+      await record(kind === "csv" ? "CSV" : kind === "excel" ? "Excel" : "PDF");
+      setNotice(`${report.name} generated from ${rows.length} records using the selected filters.`);
+    } finally {
+      setBusyKind("");
+    }
   };
 
   return (
     <AdminRbacGate resourceKey="programme_settings" title="Reports & downloads">
-      <div className="space-y-4">
-        <PageTitle
-          eyebrow="Reports & downloads"
-          title="Reports & downloads"
-          description="Reports are built from the same records that feed the dashboards and tables. Apply district and other filters first — Excel/CSV/PDF downloads use the filtered set. Confidential counselling notes, safeguarding records and raw assessment responses are never included."
-        />
+      <div className="space-y-3">
+        <PageTitle title="Reports & downloads" />
 
         <AdminFilterBar />
-        <p className="text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground">{num(students.length)}</span> record
-          {students.length === 1 ? "" : "s"} in the current filter scope
-          {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
-        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {DOWNLOAD_BUTTONS.map((button) => {
+              const Icon = button.icon;
+              const busy = busyKind === button.kind;
+              return (
+                <button
+                  key={button.kind}
+                  type="button"
+                  disabled={Boolean(busyKind)}
+                  onClick={() => download(button.kind)}
+                  className={button.className}
+                >
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {busy ? "Preparing…" : button.label}
+                </button>
+              );
+            })}
+            <span className="text-[10.5px] text-muted-foreground">{report.name}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">{num(students.length)}</span> record
+            {students.length === 1 ? "" : "s"} in filter
+            {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
+          </p>
+        </div>
 
         {notice ? (
           <p className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">{notice}</p>
         ) : null}
+
+        <div className="avenues-grid-kpi">
+          {tiles.map((tile) => {
+            const surface = resolveKpiTone(tile.tone);
+            return (
+              <div
+                key={tile.label}
+                className={cn(
+                  "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border p-3.5 pl-4 transition-shadow duration-200",
+                  "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+                  surface.card,
+                )}
+              >
+                <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
+                <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+                  {tile.label}
+                </p>
+                <p className="mt-2.5 font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[24px]">
+                  {num(tile.value)}
+                </p>
+                <p className="mt-1.5 text-[10.5px] font-medium leading-snug text-foreground/65">{tile.note}</p>
+              </div>
+            );
+          })}
+        </div>
 
         <div className="grid gap-3 lg:grid-cols-[280px_1fr]">
           <ReportLibrary
@@ -97,7 +172,7 @@ function AdminReportsPage() {
               navigate({ search: { report: key } });
             }}
           />
-          <ReportPreview report={report} rows={rows} meta={meta} onDownload={download} />
+          <ReportPreview report={report} rows={rows} meta={meta} />
         </div>
 
         <ReportHistory reports={dataset.reports} />

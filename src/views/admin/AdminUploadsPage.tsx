@@ -25,7 +25,7 @@ function AdminUploadsPage() {
   if (!canView) {
     return (
       <div className="space-y-4">
-        <PageTitle eyebrow="Bulk uploads" title="Bulk uploads" description="Student roster import is outside your current permissions." />
+        <PageTitle title="Bulk uploads" />
         <RestrictedBlock
           title="This action is restricted. Please contact your Super Admin for the required access."
           message="Bulk uploads follow the same Role & Permissions matrix used for Super Admin inherited Admin operations."
@@ -40,11 +40,9 @@ function AdminUploadsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageTitle
-        eyebrow="Bulk uploads"
         title="Bulk uploads"
-        description="Assist with compiling student records from Excel or CSV. Every row is validated against programme master data before anything is written. Verification into the Programme Base stays with M&E."
         actions={
           canImport ? (
             <button
@@ -62,11 +60,7 @@ function AdminUploadsPage() {
 
       <div ref={wizardRef}>
         <Card>
-          <CardHead
-            eyebrow="New import"
-            title="Upload, map, validate and confirm"
-            description="Only valid rows are imported into the Registration Base. Duplicate references are skipped and reported; nothing is overwritten."
-          />
+          <CardHead eyebrow="New import" title="Upload, map, validate and confirm" />
           <div className="px-4 py-3.5">
             {canImport ? (
               <UploadWizard dataset={dataset} refresh={refresh} uploadedBy={uploadedBy} />

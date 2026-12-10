@@ -6,6 +6,8 @@ import {
   persistMockStore,
   syncAdminStudentsFromStudents,
 } from "@/lib/mockData";
+import { buildCareerReportFromAssessment } from "@/lib/careerReport";
+import { macroForCluster } from "@/lib/macroProfiling";
 import { assertWorkspacePermission } from "@/lib/rbac";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1144,6 +1146,11 @@ export function saveStudentAssessment(
       ? `PAPER-${String(student.student_ref || "EKH").slice(-7)}-${attemptNumber}`
       : student.test_code || `AVN-${String(student.student_ref || "EKH").slice(-3)}-${attemptNumber}`;
 
+  // Latest attempt owns shared career_report + assessment-sourced macro across every role.
+  const career_report = buildCareerReportFromAssessment(student, result);
+  const topClusterKey = career_report.clusterScores?.[0]?.key || null;
+  const suggestedMacro = macroForCluster(topClusterKey);
+
   const assessment = {
     id: `asm-${Date.now().toString(36)}`,
     student_id: student.id,
@@ -1174,6 +1181,9 @@ export function saveStudentAssessment(
     learning_style: result.learning_style,
     cluster_rankings: result.cluster_rankings || [],
     summary: result.summary,
+    career_report,
+    career_cluster_key: topClusterKey,
+    macro_profile_key: suggestedMacro?.key || null,
     submission_mode: submissionMode,
     submitted_by_role: submittedByRole,
     submitted_by: submittedBy,
@@ -1191,6 +1201,17 @@ export function saveStudentAssessment(
     target.interest_cluster = result.interest_primary;
     target.mbti_type = result.mbti_type;
     target.learning_style = result.learning_style;
+    target.career_report = career_report;
+    target.career_cluster_key = topClusterKey;
+    target.assessment_completed_on = today();
+    target.report_available = true;
+    // Latest assessment drives macro for profiling / grouping (counsellor can re-override after).
+    if (suggestedMacro) {
+      target.macro_profile_key = suggestedMacro.key;
+      target.macro_profile_source = "assessment";
+      target.macro_profile_set_at = nowIso();
+      target.macro_profile_notes = `From assessment attempt #${attemptNumber} · ${suggestedMacro.label}`;
+    }
     target.journey_stage = "assessment_completed";
     target.report_viewed = true;
     if (submissionMode === "paper") {

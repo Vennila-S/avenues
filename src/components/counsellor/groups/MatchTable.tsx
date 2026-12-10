@@ -10,16 +10,12 @@ export function MatchTable({ students, profiles, memberRefs, onToggle, onSelectA
     <Panel
       eyebrow="Matching students"
       title="Select participants"
-      description={
-        institution
-          ? `Only students from ${institution} are listed.`
-          : "Ticking a student fixes the group's institution — the list then stays within that school."
-      }
       dense
       action={
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[10.5px] tabular-nums text-muted-foreground">
-            {students.length} matching · {memberRefs.length} selected
+            {students.length} match · {memberRefs.length} selected
+            {institution ? ` · ${institution}` : ""}
           </span>
           <input
             value={search}

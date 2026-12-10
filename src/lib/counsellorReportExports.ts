@@ -668,6 +668,131 @@ export async function exportSessionReportsPack({
   return { count: rows.length, filename: zipName };
 }
 
+const MACRO_MENTORSHIP_COLUMNS: ExportColumn[] = [
+  { key: "ref", label: "Group / session ref" },
+  { key: "title", label: "Group" },
+  { key: "domain", label: "Domain" },
+  { key: "date", label: "Session date" },
+  { key: "status", label: "Status" },
+  { key: "members", label: "Members" },
+  { key: "counsellor", label: "Counsellor" },
+];
+
+function macroStatusLabel(status: string) {
+  if (status === "request") return "Request";
+  if (status === "pending") return "Pending";
+  if (status === "completed") return "Completed";
+  return labelFor(status);
+}
+
+export function buildMacroMentorshipRows({
+  sessions,
+  students,
+  filters,
+}: {
+  sessions: any[];
+  students: any[];
+  filters: ReportGeoFilters;
+}) {
+  const scopedRefs = new Set(
+    filterStudentsByGeo(students, {
+      ...filters,
+      studentRef: "",
+      selectedRefs: undefined,
+    }).map((s) => s.student_ref),
+  );
+  const q = (filters.q || "").trim().toLowerCase();
+
+  return sessions
+    .filter((session) => {
+      const members: string[] = session.member_refs || [];
+      if (members.length && !members.some((ref) => scopedRefs.has(ref))) return false;
+      if (filters.selectedRefs?.length) {
+        const key = `macro:${session.id}`;
+        if (!filters.selectedRefs.includes(key) && !filters.selectedRefs.includes(String(session.id))) {
+          return false;
+        }
+      }
+      if (filters.studentRef && !members.includes(filters.studentRef)) return false;
+      if (q) {
+        const hay = `${session.group_name || ""} ${session.domain || ""} ${session.group_ref || ""} ${session.counsellor_name || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .map((session) => ({
+      session_key: `macro:${session.id}`,
+      ref: session.group_ref || session.id,
+      title: session.group_name || "Macro Mentorship",
+      domain: session.domain || "",
+      date: session.session_date || "",
+      status: macroStatusLabel(session.status),
+      members: (session.member_refs || []).length,
+      counsellor: session.counsellor_name || session.counsellor_email || "",
+      raw: session,
+    }))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+export async function exportMacroMentorshipPack({
+  sessions,
+  students,
+  filters,
+  format,
+}: {
+  sessions: any[];
+  students: any[];
+  filters: ReportGeoFilters;
+  format: ExportFormat;
+}) {
+  const rows = buildMacroMentorshipRows({ sessions, students, filters });
+  const meta = baseMeta("Macro Mentorship", filters, rows.length);
+  const tableRows = rows.map(({ raw: _r, session_key: _s, ...rest }) => rest);
+  const studentByRef = new Map(students.map((s) => [s.student_ref, s]));
+
+  if (format === "excel" || format === "csv") {
+    downloadTableInFormat(format, "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
+    return { count: rows.length, filename: `macro-mentorship.${format === "csv" ? "csv" : "xls"}` };
+  }
+
+  if (!rows.length) throw new Error("No Macro Mentorship sessions match the current filters.");
+
+  function sessionPdfRows(session: any) {
+    return (session.member_refs || []).map((ref: string) => ({
+      student: studentByRef.get(ref)?.full_name || ref,
+      student_ref: ref,
+      note: String(session.notes_by_ref?.[ref] || (session.status === "completed" ? "" : "—")),
+    }));
+  }
+
+  if (rows.length === 1) {
+    const session = rows[0].raw;
+    downloadTablePdf(
+      `macro-mentorship-${session.group_name || session.id}`,
+      "Macro Mentorship Report",
+      session.domain || "Session",
+      [
+        { key: "student", label: "Student" },
+        { key: "student_ref", label: "Reference" },
+        { key: "note", label: "Note" },
+      ],
+      sessionPdfRows(session),
+      [
+        ...meta,
+        ["Group", session.group_name || ""],
+        ["Domain", session.domain || ""],
+        ["Status", macroStatusLabel(session.status)],
+        ["Counsellor", session.counsellor_name || session.counsellor_email || ""],
+      ],
+    );
+    return { count: 1, filename: `macro-mentorship-${safeSlug(session.group_name || session.id)}.pdf` };
+  }
+
+  // Multi-session PDF: one summary table (detail notes stay on completed single downloads).
+  downloadTableInFormat("pdf", "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
+  return { count: rows.length, filename: "macro-mentorship.pdf" };
+}
+
 const INDIVIDUAL_COLUMNS: ExportColumn[] = [
   { key: "ref", label: "Student reference" },
   { key: "name", label: "Student name" },

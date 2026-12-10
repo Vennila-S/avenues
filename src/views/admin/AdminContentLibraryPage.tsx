@@ -6,7 +6,8 @@ import { SuperAdminProvider } from "@/components/super-admin/SuperAdminProvider"
 import SuperAdminContentView from "@/views/super-admin/SuperAdminContentView";
 import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Chip, Panel } from "@/components/counsellor/ui";
+import { downloadBtn } from "@/components/client/ui";
+import { Chip, Panel, Segmented } from "@/components/counsellor/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore, persistMockStore } from "@/lib/mockData";
 import { hasRbacPermission } from "@/lib/rbac";
@@ -23,7 +24,6 @@ import {
   type ContentRow,
   type CounsellorContentKind,
 } from "@/lib/counsellor-content";
-import { cn } from "@/lib/utils";
 
 const KINDS: CounsellorContentKind[] = [
   "scholarship",
@@ -71,51 +71,34 @@ export default function AdminContentLibraryPage() {
   return (
     <AdminRbacGate resourceKey="content_library" title="Content library uploads">
     <div className="space-y-4">
-      <PageHeader
-        eyebrow="Content library"
-        title="Counsellor content uploads"
-        description="Admin uploads the same field templates counsellors browse (scholarships, entrance, libraries, resources). Export downloads the current form as CSV."
-      />
+      <PageHeader title="Counsellor content uploads" />
 
-      <div className="flex flex-wrap gap-2">
-        {KINDS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => {
-              setKind(k);
-              setMessage("");
-            }}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-[11.5px] font-medium transition-colors",
-              kind === k
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:border-primary/40",
-            )}
-          >
-            {CONTENT_KIND_META[k].title}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        options={KINDS.map((k) => ({ key: k, label: CONTENT_KIND_META[k].title }))}
+        value={kind}
+        onChange={(k) => {
+          setKind(k as CounsellorContentKind);
+          setMessage("");
+        }}
+      />
 
       <Panel
         eyebrow="Upload / export"
         title={meta.title}
-        description={meta.description}
         action={
           <Chip tone={uploaded ? "positive" : "caution"}>
             {uploaded ? "Uploaded override" : "Seed mock"} · {rows.length} rows
           </Chip>
         }
       >
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               downloadContentTemplate(kind);
               setMessage(`Template downloaded: ${meta.fileStem}-template.csv`);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/40"
+            className={downloadBtn.csv}
           >
             <Download className="h-3.5 w-3.5" /> Export template
           </button>
@@ -125,7 +108,7 @@ export default function AdminContentLibraryPage() {
               exportCurrentContent(kind, rows);
               setMessage(`Exported ${rows.length} current row(s).`);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/40"
+            className={downloadBtn.excel}
           >
             <Download className="h-3.5 w-3.5" /> Export current
           </button>

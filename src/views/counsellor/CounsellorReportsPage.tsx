@@ -34,6 +34,10 @@ function CounsellorReportsPage() {
   const ticketsQ = useCollection(() => base44.entities.SupportTicket.list({ sort: "-received_date", limit: 100 }), []);
   const participantsQ = useCollection(() => base44.entities.GroupParticipant.list({ limit: 400 }), []);
   const assessmentsQ = useCollection(() => base44.entities.Assessment.list({ sort: "-taken_date", limit: 400 }), []);
+  const macroSessionsQ = useCollection(
+    () => base44.entities.MacroMentorshipSession.list({ sort: "-created_date", limit: 200 }),
+    [],
+  );
 
   const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
   const refs = useMemo(() => new Set(caseload.map((student) => student.student_ref)), [caseload]);
@@ -43,6 +47,17 @@ function CounsellorReportsPage() {
         (row) => refs.has(row.student_ref) || caseload.some((s) => s.id === row.student_id || s.email === row.student_email),
       ),
     [assessmentsQ.items, refs, caseload],
+  );
+  const macroSessions = useMemo(
+    () =>
+      macroSessionsQ.items.filter(
+        (session) =>
+          !session.counsellor_email ||
+          session.counsellor_email === user?.email ||
+          user?.role === "admin" ||
+          (session.member_refs || []).some((ref: string) => refs.has(ref)),
+      ),
+    [macroSessionsQ.items, user, refs],
   );
   const groups = useMemo(
     () => groupsQ.items.filter((group) => !group.counsellor_email || group.counsellor_email === user?.email || user?.role === "admin"),
@@ -67,9 +82,7 @@ function CounsellorReportsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Reports & programme monitoring"
-        title="Operational reporting"
-        description="Filter once, pick a pack, then download Excel, CSV or PDF in one click. Confidential case detail is never included."
+        title="Reports"
         actions={
           <button
             type="button"
@@ -104,6 +117,7 @@ function CounsellorReportsPage() {
             followups={followups}
             participants={participantsQ.items}
             assessments={assessments}
+            macroSessions={macroSessions}
           />
         </Panel>
       ) : (

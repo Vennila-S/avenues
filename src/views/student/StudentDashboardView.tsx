@@ -442,8 +442,7 @@ export default function StudentDashboardView() {
 
           {outcomes.macro && (
             <SectionCard
-              title={`Macro level profiling · ${outcomes.macro.shortLabel}`}
-              description={outcomes.macro.label}
+              title={`Macro · ${outcomes.macro.label}`}
             >
               <p className="text-sm text-muted-foreground">{outcomes.macro.blurb}</p>
               <div className="mt-4 grid gap-4 md:grid-cols-3">

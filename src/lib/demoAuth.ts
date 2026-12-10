@@ -72,7 +72,7 @@ export function buildDemoUser({ role, email, fullName, password, extraData }: Bu
     workspace === "counsellor"
       ? "counsellor@demo.avenues.local"
       : `${workspace}@demo.avenues.local`;
-  const trimmedEmail = String(email || "").trim() || defaultEmail;
+  const trimmedEmail = String(email || "").trim().toLowerCase() || defaultEmail;
 
   const defaultName =
     workspace === "student"

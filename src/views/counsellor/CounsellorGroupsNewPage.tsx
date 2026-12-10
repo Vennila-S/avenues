@@ -87,11 +87,7 @@ function CounsellorGroupsNewPage() {
         </p>
       </div>
 
-      <PageHeader
-        eyebrow="New group session"
-        title="Form a group counselling session"
-        description="Create by cohort, location, macro and cluster, or start from a saved Profiling group. Then fill the session record — choose online or offline (venue required when offline), date, times, purpose and objective."
-      />
+      <PageHeader title="New group session" />
 
       <OfflineNotice label="You are currently offline. The group can be saved as a draft on this device." />
 

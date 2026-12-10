@@ -8,48 +8,57 @@ import { DiscrepancyQueue } from "@/components/admin/registration/DiscrepancyQue
 import { Card, CardHead, PageTitle, ProgressRow } from "@/components/client/ui";
 import { MetricRow } from "@/components/admin/bits";
 import { num, pct } from "@/lib/admin-model";
+import { cn } from "@/lib/utils";
+import { resolveKpiTone } from "@/lib/kpi-tones";
 
 function AdminRegistrationPage() {
   const { summary, dataset } = useAdmin();
   if (!summary) return null;
 
   const tiles = [
-    { label: "Registration Base", value: summary.registrationBase, note: "All submitted registrations" },
-    { label: "Programme Base", value: summary.programmeBase, note: "Verified by an authorised M&E user" },
-    { label: "Pending verification", value: summary.pending, note: "Submitted or under M&E review" },
-    { label: "Returned for correction", value: summary.returned, note: "Awaiting an Admin correction" },
-    { label: "Verified records", value: summary.programmeBase, note: "Included in the Programme Base" },
-    { label: "Registration exceptions", value: summary.exceptions, note: "Held by M&E as exceptions" },
+    { label: "Registration Base", value: summary.registrationBase, note: "All submitted registrations", tone: "info" },
+    { label: "Programme Base", value: summary.programmeBase, note: "Verified by an authorised M&E user", tone: "positive" },
+    { label: "Pending verification", value: summary.pending, note: "Submitted or under M&E review", tone: "caution" },
+    { label: "Returned for correction", value: summary.returned, note: "Awaiting an Admin correction", tone: "ember" },
+    { label: "Verified records", value: summary.programmeBase, note: "Included in the Programme Base", tone: "positive" },
+    { label: "Registration exceptions", value: summary.exceptions, note: "Held by M&E as exceptions", tone: "violet" },
   ];
 
   return (
     <AdminRbacGate resourceKey="me_verification" title="Verification progress">
-      <div className="space-y-4">
-        <PageTitle
-          eyebrow="Verification progress"
-          title="Verification progress"
-          description="Monitor submitted registrations and M&E verification within your assigned scope. The Admin can correct permitted data but cannot verify a student."
-        />
+      <div className="space-y-3">
+        <PageTitle title="Verification progress" />
 
         <AdminFilterBar />
 
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {tiles.map((tile) => (
-            <div key={tile.label} className="rounded-xl border border-border bg-card p-3.5">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{tile.label}</p>
-              <p className="mt-1.5 font-heading text-[24px] font-semibold leading-none tabular-nums">{num(tile.value)}</p>
-              <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">{tile.note}</p>
-            </div>
-          ))}
+        <div className="avenues-grid-kpi">
+          {tiles.map((tile) => {
+            const surface = resolveKpiTone(tile.tone);
+            return (
+              <div
+                key={tile.label}
+                className={cn(
+                  "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border p-3.5 pl-4 transition-shadow duration-200",
+                  "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+                  surface.card,
+                )}
+              >
+                <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
+                <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+                  {tile.label}
+                </p>
+                <p className="mt-2.5 font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[24px]">
+                  {num(tile.value)}
+                </p>
+                <p className="mt-1.5 text-[10.5px] font-medium leading-snug text-foreground/65">{tile.note}</p>
+              </div>
+            );
+          })}
         </div>
 
         <div className="grid gap-3 lg:grid-cols-2">
           <Card>
-            <CardHead
-              eyebrow="Registration Base vs Programme Base"
-              title="Two distinct programme indicators"
-              description="Registration Base counts every submitted registration; Programme Base counts only verified students."
-            />
+            <CardHead eyebrow="Registration Base vs Programme Base" title="Two distinct programme indicators" />
             <div className="px-4 py-2">
               <ProgressRow
                 label="Verified Programme Base"
@@ -73,11 +82,7 @@ function AdminRegistrationPage() {
           </Card>
 
           <Card>
-            <CardHead
-              eyebrow="Verification status monitoring"
-              title="Where records stand with M&E"
-              description="The Admin monitors progress and corrects assigned discrepancies; approval stays with M&E."
-            />
+            <CardHead eyebrow="Verification status monitoring" title="Where records stand with M&E" />
             <div className="px-4 py-2">
               <MetricRow label="Pending verification" value={num(summary.pending - summary.underReview)} note="Submitted, not yet opened by M&E" />
               <MetricRow label="Under M&E review" value={num(summary.underReview)} />

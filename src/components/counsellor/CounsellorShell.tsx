@@ -47,8 +47,6 @@ import {
   shellSidebarLogo,
   shellNavGroupLabel,
   shellNavLink,
-  shellSidebarCard,
-  shellSidebarMuted,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.counsellor.groups;
@@ -75,17 +73,7 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
       </div>
 
       <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
-        <div className={cn("mt-4", shellSidebarCard)}>
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
-          <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
-            Integrated Youth Empowerment Programme
-          </p>
-          <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-            Overall counsellor · multi-district
-          </p>
-        </div>
-
-        <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
+        <nav className="avenues-scroll mt-4 flex-1 space-y-5 overflow-y-auto">
           {NAV.map((group) => {
             const role = workspaceOf(user);
             const visibleItems = group.items.filter(
@@ -115,7 +103,7 @@ function SidebarBody({ pathname, user, logout, onNavigate }) {
           footnote={
             drafts.length
               ? `${drafts.length} draft${drafts.length > 1 ? "s" : ""} held on this device`
-              : "Illustrative demonstration records"
+              : null
           }
         />
       </div>
@@ -196,7 +184,7 @@ function TopBar({ onMenu, pageLabel }) {
                     {urgent.length} case{urgent.length === 1 ? "" : "s"} marked urgent or escalated.
                   </li>
                   <li className="rounded-md bg-secondary/50 px-2 py-1.5 text-[11.5px]">
-                    Pathway plans awaiting supervisor review are listed in Pathway &amp; stream guidance.
+                    Open Follow-ups &amp; mentorship for overdue continuity actions.
                   </li>
                 </ul>
                 <p className="mt-2 text-[10px] leading-snug text-muted-foreground">

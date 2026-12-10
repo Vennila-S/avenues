@@ -11,6 +11,7 @@ import {
   History,
   UserRound,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
@@ -27,17 +28,10 @@ export const STUDENT_SECTION_TABS = [
   { key: "assessment", label: "Assessment", icon: FileText, area: "report" as const },
   { key: "individual", label: "1:1 session", icon: ClipboardList, area: "report" as const },
   { key: "group", label: "Group session", icon: Users, area: "report" as const },
+  { key: "macro", label: "Macro Mentor", icon: UsersRound, area: "report" as const },
 ] as const;
 
 export type StudentSectionKey = (typeof STUDENT_SECTION_TABS)[number]["key"];
-
-const TAB_ACCENT: Record<StudentSectionKey, string> = {
-  profile: "data-[active=true]:bg-sky-500/15 data-[active=true]:text-sky-800 data-[active=true]:ring-sky-500/25",
-  history: "data-[active=true]:bg-violet-500/15 data-[active=true]:text-violet-800 data-[active=true]:ring-violet-500/25",
-  assessment: "data-[active=true]:bg-emerald-500/15 data-[active=true]:text-emerald-900 data-[active=true]:ring-emerald-500/25",
-  individual: "data-[active=true]:bg-orange-500/15 data-[active=true]:text-orange-900 data-[active=true]:ring-orange-500/25",
-  group: "data-[active=true]:bg-teal-500/15 data-[active=true]:text-teal-900 data-[active=true]:ring-teal-500/25",
-};
 
 const PROFILE_THEMES = [
   "from-sky-500/20 via-card to-teal-500/15",
@@ -163,42 +157,39 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
               </Chip>
               {macro && (
                 <Chip tone="ember" className="bg-card/80 text-[10px] shadow-sm">
-                  {macro.persona || macro.shortLabel}
+                  {macro.label}
                 </Chip>
               )}
             </div>
           </div>
         </div>
 
-        <div
-          className="flex flex-wrap gap-1 border-t border-border/70 bg-secondary/25 px-2 py-2"
-          role="tablist"
-          aria-label="Student sections"
-        >
-          {STUDENT_SECTION_TABS.map((tab) => {
-            const active = activeKey === tab.key;
-            const Icon = tab.icon;
-            const href = hrefForSection(basePath, tab.key);
-            return (
-              <Link
-                key={tab.key}
-                to={href.to}
-                search={href.search}
-                role="tab"
-                aria-selected={active}
-                data-active={active}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
-                  "text-muted-foreground hover:bg-card hover:text-foreground",
-                  active && "bg-card font-semibold shadow-sm ring-1",
-                  TAB_ACCENT[tab.key],
-                )}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {tab.label}
-              </Link>
-            );
-          })}
+        <div className="border-t border-border/70 px-2 py-2" role="tablist" aria-label="Student sections">
+          <div className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+            {STUDENT_SECTION_TABS.map((tab) => {
+              const active = activeKey === tab.key;
+              const Icon = tab.icon;
+              const href = hrefForSection(basePath, tab.key);
+              return (
+                <Link
+                  key={tab.key}
+                  to={href.to}
+                  search={href.search}
+                  role="tab"
+                  aria-selected={active}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
+                    active
+                      ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                      : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
 

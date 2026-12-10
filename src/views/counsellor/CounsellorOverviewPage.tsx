@@ -97,7 +97,7 @@ function CounsellorOverviewPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented options={TABS} value={tab} onChange={setTab} className="rounded-md p-0.5" />
+        <Segmented options={TABS} value={tab} onChange={setTab} />
         {overview.loading && (
           <p className="text-[11px] text-muted-foreground">Loading caseload…</p>
         )}

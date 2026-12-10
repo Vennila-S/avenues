@@ -137,28 +137,44 @@ export function Detail({ label, children = undefined, value = undefined, classNa
   );
 }
 
+/** Pill segmented control — peach track, orange active pill (shared across the app). */
 export function Segmented({ options, value, onChange, className = undefined }) {
   return (
-    <div className={cn("inline-flex flex-wrap gap-1 rounded-xl border border-border/80 bg-secondary/40 p-1", className)}>
-      {options.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          onClick={() => onChange(option.key)}
-          aria-pressed={value === option.key}
-          className={cn(
-            "rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-all duration-200",
-            value === option.key
-              ? "bg-card text-foreground shadow-[var(--surface-shadow-sm)]"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {option.label}
-          {typeof option.count === "number" && (
-            <span className="ml-1.5 tabular-nums text-[10px] text-muted-foreground">{option.count}</span>
-          )}
-        </button>
-      ))}
+    <div
+      className={cn(
+        "inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1",
+        className,
+      )}
+    >
+      {options.map((option) => {
+        const active = value === option.key;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            onClick={() => onChange(option.key)}
+            aria-pressed={active}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all duration-200",
+              active
+                ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+            )}
+          >
+            {option.label}
+            {typeof option.count === "number" && (
+              <span
+                className={cn(
+                  "ml-1.5 tabular-nums text-[10.5px]",
+                  active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                )}
+              >
+                {option.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -176,7 +192,7 @@ export function SubsessionBar({
     <div className={cn("flex flex-wrap items-end justify-between gap-2", className)}>
       <div className="min-w-0 space-y-1">
         <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-        <Segmented options={options} value={value} onChange={onChange} className="rounded-md p-0.5" />
+        <Segmented options={options} value={value} onChange={onChange} />
       </div>
       {trailing ? <div className="flex flex-wrap items-center gap-1.5">{trailing}</div> : null}
     </div>
