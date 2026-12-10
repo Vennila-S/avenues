@@ -2,5 +2,15 @@
   command = "npm run build"
   publish = ".next"
 
+# Always build production deploys from main (do not skip).
+[build.environment]
+  NODE_VERSION = "22"
+
+[context.production]
+  command = "npm run build"
+
+[context.deploy-preview]
+  command = "npm run build"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
