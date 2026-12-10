@@ -100,20 +100,25 @@ export function FilterBar() {
               <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">
                 Reporting period
               </span>
-              <div className="inline-flex flex-wrap gap-1 rounded-md border border-border bg-card p-0.5">
-                {PERIOD_MODES.map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => changeMode(option.key)}
-                    className={cn(
-                      "rounded px-2 py-1 text-[11px] font-medium transition-colors",
-                      mode === option.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+              <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+                {PERIOD_MODES.map((option) => {
+                  const active = mode === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      onClick={() => changeMode(option.key)}
+                      className={cn(
+                        "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
+                        active
+                          ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                          : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

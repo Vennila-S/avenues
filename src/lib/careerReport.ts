@@ -816,6 +816,221 @@ export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_
   };
 }
 
+/** RIASEC → 21 career clusters (weights sum toward primary interest pathways). */
+const RIASEC_CLUSTER_WEIGHTS: Record<string, Partial<Record<CareerClusterKey, number>>> = {
+  Realistic: {
+    construction: 1,
+    advanced_manufacturing: 0.95,
+    energy_natural_resources: 0.9,
+    agriculture: 0.85,
+    sports_physical_activities: 0.7,
+    science_math_engineering: 0.65,
+  },
+  Investigative: {
+    life_science_research: 1,
+    health_science: 0.95,
+    science_math_engineering: 0.9,
+    digital_technology_ai: 0.85,
+    agriculture: 0.55,
+  },
+  Artistic: {
+    arts_language_design: 1,
+    media_communication: 0.95,
+    hospitality_events_tourism: 0.55,
+    education: 0.45,
+  },
+  Social: {
+    education: 1,
+    human_services: 0.95,
+    health_science: 0.75,
+    public_service_safety: 0.7,
+    government_services: 0.55,
+  },
+  Enterprising: {
+    management_entrepreneurship: 1,
+    marketing_sales: 0.95,
+    hospitality_events_tourism: 0.8,
+    financial_services: 0.65,
+    government_services: 0.5,
+  },
+  Conventional: {
+    financial_services: 1,
+    supply_chain_management: 0.9,
+    government_services: 0.85,
+    legal_services: 0.7,
+    management_entrepreneurship: 0.55,
+  },
+};
+
+export type AssessmentReportInput = {
+  mbti_type?: string;
+  interest_primary?: string;
+  interest_secondary?: string;
+  riasec_scores?: Record<string, number>;
+  verbal?: number;
+  numerical?: number;
+  spatial?: number;
+  reasoning?: number;
+  aptitude_top?: string;
+  motivation_top?: string;
+  learning_style?: string;
+  cluster_rankings?: Array<{ name: string; score: number }>;
+};
+
+/**
+ * Build the shared student career_report from a completed psychometric attempt.
+ * Latest attempt should overwrite student.career_report + assessment-sourced macro everywhere.
+ */
+export function buildCareerReportFromAssessment(
+  student: { grade?: string; cohort?: string; student_ref?: string } | null | undefined,
+  result: AssessmentReportInput,
+): StudentCareerReport {
+  const band =
+    gradeBandFromGrade(student?.grade) ||
+    (student?.cohort === "ix_x" ? "class_9_10" : student?.cohort === "xi_xii" ? "class_11_12" : "class_9_10");
+  const seed = Number(String(student?.student_ref || "").replace(/\D/g, "").slice(-2) || 0);
+  const base = buildDemoCareerReport(seed, band);
+
+  const riasec = result.riasec_scores || {};
+  const scores = Object.fromEntries(CAREER_CLUSTERS.map((c) => [c.key, 42])) as Record<CareerClusterKey, number>;
+  for (const [riasecKey, weights] of Object.entries(RIASEC_CLUSTER_WEIGHTS)) {
+    const strength = Number(riasec[riasecKey] ?? 50);
+    for (const [clusterKey, weight] of Object.entries(weights)) {
+      const key = clusterKey as CareerClusterKey;
+      scores[key] = Math.max(scores[key], Math.round(strength * (weight || 0)));
+    }
+  }
+  // Boost named rankings when the engine supplied them.
+  for (const row of result.cluster_rankings || []) {
+    const match = CAREER_CLUSTERS.find(
+      (c) =>
+        c.label.toLowerCase().includes(String(row.name || "").toLowerCase().slice(0, 10)) ||
+        String(row.name || "").toLowerCase().includes(c.label.toLowerCase().slice(0, 10)),
+    );
+    if (match) scores[match.key] = Math.max(scores[match.key], Math.round(Number(row.score) || 0));
+  }
+
+  const clusterScores = CAREER_CLUSTERS.map((cluster) => ({
+    key: cluster.key,
+    label: cluster.label,
+    score: Math.max(35, Math.min(98, scores[cluster.key] || 42)),
+  })).sort((a, b) => b.score - a.score);
+
+  const streamRecommendations = streamRecommendationsFromTopClusters(clusterScores.slice(0, 5).map((row) => row.key));
+  const primaryStream = streamRecommendations.find((row) => row.status === "primary") || streamRecommendations[0];
+  const recommendedStreamKey = (primaryStream?.key || "arts_humanities") as StreamKey | "arts_humanities";
+  const pathwayStream: StreamKey | "undecided" =
+    recommendedStreamKey === "arts_humanities"
+      ? "arts"
+      : recommendedStreamKey === "pcmb"
+        ? "pcm"
+        : (recommendedStreamKey as StreamKey);
+
+  const mbti = String(result.mbti_type || "INFJ").toUpperCase();
+  const persona = MBTI_TYPES.find((row) => row.type === mbti) || MBTI_TYPES[4];
+  const letter = (preferred: string) => (mbti.includes(preferred) ? { left: 64, right: 36 } : { left: 36, right: 64 });
+  const ei = letter("E");
+  const sn = letter("S");
+  const tf = letter("T");
+  const jp = letter("J");
+
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  const aptBand = (score: number) => (score >= 75 ? "High" : score >= 50 ? "Average" : "Developing");
+  const verbal = clamp(result.verbal ?? 55);
+  const numerical = clamp(result.numerical ?? 55);
+  const spatial = clamp(result.spatial ?? 55);
+  const reasoning = clamp(result.reasoning ?? 60);
+
+  const riasecInterest = REPORT_RIASEC.map((row) => {
+    const name = row.name.split(" ")[0]; // Realistic / Investigative …
+    const keyName = name;
+    const score = clamp(riasec[keyName] ?? riasec[row.key] ?? 50);
+    return {
+      key: row.key,
+      label: row.name,
+      score,
+      description: base.dimensions.interest.find((i) => i.key === row.key)?.description,
+    };
+  }).sort((a, b) => b.score - a.score);
+
+  const learningKey = String(result.learning_style || "Visual")
+    .toLowerCase()
+    .replace(/\s+/g, "_")
+    .replace("&", "")
+    .replace("__", "_");
+  const learningScores = REPORT_LEARNING_STYLES.map((row) => {
+    const hit =
+      learningKey.includes(row.key) ||
+      row.name.toLowerCase() === String(result.learning_style || "").toLowerCase() ||
+      (row.key === "read_write" && String(result.learning_style || "").toLowerCase().includes("read"));
+    return {
+      key: row.key,
+      label: row.name,
+      score: clamp(hit ? 86 : 42 + (row.key.length % 17)),
+      description: base.dimensions.learning.find((l) => l.key === row.key)?.description,
+    };
+  }).sort((a, b) => b.score - a.score);
+
+  const motivationScores = REPORT_MOTIVATIONS.map((row) => {
+    const hit = String(result.motivation_top || "")
+      .toLowerCase()
+      .includes(row.name.toLowerCase().slice(0, 8));
+    return { key: row.key, label: row.name, score: clamp(hit ? 88 : 40 + (row.key.length % 19)) };
+  }).sort((a, b) => b.score - a.score);
+
+  return {
+    gradeBand: band,
+    recommendedStreamKey,
+    streamRecommendations,
+    subjectScores: base.subjectScores,
+    clusterScores,
+    pathways: pathwaysFromClusters(clusterScores, pathwayStream),
+    dimensions: {
+      personality: {
+        type: persona.type,
+        typeLabel: persona.label,
+        traits: [
+          { left: "Extraversion", right: "Introversion", leftScore: ei.left, rightScore: ei.right },
+          { left: "Sensing", right: "Intuition", leftScore: sn.left, rightScore: sn.right },
+          { left: "Thinking", right: "Feeling", leftScore: tf.left, rightScore: tf.right },
+          { left: "Judging", right: "Perceiving", leftScore: jp.left, rightScore: jp.right },
+        ],
+      },
+      interest: riasecInterest,
+      aptitude: [
+        { key: "numerical", label: "Numerical Ability (NA)", score: numerical, band: aptBand(numerical) },
+        { key: "spatial", label: "Spatial Ability (SA)", score: spatial, band: aptBand(spatial) },
+        { key: "closure", label: "Closure Ability (CA)", score: clamp(55), band: "Average" },
+        { key: "clerical", label: "Clerical Ability (CL)", score: clamp(52), band: "Average" },
+        { key: "reasoning", label: "Reasoning Ability (RA)", score: reasoning, band: aptBand(reasoning) },
+        { key: "mechanical", label: "Mechanical Ability (MA)", score: clamp(50), band: "Average" },
+        { key: "psychomotor", label: "Psychomotor Ability (PM)", score: clamp(45), band: "Average" },
+        { key: "verbal", label: "Verbal Ability (VA)", score: verbal, band: aptBand(verbal) },
+      ],
+      motivation: motivationScores,
+      learning: learningScores,
+    },
+  };
+}
+
+/** Prefer the newest completed assessment attempt (by attempt_number, then date). */
+export function sortAssessmentsLatestFirst<T extends { attempt_number?: number; completed_on?: string; taken_date?: string }>(
+  assessments: T[],
+): T[] {
+  return [...assessments].sort((a, b) => {
+    const attemptDelta = (Number(b.attempt_number) || 0) - (Number(a.attempt_number) || 0);
+    if (attemptDelta) return attemptDelta;
+    return String(b.completed_on || b.taken_date || "").localeCompare(String(a.completed_on || a.taken_date || ""));
+  });
+}
+
+export function latestAssessmentOf<T extends { attempt_number?: number; completed_on?: string; taken_date?: string; status?: string }>(
+  assessments: T[],
+): T | null {
+  const completed = assessments.filter((row) => !row.status || row.status === "completed" || row.status === "reviewed");
+  return sortAssessmentsLatestFirst(completed)[0] || null;
+}
+
 /** Canonical 29 report subjects (Sameera Module 2) — used by cohort overview charts. */
 export const REPORT_SUBJECTS = [
   "Mathematics (Core & Applied)",

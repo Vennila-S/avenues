@@ -577,7 +577,7 @@ export default function SuperAdminAssignmentsView() {
                 onChange: (v) => { setMacroFilter(v); setPage(1); },
                 options: MACRO_PROFILES.map((m) => ({
                   value: m.key,
-                  label: `${m.shortLabel} — ${m.label}`,
+                  label: m.label,
                 })),
               },
             ]}

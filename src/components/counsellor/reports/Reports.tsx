@@ -1,9 +1,17 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download } from "lucide-react";
-import { Btn, Panel, Detail } from "@/components/counsellor/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
+import { Panel, Detail } from "@/components/counsellor/ui";
+import { FormatDownloadGroup } from "@/components/counsellor/reports/FormatDownloadGroup";
+import { EMPTY_REPORT_FILTERS } from "@/components/counsellor/reports/ReportExportBar";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
-import { exportGroupSessionSummary, exportMonthlySummaryTable, type ExportFormat } from "@/lib/counsellorReportExports";
+import {
+  exportGroupSessionSummary,
+  exportIndividualReportsPack,
+  exportMonthlySummaryTable,
+  type ExportFormat,
+} from "@/lib/counsellorReportExports";
+import type { KpiCardTone } from "@/lib/kpi-tones";
 import { hasRbacPermission } from "@/lib/rbac";
 import {
   COHORTS,
@@ -14,6 +22,8 @@ import {
   labelFor,
   pct,
 } from "@/lib/counsellor";
+
+const SECTION_TONES: KpiCardTone[] = ["ember", "info", "positive", "violet", "caution", "neutral"];
 
 function Row({ label, value, hint }) {
   return (
@@ -34,6 +44,33 @@ function Block({ title, children, hint }) {
       {hint && <p className="mt-0.5 text-[9.5px] leading-snug text-muted-foreground">{hint}</p>}
       <div className="mt-1.5">{children}</div>
     </div>
+  );
+}
+
+type MetricItem = {
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: KpiCardTone;
+};
+
+function MetricSection({ title, items }: { title: string; items: MetricItem[] }) {
+  return (
+    <section className="space-y-2">
+      <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</p>
+      <div className="avenues-grid-kpi">
+        {items.map((item, index) => (
+          <KpiFigure
+            key={item.label}
+            label={item.label}
+            value={item.value}
+            hint={item.hint}
+            tone={item.tone || SECTION_TONES[index % SECTION_TONES.length]}
+            size="lg"
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -116,139 +153,232 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
     [model, groups, requests, students, availability],
   );
 
-  function handleMonthlyExport(format: ExportFormat) {
+  const [busyFormat, setBusyFormat] = useState<ExportFormat | null>(null);
+
+  async function handleMonthlyExport(format: ExportFormat) {
     if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
       toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
       return;
     }
+    if (busyFormat) return;
+    setBusyFormat(format);
     try {
       const result = exportMonthlySummaryTable({ format, rows: exportRows });
       toast.success(`Downloaded ${result.filename}`);
     } catch (error) {
       console.error(error);
       toast.error("Could not export the monthly summary.");
+    } finally {
+      setBusyFormat(null);
     }
   }
 
+  const assessmentPending = Math.max(0, model.assessmentAssigned - model.assessmentCompleted);
+  const completionExceptions = students.filter(
+    (s) => s.assessment_status === "assigned" && s.last_activity && s.last_activity < new Date().toISOString().slice(0, 10),
+  ).length;
+  const institutionCount = new Set(students.map((s) => s.school).filter(Boolean)).size;
+  const blockCount = new Set(students.map((s) => s.block).filter(Boolean)).size;
+  const sessionsPlanned = groups.filter((g) => ["planned", "scheduled"].includes(g.status)).length;
+  const sessionsCompleted = groups.filter((g) => g.status === "completed").length;
+  const groupInstitutions = new Set(groups.map((g) => g.institution).filter(Boolean)).size;
+  const studentRequests = requests.filter((r) => !r.referral_source || r.referral_source === "student_request").length;
+  const appointmentsScheduled = requests.filter((r) => r.appointment_date).length;
+  const completedSessions = requests.filter((r) => r.status === "completed").length;
+  const pathwayEligible = students.filter((s) => s.cohort !== "ix_x").length;
+  const reportAccess = students.filter((s) => s.report_viewed).length;
+  const careerInfoUsage = students.filter((s) => journeyIndex(s.journey_stage) >= 8).length;
+  const dormantStudents = students.filter((s) => s.engagement_status === "dormant").length;
+  const utilisationPct = pct(
+    sessionsPlanned + requests.filter((r) => r.status === "scheduled").length,
+    12,
+  );
+  const sessionCompletionTotal = sessionsCompleted + completedSessions;
+  const ticketsAcknowledged = tickets.filter((t) => t.status !== "received").length;
+  const ticketReferrals = tickets.filter((t) => t.counselling_referral || t.career_cell_referral).length;
+  const accessibilityCount = students.filter((s) => s.accessibility_support).length;
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Download</span>
-        {(["pdf", "excel", "csv"] as ExportFormat[]).map((format) => (
-          <Btn key={format} variant="outline" onClick={() => handleMonthlyExport(format)}>
-            <Download className="h-3 w-3" aria-hidden="true" />
-            {format.toUpperCase()}
-          </Btn>
-        ))}
-      </div>
+    <div className="space-y-4">
+      <FormatDownloadGroup
+        onDownload={handleMonthlyExport}
+        busyFormat={busyFormat}
+        hint="Monthly operational summary"
+      />
 
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Block title="Coverage">
-        <Row label="Eligible cohort" value={model.eligible} />
-        <Row label="Registered students" value={model.registered} />
-        <Row label="Students reached" value={model.reached} hint={`${pct(model.reached, Math.max(model.registered, 1))}% of registered`} />
-        <Row label="Institution-wise progress" value={`${new Set(students.map((s) => s.school).filter(Boolean)).size} institutions`} />
-        <Row label="Cluster-wise progress" value={`${new Set(students.map((s) => s.block).filter(Boolean)).size} blocks`} />
-      </Block>
+      <MetricSection
+        title="Coverage"
+        items={[
+          { label: "Eligible cohort", value: model.eligible, tone: "ember" },
+          { label: "Registered students", value: model.registered, tone: "info" },
+          {
+            label: "Students reached",
+            value: model.reached,
+            hint: `${pct(model.reached, Math.max(model.registered, 1))}% of registered`,
+            tone: "positive",
+          },
+          { label: "Institution-wise progress", value: institutionCount, hint: "institutions", tone: "violet" },
+          { label: "Cluster-wise progress", value: blockCount, hint: "blocks", tone: "caution" },
+        ]}
+      />
 
-      <Block title="Assessment">
-        <Row label="Assessments assigned" value={model.assessmentAssigned} />
-        <Row label="Completed" value={model.assessmentCompleted} />
-        <Row label="Pending" value={Math.max(0, model.assessmentAssigned - model.assessmentCompleted)} />
-        <Row label="Reports reviewed" value={model.assessmentReviewed} />
-        <Row
-          label="Completion exceptions"
-          value={students.filter((s) => s.assessment_status === "assigned" && s.last_activity && s.last_activity < new Date().toISOString().slice(0, 10)).length}
-        />
-      </Block>
+      <MetricSection
+        title="Assessment"
+        items={[
+          { label: "Assessments assigned", value: model.assessmentAssigned, tone: "info" },
+          { label: "Completed", value: model.assessmentCompleted, tone: "positive" },
+          { label: "Pending", value: assessmentPending, tone: assessmentPending > 0 ? "caution" : "neutral" },
+          { label: "Reports reviewed", value: model.assessmentReviewed, tone: "violet" },
+          {
+            label: "Completion exceptions",
+            value: completionExceptions,
+            tone: completionExceptions > 0 ? "critical" : "neutral",
+          },
+        ]}
+      />
 
-      <Block title="Group counselling">
-        <Row label="Groups formed" value={groups.length} />
-        <Row label="Sessions planned" value={groups.filter((g) => ["planned", "scheduled"].includes(g.status)).length} />
-        <Row label="Sessions completed" value={groups.filter((g) => g.status === "completed").length} />
-        <Row label="Attendance" value={`${model.attendance}%`} />
-        <Row label="Institutions covered" value={new Set(groups.map((g) => g.institution).filter(Boolean)).size} />
-      </Block>
+      <MetricSection
+        title="Group counselling"
+        items={[
+          { label: "Groups formed", value: groups.length, tone: "ember" },
+          { label: "Sessions planned", value: sessionsPlanned, tone: "info" },
+          { label: "Sessions completed", value: sessionsCompleted, tone: "positive" },
+          { label: "Attendance", value: `${model.attendance}%`, tone: "violet" },
+          { label: "Institutions covered", value: groupInstitutions, tone: "caution" },
+        ]}
+      />
 
-      <Block title="Individual guidance">
-        <Row label="Requests" value={requests.length} />
-        <Row label="Student requests" value={requests.filter((r) => !r.referral_source || r.referral_source === "student_request").length} />
-        <Row label="Appointments scheduled" value={requests.filter((r) => r.appointment_date).length} />
-        <Row label="Completed sessions" value={requests.filter((r) => r.status === "completed").length} />
-        <Row label="Average pending waiting time" value={`${model.averageWait} days`} hint={`${model.waitingCount} request(s) waiting`} />
-      </Block>
+      <MetricSection
+        title="Individual guidance"
+        items={[
+          { label: "Requests", value: requests.length, tone: "ember" },
+          { label: "Student requests", value: studentRequests, tone: "info" },
+          { label: "Appointments scheduled", value: appointmentsScheduled, tone: "violet" },
+          { label: "Completed sessions", value: completedSessions, tone: "positive" },
+          {
+            label: "Average pending waiting time",
+            value: `${model.averageWait}d`,
+            hint: `${model.waitingCount} request(s) waiting`,
+            tone: model.waitingCount > 0 ? "caution" : "neutral",
+          },
+        ]}
+      />
 
-      <Block title="Pathway plans">
-        <Row label="Eligible students" value={students.filter((s) => s.cohort !== "ix_x").length} />
-        <Row label="Plans generated" value={model.plansGenerated} />
-        <Row label="Drafts in progress" value={model.plansDraft} />
-        <Row label="Plans shared" value={model.plansShared} />
-        <Row label="Student acknowledgements" value={model.plansAcknowledged} />
-        <Row label="Action started / in progress" value={model.plansActioned} />
-        <Row label="Completed" value={model.plansCompleted} />
-      </Block>
+      <MetricSection
+        title="Pathway plans"
+        items={[
+          { label: "Eligible students", value: pathwayEligible, tone: "neutral" },
+          { label: "Plans generated", value: model.plansGenerated, tone: "ember" },
+          { label: "Drafts in progress", value: model.plansDraft, tone: "caution" },
+          { label: "Plans shared", value: model.plansShared, tone: "info" },
+          { label: "Student acknowledgements", value: model.plansAcknowledged, tone: "positive" },
+          { label: "Action started / in progress", value: model.plansActioned, tone: "violet" },
+          { label: "Completed", value: model.plansCompleted, tone: "positive" },
+        ]}
+      />
 
-      <Block title="Digital engagement">
-        <Row label="Registration" value={model.registered} />
-        <Row label="Report access" value={students.filter((s) => s.report_viewed).length} />
-        <Row label="Career information usage" value={students.filter((s) => journeyIndex(s.journey_stage) >= 8).length} />
-        <Row label="Follow-up requests" value={followups.length} />
-        <Row label="Dormant students" value={students.filter((s) => s.engagement_status === "dormant").length} />
-      </Block>
+      <MetricSection
+        title="Digital engagement"
+        items={[
+          { label: "Registration", value: model.registered, tone: "ember" },
+          { label: "Report access", value: reportAccess, tone: "info" },
+          { label: "Career information usage", value: careerInfoUsage, tone: "violet" },
+          { label: "Follow-up requests", value: followups.length, tone: "caution" },
+          {
+            label: "Dormant students",
+            value: dormantStudents,
+            tone: dormantStudents > 0 ? "critical" : "neutral",
+          },
+        ]}
+      />
 
-      <Block title="Staffing">
-        <Row label="Counsellor availability" value={availability || "Available"} />
-        <Row label="Assigned workload" value={`${students.length} students`} />
-        <Row
-          label="Utilisation"
-          value={`${pct(groups.filter((g) => ["planned", "scheduled"].includes(g.status)).length + requests.filter((r) => r.status === "scheduled").length, 12)}%`}
-        />
-        <Row label="Session completion" value={`${groups.filter((g) => g.status === "completed").length + requests.filter((r) => r.status === "completed").length}`} />
-      </Block>
+      <MetricSection
+        title="Staffing"
+        items={[
+          { label: "Counsellor availability", value: availability || "Available", tone: "positive" },
+          { label: "Assigned workload", value: students.length, hint: "students", tone: "ember" },
+          { label: "Utilisation", value: `${utilisationPct}%`, tone: "info" },
+          { label: "Session completion", value: sessionCompletionTotal, tone: "violet" },
+        ]}
+      />
 
-      <Block title="Helpdesk / Career Cell">
-        <Row label="Tickets received" value={model.ticketsReceived} />
-        <Row label="Acknowledged" value={tickets.filter((t) => t.status !== "received").length} />
-        <Row label="Resolved" value={model.ticketsResolved} />
-        <Row label="Overdue cases" value={model.ticketsOverdue} />
-        <Row label="Referrals" value={tickets.filter((t) => t.counselling_referral || t.career_cell_referral).length} />
-      </Block>
+      <MetricSection
+        title="Helpdesk / Career Cell"
+        items={[
+          { label: "Tickets received", value: model.ticketsReceived, tone: "ember" },
+          { label: "Acknowledged", value: ticketsAcknowledged, tone: "info" },
+          { label: "Resolved", value: model.ticketsResolved, tone: "positive" },
+          {
+            label: "Overdue cases",
+            value: model.ticketsOverdue,
+            tone: model.ticketsOverdue > 0 ? "critical" : "neutral",
+          },
+          { label: "Referrals", value: ticketReferrals, tone: "violet" },
+        ]}
+      />
 
-      <Block title="Mentorship">
-        <Row label="Events planned" value={model.mentorshipPlanned} />
-        <Row label="Events completed" value={model.mentorshipCompleted} />
-        <Row label="Student attendance" value={model.mentorshipAttendance} />
-        <Row label="Feedback collected" value={model.feedbackCollected} />
-      </Block>
+      <MetricSection
+        title="Mentorship"
+        items={[
+          { label: "Events planned", value: model.mentorshipPlanned, tone: "info" },
+          { label: "Events completed", value: model.mentorshipCompleted, tone: "positive" },
+          { label: "Student attendance", value: model.mentorshipAttendance, tone: "ember" },
+          { label: "Feedback collected", value: model.feedbackCollected, tone: "violet" },
+        ]}
+      />
 
-      <Block title="Quality">
-        <Row label="Plans shared with students" value={model.plansShared} />
-        <Row label="Student acknowledgements" value={model.plansAcknowledged} />
-        <Row label="Student feedback" value={`${model.feedbackCollected} responses`} hint="Reported in aggregate only" />
-        <Row label="Aggregated complaints" value="Not shown at case level" hint="Individual complaints stay with authorised personnel" />
-      </Block>
+      <MetricSection
+        title="Quality"
+        items={[
+          { label: "Plans shared with students", value: model.plansShared, tone: "info" },
+          { label: "Student acknowledgements", value: model.plansAcknowledged, tone: "positive" },
+          {
+            label: "Student feedback",
+            value: model.feedbackCollected,
+            hint: "Reported in aggregate only",
+            tone: "violet",
+          },
+          {
+            label: "Aggregated complaints",
+            value: "—",
+            hint: "Not shown at case level",
+            tone: "neutral",
+          },
+        ]}
+      />
 
-      <Block title="Equity and access">
-        <Row label="Coverage by cohort" value={COHORTS.map((c) => `${c.short} ${students.filter((s) => s.cohort === c.key).length}`).join(" · ")} />
-        <Row label="Language" value={Object.entries(model.byLanguage).map(([key, value]) => `${key} ${value}`).join(" · ")} />
-        <Row label="Geography" value={`${new Set(students.map((s) => s.block).filter(Boolean)).size} blocks`} />
-        <Row label="Accessibility requirements" value={students.filter((s) => s.accessibility_support).length} />
-      </Block>
+      <MetricSection
+        title="Equity and access"
+        items={[
+          {
+            label: "Coverage by cohort",
+            value: COHORTS.map((c) => `${c.short} ${students.filter((s) => s.cohort === c.key).length}`).join(" · "),
+            tone: "ember",
+          },
+          {
+            label: "Language",
+            value: Object.entries(model.byLanguage)
+              .map(([key, value]) => `${key} ${value}`)
+              .join(" · "),
+            tone: "info",
+          },
+          { label: "Geography", value: blockCount, hint: "blocks", tone: "violet" },
+          { label: "Accessibility requirements", value: accessibilityCount, tone: "caution" },
+        ]}
+      />
 
-      <div className="rounded-lg border border-border px-3 py-2 lg:col-span-2">
-        <p className="text-[9.5px] leading-relaxed text-muted-foreground">
-          This summary contains aggregated operational information only. It never includes raw assessment responses,
-          confidential counselling notes, safeguarding detail or individual complaints. District expenditure, contract
-          milestones and district staffing vacancies sit with authorised management and finance roles.
-        </p>
-      </div>
-    </div>
+      <p className="rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[9.5px] leading-relaxed text-muted-foreground">
+        This summary contains aggregated operational information only. It never includes raw assessment responses,
+        confidential counselling notes, safeguarding detail or individual complaints. District expenditure, contract
+        milestones and district staffing vacancies sit with authorised management and finance roles.
+      </p>
     </div>
   );
 }
 
 export function StudentHistoryReport({ students, groups, requests, guidance, followups }) {
   const [ref, setRef] = useState(students[0]?.student_ref || "");
+  const [busyFormat, setBusyFormat] = useState<ExportFormat | null>(null);
   const student = students.find((row) => row.student_ref === ref);
 
   if (!student) {
@@ -260,8 +390,44 @@ export function StudentHistoryReport({ students, groups, requests, guidance, fol
   const studentGuidance = guidance.filter((record) => record.student_ref === ref);
   const studentFollowups = followups.filter((item) => item.student_ref === ref);
 
+  async function handleStudentExport(format: ExportFormat) {
+    if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+      toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+      return;
+    }
+    if (busyFormat || !ref) return;
+    setBusyFormat(format);
+    try {
+      const result = await exportIndividualReportsPack({
+        students,
+        requests,
+        groups,
+        guidance,
+        followups,
+        filters: { ...EMPTY_REPORT_FILTERS, studentRef: ref },
+        format,
+      });
+      if (result?.filename) {
+        toast.success(`Downloaded ${result.filename}${result.count != null ? ` · ${result.count} record(s)` : ""}`);
+      } else {
+        toast.success("Download ready");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not export the student history.");
+    } finally {
+      setBusyFormat(null);
+    }
+  }
+
   return (
     <div className="space-y-3">
+      <FormatDownloadGroup
+        onDownload={handleStudentExport}
+        busyFormat={busyFormat}
+        hint={`${student.full_name || "Student"} · counselling history`}
+      />
+
       <label className="block max-w-sm">
         <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Student</span>
         <select
@@ -347,7 +513,7 @@ export function GroupReport({ groups, participants }) {
   const completedGroups = groups.filter((row) => row.status === "completed");
   const choices = completedGroups.length ? completedGroups : groups;
   const [ref, setRef] = useState(choices[0]?.group_ref || "");
-  const [downloading, setDownloading] = useState(false);
+  const [busyFormat, setBusyFormat] = useState<ExportFormat | null>(null);
   const group = choices.find((row) => row.group_ref === ref) || choices[0];
 
   if (!group) return <p className="text-[11.5px] text-muted-foreground">No group sessions available for this report.</p>;
@@ -356,12 +522,12 @@ export function GroupReport({ groups, participants }) {
   const canDownload = group.status === "completed";
 
   async function handleDownload(format: ExportFormat = "pdf") {
-    if (downloading || !canDownload) return;
+    if (busyFormat || !canDownload) return;
     if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
       toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
       return;
     }
-    setDownloading(true);
+    setBusyFormat(format);
     try {
       if (format === "pdf") {
         const filename = await downloadGroupSessionReport(group, members);
@@ -374,37 +540,38 @@ export function GroupReport({ groups, participants }) {
       console.error(error);
       toast.error("Could not generate the group session report");
     } finally {
-      setDownloading(false);
+      setBusyFormat(null);
     }
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <label className="block min-w-[220px] flex-1 max-w-sm">
-          <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Group</span>
-          <select
-            value={group.group_ref}
-            onChange={(event) => setRef(event.target.value)}
-            className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12px]"
-          >
-            {choices.map((row) => (
-              <option key={row.id} value={row.group_ref}>
-                {row.group_ref} · {row.name}
-                {row.status === "completed" ? "" : " (not completed)"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex flex-wrap gap-1.5">
-          {(["pdf", "excel", "csv"] as ExportFormat[]).map((format) => (
-            <Btn key={format} onClick={() => handleDownload(format)} disabled={!canDownload || downloading} variant="outline">
-              <Download className="h-3 w-3" aria-hidden="true" />
-              {downloading ? "…" : format.toUpperCase()}
-            </Btn>
+      <FormatDownloadGroup
+        onDownload={handleDownload}
+        busyFormat={busyFormat}
+        disabled={!canDownload}
+        hint={
+          canDownload
+            ? `${group.name || "Group session"} · ready to export`
+            : "Complete the session before downloading"
+        }
+      />
+
+      <label className="block min-w-[220px] max-w-sm">
+        <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Group</span>
+        <select
+          value={group.group_ref}
+          onChange={(event) => setRef(event.target.value)}
+          className="h-9 w-full rounded-md border border-input bg-card px-2 text-[12px]"
+        >
+          {choices.map((row) => (
+            <option key={row.id} value={row.group_ref}>
+              {row.group_ref} · {row.name}
+              {row.status === "completed" ? "" : " (not completed)"}
+            </option>
           ))}
-        </div>
-      </div>
+        </select>
+      </label>
 
       <Panel eyebrow="Group counselling report" title={group.name}>
         <div className="grid gap-3 sm:grid-cols-3">

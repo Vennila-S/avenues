@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileSpreadsheet, Fi
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, Table, Td, btn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, PageTitle, Segmented, Table, Td, btn, downloadBtn } from "@/components/client/ui";
 import { annexureMeta, downloadCsv, downloadMetadata, downloadWorkbook } from "@/lib/client-export";
 import { filtersSummary, num, prettyDateTime } from "@/lib/client-model";
 import { REPORTS, REPORT_CATEGORIES, annexuresForReport } from "@/lib/client-reports";
@@ -179,23 +179,7 @@ function ClientReportsPage() {
         </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {REPORT_CATEGORIES.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            onClick={() => setCategory(option.key)}
-            className={cn(
-              "rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors",
-              category === option.key
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <Segmented options={REPORT_CATEGORIES} value={category} onChange={setCategory} />
 
       <div className="grid gap-3 lg:grid-cols-2">
         {reports.map((report) => {
@@ -241,30 +225,31 @@ function ClientReportsPage() {
                   </button>
                   {!report.restricted && status === "ready" && (
                     <>
-                      {downloads.pdf && (
-                        <button
-                          type="button"
-                          onClick={() => navigate({ to: "/client/report-preview", search: { report: report.key } })}
-                          className={btn.outline}
-                        >
-                          PDF
-                        </button>
-                      )}
                       {downloads.excel && (
-                        <button type="button" onClick={() => downloadExcel(report)} className={btn.outline}>
-                          <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />
+                        <button type="button" onClick={() => downloadExcel(report)} className={downloadBtn.excel}>
+                          <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
                           Excel
                         </button>
                       )}
                       {downloads.csv && (
-                        <button type="button" onClick={() => downloadCsvBundle(report)} className={btn.outline}>
-                          <Download className="h-3 w-3" aria-hidden="true" />
+                        <button type="button" onClick={() => downloadCsvBundle(report)} className={downloadBtn.csv}>
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           CSV
+                        </button>
+                      )}
+                      {downloads.pdf && (
+                        <button
+                          type="button"
+                          onClick={() => navigate({ to: "/client/report-preview", search: { report: report.key } })}
+                          className={downloadBtn.pdf}
+                        >
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                          PDF
                         </button>
                       )}
                       {downloads.package && (
                         <button type="button" onClick={() => downloadPackage(report)} className={btn.primary}>
-                          <Download className="h-3 w-3" aria-hidden="true" />
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           Download report + data
                         </button>
                       )}

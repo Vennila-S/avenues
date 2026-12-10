@@ -22,9 +22,9 @@ export function CriteriaPanel({
 }) {
   return (
     <Panel
+      dense
       eyebrow="Eligible students"
-      title="Cohort, location and profile"
-      description="Shortlist by district, block, institution and macro profile — groups should stay geographically coherent."
+      title="Filters"
       action={
         district || institution || macro ? (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -84,12 +84,12 @@ export function CriteriaPanel({
             ))}
           </select>
         </Field>
-        <Field label="Macro profile" hint="5 Sameera macros · Engineering & Digital · Health & Life · Business & Finance · Creative Arts · Governance & Education" reserveHint>
+        <Field label="Macro profile" hint="5 macros · Engineering · Health · Business · Creative Arts · Governance" reserveHint>
           <select value={macro || ""} onChange={(event) => onMacro(event.target.value)} className={selectCls}>
             <option value="">All macros</option>
             {MACRO_PROFILES.map((item) => (
               <option key={item.key} value={item.key}>
-                {item.shortLabel} — {item.label}
+                {item.label}
               </option>
             ))}
           </select>

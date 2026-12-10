@@ -1,6 +1,6 @@
 import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
-import { btn } from "@/components/client/ui";
+import { downloadBtn } from "@/components/client/ui";
 import { annexureMeta, downloadCsv, downloadExcel } from "@/lib/client-export";
 import { filtersSummary } from "@/lib/client-model";
 import { buildAnnexure } from "@/lib/client-reports";
@@ -28,23 +28,23 @@ export function ExportButtons({ annexureKey, reportName, className }) {
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      {downloads.pdf && (
-        <button type="button" onClick={exportPdf} className={btn.outline}>
-          <FileText className="h-3 w-3" aria-hidden="true" />
-          PDF
-        </button>
-      )}
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {downloads.excel && (
-        <button type="button" onClick={() => downloadExcel(reportName, annexure, meta)} className={btn.outline}>
-          <FileSpreadsheet className="h-3 w-3" aria-hidden="true" />
+        <button type="button" onClick={() => downloadExcel(reportName, annexure, meta)} className={downloadBtn.excel}>
+          <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
           Excel
         </button>
       )}
       {downloads.csv && (
-        <button type="button" onClick={() => downloadCsv(reportName, annexure, meta)} className={btn.outline}>
-          <Download className="h-3 w-3" aria-hidden="true" />
+        <button type="button" onClick={() => downloadCsv(reportName, annexure, meta)} className={downloadBtn.csv}>
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
           CSV
+        </button>
+      )}
+      {downloads.pdf && (
+        <button type="button" onClick={exportPdf} className={downloadBtn.pdf}>
+          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+          PDF
         </button>
       )}
     </div>

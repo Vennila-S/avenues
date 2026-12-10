@@ -5,9 +5,8 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, RestrictedBlock, Table, Td, btn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, PageTitle, RestrictedBlock, Segmented, Table, Td, btn } from "@/components/client/ui";
 import { COHORT_LABEL, crossTab, num, pct } from "@/lib/client-model";
-import { cn } from "@/lib/utils";
 
 const LEVELS = [
   { key: "district", label: "District" },
@@ -143,40 +142,17 @@ function ClientDemographicsPage() {
           eyebrow="Geographical hierarchy"
           title="District → Block → Institution"
           description="Select a level to view the aggregate position. Eligible counts are the verified Programme Base for the selected scope."
-          action={
-            <div className="flex flex-wrap items-center gap-1">
-              {LEVELS.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setLevel(item.key)}
-                  className={cn(
-                    "rounded px-2 py-1 text-[10.5px] font-medium transition-colors",
-                    level === item.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          }
+          action={<Segmented options={LEVELS} value={level} onChange={setLevel} />}
         />
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-3 py-2">
-          {categories.map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => setCategoryFilter(category)}
-              className={cn(
-                "rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                categoryFilter === category
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {category === "all" ? "All institutions" : category}
-            </button>
-          ))}
+        <div className="border-b border-border/70 px-3 py-2 sm:px-4">
+          <Segmented
+            options={categories.map((category) => ({
+              key: category,
+              label: category === "all" ? "All institutions" : category,
+            }))}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+          />
         </div>
         {rows.length === 0 ? (
           <div className="p-4">

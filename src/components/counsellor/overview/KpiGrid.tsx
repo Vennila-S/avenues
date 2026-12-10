@@ -1,62 +1,43 @@
-import { Link } from "@/lib/router";
-import { Bar } from "@/components/counsellor/ui";
+import {
+  CalendarCheck2,
+  ClipboardList,
+  Clock3,
+  GraduationCap,
+  Users,
+  AlertTriangle,
+} from "lucide-react";
+import { StatCard } from "@/components/common/StatCard";
 import { pct } from "@/lib/counsellor";
 import { cn } from "@/lib/utils";
 
-function CompactMetric({ label, value, hint, tone = "ember", progress, to }) {
-  const body = (
-    <>
-      <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-[18px] font-semibold leading-none tabular-nums tracking-tight">{value}</p>
-      {typeof progress === "number" && <Bar value={progress} tone={tone} className="mt-1.5" />}
-      {hint && <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{hint}</p>}
-    </>
-  );
-
-  const classes = cn(
-    "rounded-md border border-border/80 bg-card px-2.5 py-2",
-    to && "transition hover:border-primary/40 hover:shadow-[var(--surface-shadow)]",
-  );
-
-  if (to) {
-    return (
-      <Link to={to} className={classes}>
-        {body}
-      </Link>
-    );
-  }
-
-  return <div className={classes}>{body}</div>;
-}
-
 export function KpiGrid({ kpis, coverage }) {
+  const reachPct = pct(coverage.reached, Math.max(coverage.registered, 1));
+
   return (
-    <div className="avenues-grid-3">
-      <CompactMetric
-        to="/counsellor/students"
+    <div className="avenues-grid-kpi">
+      <StatCard
+        tone="ember"
         label="Assigned students"
         value={kpis.assignedStudents}
-        hint={`${coverage.reached} reached · ${coverage.notReached} gap`}
-        tone="ember"
-        progress={pct(coverage.reached, Math.max(coverage.registered, 1))}
+        hint={`${coverage.reached} reached · ${coverage.notReached} gap · ${reachPct}% coverage`}
+        icon={Users}
       />
-      <CompactMetric
-        to="/counsellor/profiling"
+      <StatCard
+        tone="positive"
         label="Assessed"
         value={`${kpis.assessmentCompletionPct ?? 0}%`}
         hint="Completed / reviewed"
-        tone="positive"
-        progress={kpis.assessmentCompletionPct ?? 0}
+        icon={GraduationCap}
       />
-      <CompactMetric
-        to="/counsellor/profiling"
+      <StatCard
+        tone="caution"
         label="Pending review"
         value={kpis.assessmentPendingReview ?? 0}
         hint="Need counsellor review"
-        tone="caution"
+        icon={ClipboardList}
       />
-      <CompactMetric
-        to="/counsellor/counselling"
+      <StatCard
+        tone="info"
         label="Counselling queue"
         value={kpis.counsellingQueue ?? kpis.openReferrals ?? 0}
         hint={
@@ -64,21 +45,21 @@ export function KpiGrid({ kpis, coverage }) {
             ? `Avg wait ${kpis.averageWaitDays}d`
             : "Open requests"
         }
-        tone="info"
+        icon={Clock3}
       />
-      <CompactMetric
-        to="/counsellor/followups"
+      <StatCard
+        tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
         label="Follow-ups due"
         value={kpis.followUpsOverdue ?? 0}
         hint={`${kpis.openFollowUps ?? 0} open total`}
-        tone={(kpis.followUpsOverdue ?? 0) > 0 ? "critical" : "neutral"}
+        icon={AlertTriangle}
       />
-      <CompactMetric
-        to="/counsellor/groups"
+      <StatCard
+        tone="violet"
         label="Group sessions"
         value={`${kpis.groupsCompleted ?? 0}/${kpis.groupsPlanned ?? 0}`}
         hint="Done / planned"
-        tone="violet"
+        icon={CalendarCheck2}
       />
     </div>
   );

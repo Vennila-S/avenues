@@ -1,22 +1,24 @@
+"use client";
+
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import { toast } from "sonner";
-import { ChevronDown, ClipboardCheck, Download, Save } from "lucide-react";
+import { CalendarPlus, ClipboardCheck, Download, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Btn, Chip, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
-import { KpiFigure } from "@/components/common/KpiFigure";
+import { Btn, Chip, Field, inputCls, textareaCls } from "@/components/counsellor/ui";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { exportGroupSessionSummary, type ExportFormat } from "@/lib/counsellorReportExports";
-import { cohortShort, fmtDate, journeyIndex, todayISO } from "@/lib/counsellor";
+import { cohortShort, journeyIndex, todayISO } from "@/lib/counsellor";
 import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 
 const ATTENDANCE_OPTIONS = [
-  { key: "present", label: "Present", tone: "positive" },
-  { key: "absent", label: "Absent", tone: "critical" },
-  { key: "excused", label: "Excused", tone: "caution" },
-  { key: "not_confirmed", label: "Not confirmed", tone: "neutral" },
+  { key: "present", label: "P", tone: "positive" },
+  { key: "absent", label: "A", tone: "critical" },
+  { key: "excused", label: "E", tone: "caution" },
+  { key: "not_confirmed", label: "?", tone: "neutral" },
 ];
 
 function blankOutcome() {
@@ -30,12 +32,11 @@ function blankOutcome() {
   };
 }
 
-export function GroupSession({ group, students, participants, requests, onSaved }) {
+export function GroupSession({ group, students, participants, onSaved, onCompleted }) {
   const { online, saveDraft } = useSync();
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [expanded, setExpanded] = useState("");
-  const [showLogger, setShowLogger] = useState(group.status !== "completed");
+  const completed = group.status === "completed";
 
   const members = useMemo(() => {
     const byRef = Object.fromEntries(students.map((student) => [student.student_ref || student.id, student]));
@@ -71,18 +72,9 @@ export function GroupSession({ group, students, participants, requests, onSaved 
     return initial;
   });
 
-  const [logger, setLogger] = useState({
-    topics: group.topics || "",
-    themes: group.themes || "",
-    common_discussion: group.common_discussion || "",
-    group_notes: group.group_notes || "",
-    feedback: group.feedback || "",
-    recommendations: group.recommendations || "",
-    next_steps: group.next_steps || "",
-  });
+  const [remarks, setRemarks] = useState(group.group_notes || group.common_discussion || "");
 
   const outcomeFor = (ref) => outcomes[ref] || blankOutcome();
-  const setOutcome = (ref, patch) => setOutcomes((prev) => ({ ...prev, [ref]: { ...outcomeFor(ref), ...patch } }));
 
   const counts = useMemo(() => {
     const values = Object.values(attendance);
@@ -93,11 +85,6 @@ export function GroupSession({ group, students, participants, requests, onSaved 
       unconfirmed: values.filter((value) => value === "not_confirmed").length,
     };
   }, [attendance]);
-
-  const flagged = useMemo(
-    () => Object.entries(outcomes).filter(([, outcome]) => outcome.referral_required || outcome.follow_up_required || outcome.exploration_required),
-    [outcomes],
-  );
 
   function buildRoster() {
     return members.map((student) => {
@@ -122,13 +109,13 @@ export function GroupSession({ group, students, participants, requests, onSaved 
   function sessionPayload() {
     return {
       ...group,
-      topics: logger.topics || group.topics,
-      themes: logger.themes || group.themes,
-      common_discussion: logger.common_discussion || group.common_discussion,
-      group_notes: logger.group_notes || group.group_notes,
-      feedback: logger.feedback || group.feedback,
-      recommendations: logger.recommendations || group.recommendations,
-      next_steps: logger.next_steps || group.next_steps,
+      group_notes: remarks,
+      common_discussion: remarks || group.common_discussion,
+      topics: group.topics,
+      themes: group.themes,
+      feedback: group.feedback,
+      recommendations: group.recommendations,
+      next_steps: group.next_steps,
     };
   }
 
@@ -157,29 +144,24 @@ export function GroupSession({ group, students, participants, requests, onSaved 
   }
 
   async function persist() {
+    if (!remarks.trim()) {
+      toast.error("Add brief remarks before submitting");
+      throw new Error("Remarks required");
+    }
+    if (counts.unconfirmed > 0) {
+      toast.error("Mark attendance for every student before submit");
+      throw new Error("Attendance incomplete");
+    }
+
     const refs = group.member_refs || [];
     const present = refs.filter((ref) => attendance[ref] === "present");
     const absent = refs.filter((ref) => attendance[ref] === "absent");
     const excused = refs.filter((ref) => attendance[ref] === "excused");
     const rate = refs.length ? Math.round((present.length / refs.length) * 100) : 0;
 
-    const splitLines = (raw: unknown) =>
-      String(raw || "")
-        .split(/\r?\n|[;•]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-    const nextStepsList = splitLines(logger.next_steps).map((task) => ({
-      task,
-      timeline: "2–4 weeks",
-      done: false,
-    }));
-    const discussionPoints = splitLines(logger.topics || logger.themes || logger.common_discussion);
-
     await base44.entities.CounsellingGroup.update(group.id, {
-      ...logger,
-      ...(nextStepsList.length ? { next_steps_list: nextStepsList } : {}),
-      ...(discussionPoints.length ? { discussion_points: discussionPoints } : {}),
+      group_notes: remarks.trim(),
+      common_discussion: remarks.trim(),
       present_refs: present,
       absent_refs: absent,
       excused_refs: excused,
@@ -219,34 +201,11 @@ export function GroupSession({ group, students, participants, requests, onSaved 
           });
         }
 
-        const outcome = outcomeFor(ref);
-        // Individual counselling requests are student-initiated only — group flags
-        // stay on the session record and do not open a CounsellingRequest.
-        if (outcome.follow_up_required && student.id && student.id !== ref) {
-          await base44.entities.Student.update(student.id, { follow_up_status: "open" });
-          await base44.entities.FollowUp.create({
-            student_ref: ref,
-            student_name: student.full_name,
-            institution: student.school || group.institution,
-            cohort: student.cohort || group.cohort,
-            source: "group_session",
-            previous_reference: group.group_ref,
-            title: logger.next_steps || outcome.observations || `Group follow-up · ${group.name}`,
-            objective: logger.next_steps || outcome.observations || "Follow up after group counselling session",
-            counsellor_email: group.counsellor_email,
-            counsellor_name: group.counsellor_name,
-            due_date: todayISO(),
-            mode: group.mode || "in_person",
-            status: "open",
-            next_action: logger.next_steps || "",
-          });
-        }
-
-        if (attendance[ref] === "present" || logger.common_discussion) {
+        if (attendance[ref] === "present" || remarks.trim()) {
           notifyStudentFromPortal(
             ref,
             `Group Session Summary Available (${group.group_ref})`,
-            `${group.name}: Discussion summary, recommendations and next steps are now ready in your Counselling history.`,
+            `${group.name}: Session report is ready in your Counselling history.`,
             "counselling",
           );
         }
@@ -257,266 +216,147 @@ export function GroupSession({ group, students, participants, requests, onSaved 
       group.counsellor_name || "Career Counsellor",
       "Completed group counselling session",
       `${group.group_ref} (${group.name})`,
-      `Attendance: ${present.length}/${refs.length} present · Group report saved for student profiles & permitted downloads`,
+      `Attendance: ${present.length}/${refs.length} present · Report saved to student profiles`,
       { district: group.district, institution: group.institution, status: "completed" },
     );
     onSaved?.();
-    toast.success("Session record saved and attendance submitted");
+    toast.success("Session completed — report updated on student profiles");
+    onCompleted?.();
   }
 
   async function save() {
     setSaving(true);
     try {
       if (!online) {
-        saveDraft(`group-session-${group.group_ref}`, `Session record · ${group.name}`, { attendance, outcomes, logger });
-        toast.success("Your draft has been saved on this device and is waiting to sync.");
+        saveDraft(`group-session-${group.group_ref}`, `Session record · ${group.name}`, { attendance, outcomes, remarks });
+        toast.success("Draft saved on this device");
         return;
       }
       await persist();
-    } catch (error) {
-      saveDraft(`group-session-${group.group_ref}`, `Session record · ${group.name}`, { attendance, outcomes, logger }, persist);
-      toast.error(
-        error?.message
-          ? `${error.message} — the record is held as a draft on this device.`
-          : "We could not sync this record. Please review and retry.",
-      );
+    } catch (error: any) {
+      if (error?.message === "Remarks required" || error?.message === "Attendance incomplete") return;
+      saveDraft(`group-session-${group.group_ref}`, `Session record · ${group.name}`, { attendance, outcomes, remarks }, persist);
+      toast.error(error?.message || "Could not sync — draft held on this device");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="avenues-grid-kpi">
-        <KpiFigure tone="ember" label="Participants" value={members.length} size="lg" />
-        <KpiFigure tone="positive" label="Present" value={counts.present} size="lg" />
-        <KpiFigure tone="neutral" label="Absent / excused" value={counts.absent + counts.excused} size="lg" />
-        <KpiFigure tone={counts.unconfirmed > 0 ? "caution" : "neutral"} label="Not confirmed" value={counts.unconfirmed} size="lg" />
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+      {(group.objective || group.purpose) && (
+        <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2.5">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-sky-900/75">Objective</p>
+          <p className="mt-1 text-[12px] font-medium leading-snug">{group.objective || group.purpose}</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1.5 text-[10.5px]">
+        <Chip tone="ember" className="text-[10px]">
+          {members.length} students
+        </Chip>
+        <Chip tone="positive" className="text-[10px]">
+          {counts.present} present
+        </Chip>
+        <Chip tone="critical" className="text-[10px]">
+          {counts.absent} absent
+        </Chip>
+        <Chip tone="caution" className="text-[10px]">
+          {counts.unconfirmed} pending
+        </Chip>
       </div>
 
-      <Panel
-        eyebrow="Attendance"
-        title="Participant checklist"
-        description="Mark each student, then record individual participation outcomes. Group discussion notes and individual confidential notes stay separate."
-      >
-        {members.length === 0 ? (
-          <p className="text-[11.5px] text-muted-foreground">This group has no participants on record.</p>
-        ) : (
-          <ul className="divide-y divide-border/70">
-            {members.map((student) => {
-              const ref = student.student_ref || student.id;
-              const isOpen = expanded === ref;
-              const outcome = outcomeFor(ref);
-              return (
-                <li key={ref} className="py-2.5 first:pt-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[12px] font-medium">{student.full_name}</p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {ref} · {student.grade || cohortShort(group.cohort)}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1">
-                      {ATTENDANCE_OPTIONS.map((option) => {
-                        const active = attendance[ref] === option.key;
-                        return (
-                          <button
-                            key={option.key}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => setAttendance({ ...attendance, [ref]: option.key })}
-                            className={`rounded-md border px-2 py-1 text-[10.5px] font-medium transition-colors ${
-                              active
-                                ? option.tone === "positive"
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                                  : option.tone === "critical"
-                                    ? "border-rose-300 bg-rose-50 text-rose-700"
-                                    : option.tone === "caution"
-                                      ? "border-amber-300 bg-amber-50 text-amber-800"
-                                      : "border-border bg-secondary text-foreground"
-                                : "border-border text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
+      <div>
+        <p className="mb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Attendance</p>
+        <ul className="grid gap-1.5 sm:grid-cols-2">
+          {members.map((student) => {
+            const ref = student.student_ref || student.id;
+            return (
+              <li
+                key={ref}
+                className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-secondary/20 px-2.5 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium">{student.full_name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">
+                    {ref} · {student.grade || cohortShort(group.cohort)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-0.5">
+                  {ATTENDANCE_OPTIONS.map((option) => {
+                    const active = attendance[ref] === option.key;
+                    return (
                       <button
+                        key={option.key}
                         type="button"
-                        onClick={() => setExpanded(isOpen ? "" : ref)}
-                        aria-expanded={isOpen}
-                        className="ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-muted-foreground hover:text-foreground"
+                        title={option.key}
+                        aria-pressed={active}
+                        onClick={() => setAttendance({ ...attendance, [ref]: option.key })}
+                        className={cn(
+                          "h-7 w-7 rounded-md border text-[10px] font-bold",
+                          active
+                            ? option.tone === "positive"
+                              ? "border-emerald-400 bg-emerald-100 text-emerald-800"
+                              : option.tone === "critical"
+                                ? "border-rose-400 bg-rose-100 text-rose-800"
+                                : option.tone === "caution"
+                                  ? "border-amber-400 bg-amber-100 text-amber-900"
+                                  : "border-border bg-secondary"
+                            : "border-border/70 text-muted-foreground hover:text-foreground",
+                        )}
                       >
-                        Outcome <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                        {option.label}
                       </button>
-                    </div>
-                  </div>
+                    );
+                  })}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-1 text-[10px] text-muted-foreground">P present · A absent · E excused · ? not marked</p>
+      </div>
 
-                  {isOpen && (
-                    <div className="mt-2 grid gap-2 rounded-lg border border-border bg-secondary/30 p-2.5 sm:grid-cols-2">
-                      <Field label="Participation notes">
-                        <textarea
-                          value={outcome.participation_notes}
-                          onChange={(event) => setOutcome(ref, { participation_notes: event.target.value })}
-                          className={textareaCls}
-                          placeholder="How the student took part"
-                        />
-                      </Field>
-                      <Field label="Questions raised">
-                        <textarea
-                          value={outcome.questions_raised}
-                          onChange={(event) => setOutcome(ref, { questions_raised: event.target.value })}
-                          className={textareaCls}
-                          placeholder="What they asked"
-                        />
-                      </Field>
-                      <Field label="Individual observations" className="sm:col-span-2">
-                        <textarea
-                          value={outcome.observations}
-                          onChange={(event) => setOutcome(ref, { observations: event.target.value })}
-                          className={textareaCls}
-                          placeholder="Observations that belong to this student's record"
-                        />
-                      </Field>
-                      <div className="flex flex-wrap gap-3 sm:col-span-2">
-                        {[
-                          { key: "exploration_required", label: "Additional exploration required" },
-                          { key: "referral_required", label: "Encourage student to request 1:1 counselling" },
-                          { key: "follow_up_required", label: "Follow-up required" },
-                        ].map((flag) => (
-                          <label key={flag.key} className="inline-flex items-center gap-1.5 text-[11px]">
-                            <input
-                              type="checkbox"
-                              checked={outcome[flag.key]}
-                              onChange={(event) => setOutcome(ref, { [flag.key]: event.target.checked })}
-                              className="h-3.5 w-3.5 rounded border-input"
-                            />
-                            {flag.label}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
+      <Field label="Remarks *" hint="Saved to the group session report on each student profile.">
+        <textarea
+          value={remarks}
+          onChange={(event) => setRemarks(event.target.value)}
+          className={textareaCls}
+          rows={3}
+          placeholder="Short session remarks"
+        />
+      </Field>
 
-      <Panel
-        eyebrow="Documentation"
-        title="Group session record"
-        description="The shared record of what the group discussed. Individual notes stay on each student's own record."
-        action={
-          <Btn variant="outline" onClick={() => setShowLogger((value) => !value)}>
-            {showLogger ? "Hide form" : "Open form"}
-          </Btn>
-        }
-      >
-        {showLogger && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label="Topics covered">
-              <textarea value={logger.topics} onChange={(event) => setLogger({ ...logger, topics: event.target.value })} className={textareaCls} />
-            </Field>
-            <Field label="Themes discussed">
-              <textarea value={logger.themes} onChange={(event) => setLogger({ ...logger, themes: event.target.value })} className={textareaCls} />
-            </Field>
-            <Field label="Common career guidance discussion" className="sm:col-span-2">
-              <textarea
-                value={logger.common_discussion}
-                onChange={(event) => setLogger({ ...logger, common_discussion: event.target.value })}
-                className={textareaCls}
-              />
-            </Field>
-            <Field label="Group session notes" className="sm:col-span-2" hint="Shared record — do not include confidential individual detail.">
-              <textarea value={logger.group_notes} onChange={(event) => setLogger({ ...logger, group_notes: event.target.value })} className={textareaCls} />
-            </Field>
-            <Field label="General student feedback">
-              <textarea value={logger.feedback} onChange={(event) => setLogger({ ...logger, feedback: event.target.value })} className={textareaCls} />
-            </Field>
-            <Field label="Recommendations">
-              <textarea
-                value={logger.recommendations}
-                onChange={(event) => setLogger({ ...logger, recommendations: event.target.value })}
-                className={textareaCls}
-              />
-            </Field>
-            <Field label="Next steps" className="sm:col-span-2">
-              <input value={logger.next_steps} onChange={(event) => setLogger({ ...logger, next_steps: event.target.value })} className={inputCls} />
-            </Field>
-          </div>
-        )}
-      </Panel>
-
-      <Panel eyebrow="Additional guidance" title="Flags raised in this session">
-        {flagged.length === 0 ? (
-          <p className="text-[11.5px] text-muted-foreground">
-            No student has been flagged for extra guidance yet. Flagging is optional — not every participant needs individual
-            counselling.
-          </p>
-        ) : (
-          <ul className="space-y-1.5">
-            {flagged.map(([ref, outcome]) => {
-              const student = members.find((member) => (member.student_ref || member.id) === ref);
-              return (
-                <li key={ref} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5">
-                  <span className="text-[11.5px] font-medium">{student?.full_name || ref}</span>
-                  <span className="flex flex-wrap gap-1">
-                    {outcome.exploration_required && <Chip tone="violet">Exploration</Chip>}
-                    {outcome.referral_required && <Chip tone="caution">Encourage student 1:1 request</Chip>}
-                    {outcome.follow_up_required && <Chip tone="info">Follow-up</Chip>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 avenues-surface px-4 py-3.5">
-        <p className="text-[10.5px] leading-snug text-muted-foreground">
-          {group.status === "completed"
-            ? "Session completed. Download the group session report anytime."
-            : online
-              ? "Submitting marks the session complete and updates each student's journey."
-              : "You are offline. This record is saved on this device and joins the sync queue."}
-        </p>
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <div className="flex flex-wrap gap-1.5">
           <Link
-            to="/counsellor/groups"
-            className="rounded-md border border-border px-2.5 py-1.5 text-[11.5px] font-medium text-muted-foreground hover:text-foreground"
+            to="/counsellor/sessions/schedule"
+            search={{ fromGroup: group.group_ref || group.id }}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
           >
-            Back to groups
+            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> New session (same group)
           </Link>
-          {group.status === "completed" && (
-            <>
-              <Btn variant="outline" onClick={() => downloadReport("pdf")} disabled={downloading}>
-                <Download className="h-3 w-3" aria-hidden="true" />
-                {downloading ? "Preparing…" : "PDF"}
-              </Btn>
-              <Btn variant="outline" onClick={() => downloadReport("excel")} disabled={downloading}>
-                <Download className="h-3 w-3" aria-hidden="true" /> Excel
-              </Btn>
-              <Btn variant="outline" onClick={() => downloadReport("csv")} disabled={downloading}>
-                <Download className="h-3 w-3" aria-hidden="true" /> CSV
-              </Btn>
-            </>
+          <Link
+            to="/counsellor/sessions/schedule"
+            search={{ fromGroup: group.group_ref || group.id, edit: "1" }}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
+          >
+            Edit students
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {completed && (
+            <Btn variant="outline" onClick={() => downloadReport("pdf")} disabled={downloading}>
+              <Download className="h-3 w-3" aria-hidden="true" />
+              {downloading ? "…" : "PDF"}
+            </Btn>
           )}
-          <Btn variant="outline" onClick={save} disabled={saving}>
-            <Save className="h-3 w-3" aria-hidden="true" /> Save draft
-          </Btn>
           <Btn onClick={save} disabled={saving}>
-            <ClipboardCheck className="h-3 w-3" aria-hidden="true" />
-            {saving ? "Saving…" : "Submit session record"}
+            {completed ? <Save className="h-3 w-3" aria-hidden="true" /> : <ClipboardCheck className="h-3 w-3" aria-hidden="true" />}
+            {saving ? "Saving…" : completed ? "Save remarks" : "Mark complete & submit"}
           </Btn>
         </div>
       </div>
-
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        Session date {fmtDate(group.scheduled_date)} · documentation {group.documentation_status === "submitted" ? "submitted" : "pending"}.
-        Attendance corrections are retained with the record's audit history.
-      </p>
     </div>
   );
 }

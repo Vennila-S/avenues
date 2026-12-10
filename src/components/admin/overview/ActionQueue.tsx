@@ -16,11 +16,7 @@ export function ActionQueue() {
 
   return (
     <Card>
-      <CardHead
-        eyebrow="Operations action queue"
-        title="What needs attention"
-        description="Live counts from your assigned scope. Each item opens the records behind it."
-      />
+      <CardHead eyebrow="Operations action queue" title="What needs attention" />
       <div className="divide-y divide-border/60">
         {queue.length === 0 ? (
           <div className="px-4 py-8 text-center">

@@ -104,7 +104,7 @@ export default function SuperAdminDashboardView() {
     const map: Record<string, { profile: string; count: number }> = {};
     assessedStudents.forEach((s) => {
       const macro = effectiveMacroOf(s);
-      const k = macro ? `${macro.shortLabel} — ${macro.label}` : "Unassigned";
+      const k = macro ? macro.label : "Unassigned";
       if (!map[k]) map[k] = { profile: k, count: 0 };
       map[k].count += 1;
     });
@@ -180,7 +180,7 @@ export default function SuperAdminDashboardView() {
             onChange: setMacroFilter,
             options: MACRO_PROFILES.map((m) => ({
               value: m.key,
-              label: `${m.shortLabel} — ${m.label}`,
+              label: m.label,
             })),
           },
         ]}

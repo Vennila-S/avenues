@@ -9,6 +9,7 @@ import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/c
 import {
   STUDENT_REQUEST_SOURCE,
   addDaysISO,
+  autoOnlineMeetingLink,
   cohortShort,
   nextRef,
   todayISO,
@@ -114,10 +115,8 @@ export function CreateIndividualSessionForm({
       const requestRef = nextRef("EKH-REQ", requests, "request_ref");
       const mode = normalizeSessionMode(form.mode);
       const focus = form.objective.trim() || form.presenting_concern.trim();
-      const venue =
-        form.mode === "online"
-          ? form.venue_or_link.trim() || "Online"
-          : form.venue_or_link.trim();
+      const meetingLink = form.mode === "online" ? autoOnlineMeetingLink(requestRef) : "";
+      const venue = form.mode === "online" ? meetingLink : form.venue_or_link.trim();
 
       await base44.entities.CounsellingRequest.create({
         request_ref: requestRef,
@@ -139,6 +138,7 @@ export function CreateIndividualSessionForm({
         end_time: form.end_time,
         mode,
         venue_or_link: venue,
+        meeting_link: meetingLink,
         counsellor_email: user?.email || "",
         counsellor_name: user?.full_name || "Career counsellor",
         waiting_days: 0,
@@ -161,6 +161,7 @@ export function CreateIndividualSessionForm({
         focus,
         notes: `Individual session created by counsellor · ${requestRef}`,
         venue_or_link: venue,
+        meeting_link: meetingLink,
         session_ref: `SES-${String(requestRef).replace(/^EKH-REQ-|^REQ-/, "")}`,
       });
 
@@ -172,7 +173,9 @@ export function CreateIndividualSessionForm({
       notifyStudentFromPortal(
         stuRef,
         `1-on-1 Session Scheduled (${requestRef})`,
-        `${user?.full_name || "Your counsellor"} scheduled a session for ${form.appointment_date} at ${form.start_time} (${mode === "video" ? "Online" : "In person"} · ${venue}).`,
+        form.mode === "online"
+          ? `${user?.full_name || "Your counsellor"} scheduled an online session for ${form.appointment_date} at ${form.start_time}. Join link: ${meetingLink}`
+          : `${user?.full_name || "Your counsellor"} scheduled a session for ${form.appointment_date} at ${form.start_time} (In person · ${venue}).`,
         "counselling",
       );
       appendCounsellorAudit(
@@ -294,14 +297,9 @@ export function CreateIndividualSessionForm({
           </Field>
         )}
         {isOnline && (
-          <Field label="Meeting link (optional)" className="sm:col-span-2">
-            <input
-              value={form.venue_or_link}
-              onChange={(event) => setField("venue_or_link", event.target.value)}
-              placeholder="https://… or leave blank"
-              className={inputCls}
-            />
-          </Field>
+          <p className="sm:col-span-2 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[10.5px] leading-snug text-sky-950">
+            Meeting link is created automatically when you schedule and is emailed to the student. No link entry needed.
+          </p>
         )}
         <Field label="Presenting concern" className="sm:col-span-2" hint="What the student needs to discuss.">
           <textarea

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { BATCH_LABEL, BATCH_TONE } from "@/components/admin/bits";
-import { Card, CardHead, Chip, Empty, btn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, btn, downloadBtn } from "@/components/client/ui";
 import { downloadCsv } from "@/lib/client-export";
 import { formatDate, formatDateTime } from "@/lib/format";
 
@@ -69,11 +69,7 @@ export function BatchHistory({ batches = [] }) {
 
   return (
     <Card>
-      <CardHead
-        eyebrow="Bulk upload history"
-        title="Import batches"
-        description="Every upload keeps its file, counts and validation outcome. A failed batch can be corrected and uploaded again."
-      />
+      <CardHead eyebrow="Bulk upload history" title="Import batches" />
       {batches.length === 0 ? (
         <div className="px-4 py-4">
           <Empty
@@ -100,27 +96,19 @@ export function BatchHistory({ batches = [] }) {
                   <Chip tone={BATCH_TONE[batch.status]}>{BATCH_LABEL[batch.status]}</Chip>
                 </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setOpenId(openId === batch.id ? null : batch.id)}
-                    className="rounded-md border border-border px-2 py-0.5 text-[10px] font-medium hover:text-primary"
+                    className="rounded-full border border-border px-2.5 py-1 text-[10.5px] font-medium hover:text-primary"
                   >
                     {openId === batch.id ? "Hide batch" : "View batch"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadErrors(batch)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-medium hover:text-primary"
-                  >
-                    <Download className="h-2.5 w-2.5" aria-hidden="true" /> Error report
+                  <button type="button" onClick={() => downloadErrors(batch)} className={downloadBtn.csv}>
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" /> Error report
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadSummary(batch)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-medium hover:text-primary"
-                  >
-                    <Download className="h-2.5 w-2.5" aria-hidden="true" /> Import summary
+                  <button type="button" onClick={() => downloadSummary(batch)} className={downloadBtn.excel}>
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" /> Import summary
                   </button>
                 </div>
 

@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Link } from "@/lib/router";
+import { Link, useNavigate } from "@/lib/router";
 import { toast } from "sonner";
 import {
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
-  ChevronRight,
   Download,
   MapPin,
   Users,
@@ -19,14 +18,18 @@ import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, EmptyRow, Metric, Panel, Segmented, inputCls, selectCls } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
-import { COHORTS, cohortShort, fmtDate, fmtTime, labelFor, todayISO, toneFor } from "@/lib/counsellor";
+import { COHORTS, cohortShort, fmtDate, labelFor, todayISO, toneFor } from "@/lib/counsellor";
 import { canDownloadCounsellingReport, downloadGroupCounsellingReport } from "@/lib/counsellingReports";
+import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "upcoming", label: "Upcoming" },
   { key: "completed", label: "Completed" },
-  { key: "all", label: "All sessions" },
+  { key: "all", label: "All" },
 ];
+
+const TH = "px-2.5 py-2 text-left text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
+const TD = "px-2.5 py-2 align-middle text-[11.5px]";
 
 function isCompleted(group: any) {
   return group.status === "completed";
@@ -39,19 +42,13 @@ function isUpcoming(group: any) {
   return Boolean(date && date >= todayISO());
 }
 
-function modeLabel(group: any) {
-  if (group.mode === "online") return "Online";
-  if (group.mode === "in_person" || group.venue) return "Offline";
-  return "Mode not set";
-}
-
-function locationLabel(group: any) {
-  if (group.mode === "online") return group.venue && group.venue !== "Online" ? group.venue : "Online session";
-  return group.venue || "Venue to be confirmed";
+function modeShort(group: any) {
+  return group.mode === "online" ? "Online" : "Offline";
 }
 
 function CounsellorSessionsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState("upcoming");
   const [cohort, setCohort] = useState("");
   const [query, setQuery] = useState("");
@@ -77,7 +74,7 @@ function CounsellorSessionsPage() {
     return base.filter((group) => {
       if (cohort && group.cohort !== cohort) return false;
       if (!term) return true;
-      const hay = `${group.name} ${group.group_ref} ${group.institution} ${group.profile_theme} ${group.venue}`.toLowerCase();
+      const hay = `${group.name} ${group.group_ref} ${group.institution} ${group.venue}`.toLowerCase();
       return hay.includes(term);
     });
   }, [tab, upcoming, completed, sessions, cohort, query]);
@@ -107,12 +104,14 @@ function CounsellorSessionsPage() {
     }
   }
 
+  function openSession(group: any) {
+    navigate({ to: "/counsellor/sessions/$sessionId", params: { sessionId: group.group_ref || group.id } });
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Group sessions"
         title="Sessions"
-        description="Upcoming and completed group counselling sessions. Completed reports stay here for download and also appear on each student's counselling profile."
         actions={
           <>
             <Link
@@ -120,13 +119,13 @@ function CounsellorSessionsPage() {
               search={{ from: "sessions" }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/50 hover:text-primary"
             >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" /> New group & session
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> New group
             </Link>
             <Link
               to="/counsellor/groups/new"
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground hover:bg-primary/90"
             >
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule session
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule
             </Link>
           </>
         }
@@ -134,7 +133,7 @@ function CounsellorSessionsPage() {
 
       <OfflineNotice />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="avenues-grid-kpi">
         <Metric label="Upcoming" value={upcoming.length} hint="Planned or scheduled" icon={CalendarClock} tone="ember" />
         <Metric label="Completed" value={completed.length} hint="Attendance recorded" icon={CheckCircle2} tone="positive" />
         <Metric
@@ -159,117 +158,111 @@ function CounsellorSessionsPage() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search sessions or groups"
-            className={`${inputCls} sm:w-[220px]`}
+            placeholder="Search"
+            className={`${inputCls} sm:w-[180px]`}
             aria-label="Search sessions"
           />
-          <select value={cohort} onChange={(event) => setCohort(event.target.value)} className={`${selectCls} sm:w-[160px]`} aria-label="Class band">
-            <option value="">All class bands</option>
+          <select value={cohort} onChange={(event) => setCohort(event.target.value)} className={`${selectCls} sm:w-[140px]`} aria-label="Class band">
+            <option value="">All bands</option>
             {COHORTS.map((item) => (
               <option key={item.key} value={item.key}>
-                {item.label}
+                {item.short}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      <Panel
-        eyebrow={tab === "upcoming" ? "Coming up" : tab === "completed" ? "Past sessions" : "All records"}
-        title={`${visible.length} session${visible.length === 1 ? "" : "s"}`}
-        description="Each session is tied to a counselling group. Open it to manage participants or schedule another date."
-      >
+      <Panel eyebrow="Sessions" title={`${visible.length} record${visible.length === 1 ? "" : "s"}`} dense>
         {groupsQ.loading ? (
-          <p className="py-6 text-center text-[12px] text-muted-foreground">Loading sessions…</p>
+          <p className="px-4 py-6 text-center text-[12px] text-muted-foreground">Loading…</p>
         ) : visible.length === 0 ? (
-          <EmptyRow
-            title={tab === "completed" ? "No completed sessions yet" : "No upcoming sessions"}
-            description={
-              tab === "completed"
-                ? "Completed group sessions will appear here after attendance is submitted."
-                : "Create a group and schedule a session, or reuse an existing group."
-            }
-            action={
-              <Link
-                to="/counsellor/groups/new"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground"
-              >
-                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule a session
-              </Link>
-            }
-          />
+          <div className="p-4">
+            <EmptyRow
+              title={tab === "completed" ? "No completed sessions" : "No upcoming sessions"}
+              description="Schedule a group session to see it here."
+              action={
+                <Link
+                  to="/counsellor/groups/new"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule
+                </Link>
+              }
+            />
+          </div>
         ) : (
-          <ul className="divide-y divide-border/80">
-            {visible.map((group) => {
-              const members = group.member_count || (group.member_refs || []).length;
-              const done = isCompleted(group);
-              return (
-                <li key={group.id || group.group_ref}>
-                  <Link
-                    to="/counsellor/sessions/$sessionId"
-                    params={{ sessionId: group.group_ref || group.id }}
-                    className="flex flex-wrap items-start justify-between gap-3 py-3 transition-colors hover:bg-secondary/30 sm:px-1"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-heading text-[14px] font-semibold tracking-tight">{group.name}</p>
-                        <Chip tone={toneFor(group.status)} dot>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left">
+              <thead>
+                <tr className="border-b border-border bg-secondary/40">
+                  <th className={TH}>Session</th>
+                  <th className={TH}>Date</th>
+                  <th className={TH}>Mode</th>
+                  <th className={TH}>Students</th>
+                  <th className={TH}>Status</th>
+                  <th className={TH}> </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {visible.map((group) => {
+                  const members = group.member_count || (group.member_refs || []).length;
+                  const done = isCompleted(group);
+                  const key = group.group_ref || group.id;
+                  return (
+                    <tr
+                      key={group.id || key}
+                      className="cursor-pointer hover:bg-secondary/35"
+                      onClick={() => openSession(group)}
+                    >
+                      <td className={TD}>
+                        <p className="font-medium text-foreground">{group.name}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {group.group_ref}
+                          {group.cohort ? ` · ${cohortShort(group.cohort)}` : ""}
+                        </p>
+                      </td>
+                      <td className={cn(TD, "whitespace-nowrap tabular-nums text-muted-foreground")}>
+                        {fmtDate(group.scheduled_date)}
+                      </td>
+                      <td className={TD}>
+                        <Chip tone={group.mode === "online" ? "info" : "violet"} className="text-[10px]">
+                          {modeShort(group)}
+                        </Chip>
+                      </td>
+                      <td className={cn(TD, "tabular-nums")}>{members}</td>
+                      <td className={TD}>
+                        <Chip tone={toneFor(group.status)} dot className="text-[10px]">
                           {labelFor(group.status)}
                         </Chip>
-                        <Chip tone={group.mode === "online" ? "info" : "violet"}>{modeLabel(group)}</Chip>
-                      </div>
-                      <p className="mt-1 text-[11.5px] text-muted-foreground">
-                        Group <span className="font-medium text-foreground">{group.group_ref}</span>
-                        {group.profile_theme ? ` · ${group.profile_theme}` : ""}
-                        {group.cohort ? ` · ${cohortShort(group.cohort)}` : ""}
-                      </p>
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarClock className="h-3 w-3" aria-hidden="true" />
-                          {fmtDate(group.scheduled_date)}
-                          {group.start_time ? ` · ${fmtTime(group.start_time)}–${fmtTime(group.end_time)}` : ""}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          {group.mode === "online" ? (
-                            <Video className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <MapPin className="h-3 w-3" aria-hidden="true" />
+                      </td>
+                      <td className={TD}>
+                        <div className="flex items-center justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
+                          {done && canDownload && (
+                            <button
+                              type="button"
+                              onClick={(event) => handleDownloadGroup(event, group)}
+                              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium hover:border-primary/50 hover:text-primary"
+                            >
+                              <Download className="h-3 w-3" aria-hidden="true" />
+                              {downloadingRef === key ? "…" : "PDF"}
+                            </button>
                           )}
-                          {locationLabel(group)}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Users className="h-3 w-3" aria-hidden="true" />
-                          {members} student{members === 1 ? "" : "s"}
-                        </span>
-                      </p>
-                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                        {group.institution || "Institution not recorded"}
-                        {group.block ? ` · ${group.block}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {done && (
-                        <span className="text-[10.5px] tabular-nums text-muted-foreground">
-                          Attendance {group.attendance_rate || 0}%
-                        </span>
-                      )}
-                      {done && canDownload && (
-                        <button
-                          type="button"
-                          onClick={(event) => handleDownloadGroup(event, group)}
-                          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[10.5px] font-medium hover:border-primary/50 hover:text-primary"
-                        >
-                          <Download className="h-3 w-3" aria-hidden="true" />
-                          {downloadingRef === (group.group_ref || group.id) ? "…" : "Report"}
-                        </button>
-                      )}
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                          <button
+                            type="button"
+                            onClick={() => openSession(group)}
+                            className="rounded-md bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/15"
+                          >
+                            Open
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </Panel>
     </div>

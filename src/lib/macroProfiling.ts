@@ -33,7 +33,7 @@ export const MACRO_PROFILES: MacroProfile[] = [
     number: 1,
     label: "Engineering, Digital Tech & Infrastructure",
     shortLabel: "Engineering, Digital Tech & Infrastructure",
-    persona: "Engineering & Digital Tech",
+    persona: "Engineering, Digital Tech & Infrastructure",
     blurb: "Digital technology, engineering, manufacturing, construction, energy and related infrastructure pathways.",
     clusterKeys: [
       "digital_technology_ai",
@@ -63,7 +63,7 @@ export const MACRO_PROFILES: MacroProfile[] = [
     number: 2,
     label: "Health, Life Sciences & Agro-Ecology",
     shortLabel: "Health, Life Sciences & Agro-Ecology",
-    persona: "Health & Life Sciences",
+    persona: "Health, Life Sciences & Agro-Ecology",
     blurb: "Health science, life sciences / research and agriculture / agro-ecology pathways.",
     clusterKeys: ["health_science", "life_science_research", "agriculture"],
     softSkills: [
@@ -87,7 +87,7 @@ export const MACRO_PROFILES: MacroProfile[] = [
     number: 3,
     label: "Business, Finance, Logistics & Hospitality",
     shortLabel: "Business, Finance, Logistics & Hospitality",
-    persona: "Business & Finance",
+    persona: "Business, Finance, Logistics & Hospitality",
     blurb: "Management, finance, marketing/sales, logistics / supply chain and hospitality enterprise pathways.",
     clusterKeys: [
       "management_entrepreneurship",
@@ -117,7 +117,7 @@ export const MACRO_PROFILES: MacroProfile[] = [
     number: 4,
     label: "Creative Arts, Media & Sports",
     shortLabel: "Creative Arts, Media & Sports",
-    persona: "Creative Arts & Media",
+    persona: "Creative Arts, Media & Sports",
     blurb: "Arts & design, media / communication and sports / physical activities pathways.",
     clusterKeys: ["arts_language_design", "media_communication", "sports_physical_activities"],
     softSkills: [
@@ -141,7 +141,7 @@ export const MACRO_PROFILES: MacroProfile[] = [
     number: 5,
     label: "Governance, Education, Law & Community",
     shortLabel: "Governance, Education, Law & Community",
-    persona: "Governance & Education",
+    persona: "Governance, Education, Law & Community",
     blurb: "Government services, education, human services, public safety and legal pathways.",
     clusterKeys: [
       "government_services",

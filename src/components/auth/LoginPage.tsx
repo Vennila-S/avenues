@@ -63,9 +63,10 @@ export function LoginPage() {
       }
 
       // Credentials are accepted for demo access; provisioned accounts supply exact name, metadata & active status.
+      // Prefer the provisioned account email so admin assignments (keyed by account email) match this session.
       const user = buildDemoUser({
         role,
-        email,
+        email: matchedAccount?.email || trimmedEmail || email,
         fullName: matchedAccount?.full_name,
         password,
         extraData: matchedAccount?.role_meta,

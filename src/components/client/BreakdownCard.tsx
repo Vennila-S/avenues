@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { BarList } from "@/components/client/charts";
-import { Card, CardHead, Empty } from "@/components/client/ui";
-import { cn } from "@/lib/utils";
+import { Card, CardHead, Empty, Segmented } from "@/components/client/ui";
 
 export function BreakdownCard({ eyebrow, title, description, dimensions, action, tone = "ember", max = 8, footnote }) {
   const [active, setActive] = useState(dimensions[0]?.key);
@@ -11,20 +10,12 @@ export function BreakdownCard({ eyebrow, title, description, dimensions, action,
   return (
     <Card className="flex h-full flex-col">
       <CardHead eyebrow={eyebrow} title={title} description={description} action={action} />
-      <div className="flex flex-wrap gap-1 border-b border-border/70 px-3 py-2">
-        {dimensions.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setActive(item.key)}
-            className={cn(
-              "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors",
-              active === item.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="border-b border-border/70 px-3 py-2 sm:px-4">
+        <Segmented
+          options={dimensions.map((item) => ({ key: item.key, label: item.label }))}
+          value={active}
+          onChange={setActive}
+        />
       </div>
       <div className="flex-1 px-4 py-3.5">
         {data.length === 0 ? (

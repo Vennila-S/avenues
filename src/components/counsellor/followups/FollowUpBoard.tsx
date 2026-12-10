@@ -178,7 +178,7 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
 
   return (
     <div className="space-y-3">
-      <div className="avenues-grid-kpi-dense">
+      <div className="avenues-grid-kpi">
         {[
           { label: "Open follow-ups", value: counts.open, tone: "info" },
           { label: "Due today", value: counts.due, tone: "caution" },

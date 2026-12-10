@@ -296,7 +296,7 @@ export async function downloadStudentCareerReport(
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.setTextColor(15, 23, 42);
-      doc.text(`${outcomes.macro.shortLabel} · ${outcomes.macro.label}`, 16, y);
+      doc.text(outcomes.macro.label, 16, y);
       y += 5;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);

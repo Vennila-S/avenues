@@ -21,23 +21,36 @@ export function ValidationPreview({ validated, summary, onDownloadErrors }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {TABS.map((item) => {
-          const count = item.key === "all" ? summary.total : summary[item.key];
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={cn(
-                "rounded-md border px-2 py-1 text-[10.5px] font-medium transition-colors",
-                tab === item.key ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {item.label} ({count})
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+          {TABS.map((item) => {
+            const count = item.key === "all" ? summary.total : summary[item.key];
+            const active = tab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setTab(item.key)}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
+                  active
+                    ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                    : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
+                )}
+              >
+                {item.label}
+                <span
+                  className={cn(
+                    "ml-1.5 tabular-nums text-[10.5px]",
+                    active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                  )}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
         <button type="button" onClick={onDownloadErrors} className={cn(btn.outline, "ml-auto")}>
           <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download error report
         </button>
