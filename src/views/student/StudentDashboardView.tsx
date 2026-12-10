@@ -377,6 +377,7 @@ export default function StudentDashboardView() {
 
       <div className="avenues-grid-2">
         <SectionCard
+          tone="ember"
           title="Top 5 suggested suitable careers"
           description="Ranked from your psychometric & cluster scores"
           className={cn(!hasAssessment || !topCareers.length ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
@@ -415,47 +416,11 @@ export default function StudentDashboardView() {
                     <Badge variant="outline">—</Badge>
                   </div>
                 ))}
-                {!topCareers.length && <p className="text-sm text-muted-foreground">No career matches yet.</p>}
-              </div>
-            </SectionCard>
-
-            <SectionCard tone="emerald" title="Streams & subject mapping" description="Primary / secondary stream with strongest subjects">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Recommended primary stream</p>
-                  <p className="mt-1 font-heading text-base font-semibold">{primaryStream?.title || student.stream || "—"}</p>
-                </div>
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-900">Recommended secondary stream</p>
-                  <p className="mt-1 font-heading text-base font-semibold">{secondaryStream?.title || "—"}</p>
-                </div>
-              </div>
-              <div className="mt-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Subject mapping</p>
-                <div className="mt-2 space-y-2">
-                  {subjectMapping.length ? (
-                    subjectMapping.map((row) => (
-                      <div key={`${row.group}-${row.subject}`}>
-                        <div className="mb-1 flex justify-between text-xs">
-                          <span className="font-medium">
-                            {row.subject}
-                            <span className="text-muted-foreground"> · {row.group}</span>
-                          </span>
-                          <span className="font-semibold">{row.score}%</span>
-                        </div>
-                        <Progress value={row.score} className="h-1.5" />
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Subject strengths appear after assessment scoring.</p>
-                  )}
-                </div>
-              </div>
-            </SectionCard>
           </div>
         </SectionCard>
 
         <SectionCard
+          tone="emerald"
           title="Streams & subject mapping"
           description="Primary / secondary stream with strongest subjects"
           className={cn(!hasAssessment ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
@@ -481,17 +446,6 @@ export default function StudentDashboardView() {
                   ? "border-sky-400 bg-gradient-to-br from-sky-200 via-sky-100 to-sky-50"
                   : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
               )}
-            </SectionCard>
-
-            <SectionCard
-              tone="ember"
-              title="Upcoming 1-to-1 session"
-              description={assignedCounsellor ? `With ${assignedCounsellor.name}` : "Assigned career coach required"}
-              action={
-                <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
-                  Book / manage →
-                </Link>
-              }
             >
               <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-950/70">Recommended secondary stream</p>
               <p className="mt-1 font-heading text-base font-semibold">
