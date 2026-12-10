@@ -22,6 +22,7 @@ type StudentContextValue = {
   guidance: any[];
   followUps: any[];
   groups: any[];
+  mentorshipSessions: any[];
   pathways: any[];
   notifications: any[];
   careerHistory: any[];
@@ -177,6 +178,19 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         };
       });
 
+    const schoolName = student?.school || student?.institution || "";
+    const mentorshipSessions = (store.MentorshipEvent || [])
+      .filter((event: any) => {
+        const inMembers = Array.isArray(event.member_refs) && studentRef ? event.member_refs.includes(studentRef) : false;
+        const sameSchool = Boolean(schoolName && event.institution && event.institution === schoolName);
+        return inMembers || sameSchool;
+      })
+      .map((event: any) => ({
+        ...event,
+        discussion_points: splitLines(event.common_discussion || event.objective),
+        next_steps_list: normalizeNextSteps(event.next_steps),
+      }));
+
     const notifications = (store._notifications || []).filter(
       (n: any) => !n.student_ref || n.student_ref === studentRef,
     );
@@ -256,6 +270,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       guidance,
       followUps,
       groups,
+      mentorshipSessions,
       pathways: store.Pathway || [],
       notifications,
       careerHistory,

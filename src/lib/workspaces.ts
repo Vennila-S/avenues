@@ -14,7 +14,6 @@ import {
   FileClock,
   FileDown,
   FileText,
-  FileUp,
   FolderOpen,
   Globe,
   Globe2,
@@ -30,8 +29,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UploadCloud,
-  UserPlus,
   UserRound,
   Users,
   UsersRound,
@@ -141,8 +138,6 @@ export const ADMIN_DELEGATED_NAV: RbacNavItem[] = [
 export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, segment: "", exact: true },
   { key: "students", label: "Student records", icon: Users, segment: "students", rbacKey: "student_records_view" },
-  { key: "uploads", label: "Bulk uploads", icon: UploadCloud, segment: "uploads", rbacKey: "bulk_import" },
-  { key: "registration", label: "Verification progress", icon: ClipboardCheck, segment: "registration", rbacKey: "me_verification" },
   { key: "records", label: "Permitted records", icon: FolderOpen, segment: "records", rbacKey: "student_records_view" },
   {
     key: "macro_mentorship",
@@ -188,14 +183,13 @@ export const WORKSPACE_NAV = {
         ],
       },
       {
-        label: "Explore & simulate",
+        label: "Explore",
         items: [
           { label: "Career library", icon: Compass, to: "/student/careers", rbacKey: "content_library" },
-          { label: "Career simulation", icon: Sparkles, to: "/student/simulation", rbacKey: "content_library" },
           { label: "College library", icon: Landmark, to: "/student/colleges", rbacKey: "content_library" },
           { label: "Entrance exams", icon: ListChecks, to: "/student/exams", rbacKey: "content_library" },
           { label: "Scholarships", icon: Banknote, to: "/student/scholarships", rbacKey: "content_library" },
-          { label: "Skills & resources", icon: BookOpen, to: "/student/resources", rbacKey: "content_library" },
+          { label: "Resources", icon: BookMarked, to: "/student/resources", rbacKey: "content_library" },
         ],
       },
     ],
@@ -208,8 +202,6 @@ export const WORKSPACE_NAV = {
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
           { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue", rbacKey: "me_verification" },
-          { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration", rbacKey: "bulk_import", minMode: "import" as const },
-          { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads", rbacKey: "me_verification", minMode: "upload" as const },
           { label: "Retake approvals", icon: Sparkles, to: "/me/retakes", rbacKey: "retake_manage" },
           { label: "Coverage & reports", icon: Database, to: "/me/coverage", rbacKey: "programme_settings" },
           { label: "Review history", icon: FileClock, to: "/me/activity", rbacKey: "me_verification" },

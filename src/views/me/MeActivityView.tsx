@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileClock } from "lucide-react";
+import { FileClock } from "lucide-react";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
+import { DownloadFormatMenu } from "@/components/common/DownloadFormatMenu";
 import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { formatDateTime } from "@/lib/format";
 
@@ -72,21 +72,13 @@ export default function MeActivityView() {
         title="Verification review history"
         description="Chronological log of M&E document uploads, verifications into Programme Base, returned records, resubmissions and bulk imports."
         actions={
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => downloadTableCsv("me-verification-history", cols, exportRows)}>
-              <Download className="mr-1 h-3.5 w-3.5" /> CSV
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => downloadTableExcel("me-verification-history", "M&E Review History", cols, exportRows)}>
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadTablePdf("me-verification-history", "M&E Verification Review History", "Filtered audit log", cols, exportRows)}
-            >
-              PDF
-            </Button>
-          </div>
+          <DownloadFormatMenu
+            onDownload={(kind) => {
+              if (kind === "csv") downloadTableCsv("me-verification-history", cols, exportRows);
+              else if (kind === "excel") downloadTableExcel("me-verification-history", "M&E Review History", cols, exportRows);
+              else downloadTablePdf("me-verification-history", "M&E Verification Review History", "Audit log", cols, exportRows);
+            }}
+          />
         }
       />
 

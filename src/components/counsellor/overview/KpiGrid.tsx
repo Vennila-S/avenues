@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { StatCard } from "@/components/common/StatCard";
 import { pct } from "@/lib/counsellor";
+import { cn } from "@/lib/utils";
 
 export function KpiGrid({ kpis, coverage }) {
   const reachPct = pct(coverage.reached, Math.max(coverage.registered, 1));

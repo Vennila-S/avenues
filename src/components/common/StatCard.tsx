@@ -1,20 +1,14 @@
+import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { resolveKpiTone, type KpiCardTone } from "@/lib/kpi-tones";
 
 export type StatCardTone = KpiCardTone | "default" | "emerald" | "sky" | "amber" | "rose";
 
-export function StatCard({ label, value, hint, icon: Icon, className, tone = "ember" }: any) {
+export function StatCard({ label, value, hint, icon: Icon, className, tone = "ember", to }: any) {
   const styles = resolveKpiTone(tone as StatCardTone);
 
-  return (
-    <div
-      className={cn(
-        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border p-3.5 pl-4 transition-shadow duration-200 sm:p-4 sm:pl-[1.125rem]",
-        "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
-        styles.card,
-        className,
-      )}
-    >
+  const body = (
+    <>
       <span className={cn("absolute inset-y-0 left-0 w-1.5", styles.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-3">
         <p className={cn("min-w-0 break-words text-[0.75rem] font-semibold uppercase tracking-[0.12em]", styles.label)}>
@@ -32,6 +26,24 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "em
       {hint && (
         <p className="mt-2 break-words text-[0.8125rem] font-medium leading-snug text-foreground/65">{hint}</p>
       )}
-    </div>
+    </>
   );
+
+  const classes = cn(
+    "relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border p-3.5 pl-4 transition-shadow duration-200 sm:p-4 sm:pl-[1.125rem]",
+    "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+    styles.card,
+    to && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    className,
+  );
+
+  if (to) {
+    return (
+      <Link to={to} className={classes}>
+        {body}
+      </Link>
+    );
+  }
+
+  return <div className={classes}>{body}</div>;
 }
