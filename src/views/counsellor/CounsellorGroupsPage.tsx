@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "@/lib/router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearch } from "@/lib/router";
 import { CalendarPlus, CheckCircle2, ChevronRight, ClipboardList, FileWarning, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -9,41 +9,71 @@ import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls, selectCls } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
-import { COHORTS, cohortShort, fmtDate, fmtTime, labelFor, pct, scopedStudents, toneFor } from "@/lib/counsellor";
+import { COHORTS, cohortShort, fmtDate, fmtTime, labelFor, pct, toneFor } from "@/lib/counsellor";
+import { cn } from "@/lib/utils";
 
-const FILTERS = [
-  { key: "all", label: "All groups" },
-  { key: "planned", label: "Planned" },
-  { key: "completed", label: "Completed" },
-  { key: "draft", label: "Drafts" },
-];
+const FILTER_KEYS = ["all", "planned", "completed", "draft"] as const;
+
+function matchesGroupFilter(group: any, filter: string) {
+  if (filter === "all") return true;
+  if (filter === "planned") return ["planned", "scheduled"].includes(group.status);
+  return group.status === filter;
+}
 
 function CounsellorGroupsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [filter, setFilter] = useState("all");
+  const search = useSearch<{ tab?: string }>();
+  const initialFilter = FILTER_KEYS.includes((search.tab || "") as (typeof FILTER_KEYS)[number])
+    ? (search.tab as string)
+    : "all";
+  const [filter, setFilter] = useState(initialFilter);
   const [cohort, setCohort] = useState("");
   const [query, setQuery] = useState("");
 
-  const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
-  const studentsQ = useCollection(() => base44.entities.Student.list({ sort: "full_name", limit: 400 }), []);
+  useEffect(() => {
+    if (FILTER_KEYS.includes((search.tab || "") as (typeof FILTER_KEYS)[number])) {
+      setFilter(search.tab as string);
+    }
+  }, [search.tab]);
 
-  const caseload = useMemo(() => scopedStudents(studentsQ.items, user), [studentsQ.items, user]);
+  const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
+
   const groups = useMemo(() => {
     const isAdmin = user?.role === "admin" || user?.workspace === "super_admin";
     return groupsQ.items.filter((group) => isAdmin || !group.counsellor_email || group.counsellor_email === user?.email);
   }, [groupsQ.items, user]);
 
+  const filterCounts = useMemo(
+    () => ({
+      all: groups.length,
+      planned: groups.filter((group) => matchesGroupFilter(group, "planned")).length,
+      completed: groups.filter((group) => matchesGroupFilter(group, "completed")).length,
+      draft: groups.filter((group) => matchesGroupFilter(group, "draft")).length,
+    }),
+    [groups],
+  );
+
+  const tabOptions = useMemo(
+    () => [
+      { key: "all", label: "All groups", count: filterCounts.all },
+      { key: "planned", label: "Planned", count: filterCounts.planned },
+      { key: "completed", label: "Completed", count: filterCounts.completed },
+      { key: "draft", label: "Drafts", count: filterCounts.draft },
+    ],
+    [filterCounts],
+  );
+
   const counts = useMemo(
     () => ({
       total: groups.length,
-      planned: groups.filter((group) => ["planned", "scheduled"].includes(group.status)).length,
-      completed: groups.filter((group) => group.status === "completed").length,
+      planned: filterCounts.planned,
+      completed: filterCounts.completed,
       invited: groups.reduce((sum, group) => sum + (group.member_count || (group.member_refs || []).length), 0),
       needingDocs: groups.filter((group) => group.status === "completed" && group.documentation_status !== "submitted").length,
       needingFollowUp: groups.filter((group) => group.status === "completed" && group.next_steps).length,
     }),
-    [groups],
+    [groups, filterCounts],
   );
 
   const attendanceAverage = useMemo(() => {
@@ -55,7 +85,7 @@ function CounsellorGroupsPage() {
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return groups.filter((group) => {
-      if (filter !== "all" && group.status !== filter) return false;
+      if (!matchesGroupFilter(group, filter)) return false;
       if (cohort && group.cohort !== cohort) return false;
       if (term) {
         const haystack = `${group.name} ${group.group_ref} ${group.institution} ${group.profile_theme}`.toLowerCase();
@@ -64,6 +94,11 @@ function CounsellorGroupsPage() {
       return true;
     });
   }, [groups, filter, cohort, query]);
+
+  function setFilterAndUrl(next: string) {
+    setFilter(next);
+    navigate({ to: "/counsellor/groups", search: { tab: next } });
+  }
 
   return (
     <div className="space-y-4">
@@ -122,17 +157,22 @@ function CounsellorGroupsPage() {
       <Panel
         eyebrow="Group register"
         title="Groups"
-        dense
+        bodyClassName="px-0 py-0"
         action={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search groups"
               aria-label="Search groups"
-              className={`${inputCls} h-8 w-[140px]`}
+              className={`${inputCls} h-9 w-full min-w-[140px] sm:w-[160px]`}
             />
-            <select value={cohort} onChange={(event) => setCohort(event.target.value)} aria-label="Cohort" className={`${selectCls} h-8 w-[140px]`}>
+            <select
+              value={cohort}
+              onChange={(event) => setCohort(event.target.value)}
+              aria-label="Cohort"
+              className={`${selectCls} h-9 w-full sm:w-[150px]`}
+            >
               <option value="">All cohorts</option>
               {COHORTS.map((item) => (
                 <option key={item.key} value={item.key}>
@@ -143,8 +183,8 @@ function CounsellorGroupsPage() {
           </div>
         }
       >
-        <div className="border-b border-border px-4 py-2">
-          <Segmented options={FILTERS} value={filter} onChange={setFilter} />
+        <div className="overflow-x-auto border-b border-border px-3 py-2.5 sm:px-4">
+          <Segmented className="w-full min-w-max sm:w-auto" options={tabOptions} value={filter} onChange={setFilterAndUrl} />
         </div>
 
         {visible.length === 0 ? (
@@ -159,88 +199,70 @@ function CounsellorGroupsPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left">
-              <thead>
-                <tr className="border-b border-border bg-secondary/40 text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <th className="px-4 py-2 font-semibold">Group</th>
-                  <th className="px-3 py-2 font-semibold">Theme</th>
-                  <th className="px-3 py-2 font-semibold">Institution</th>
-                  <th className="px-3 py-2 font-semibold">Cohort</th>
-                  <th className="px-3 py-2 font-semibold">Students</th>
-                  <th className="px-3 py-2 font-semibold">Scheduled</th>
-                  <th className="px-3 py-2 font-semibold">Attendance</th>
-                  <th className="px-3 py-2 font-semibold">Status</th>
-                  <th className="px-3 py-2 font-semibold" aria-label="Open" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">
-                {visible.map((group) => {
-                  const open = () =>
-                    navigate({
-                      to: "/counsellor/groups/$groupId",
-                      params: { groupId: group.group_ref || group.id },
-                    });
-                  return (
-                  <tr
-                    key={group.id}
-                    role="link"
-                    tabIndex={0}
+          <ul className="space-y-2 p-3 sm:p-4">
+            {visible.map((group) => {
+              const open = () =>
+                navigate({
+                  to: "/counsellor/groups/$groupId",
+                  params: { groupId: group.group_ref || group.id },
+                });
+              const memberCount = group.member_count || (group.member_refs || []).length;
+              return (
+                <li key={group.id}>
+                  <button
+                    type="button"
                     onClick={open}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        open();
-                      }
-                    }}
-                    className="cursor-pointer transition-colors hover:bg-secondary/30 focus-visible:bg-secondary/40 focus-visible:outline-none"
+                    className={cn(
+                      "flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors",
+                      "hover:border-primary/40 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                      "sm:flex-row sm:items-center sm:gap-4 sm:p-3.5",
+                    )}
                   >
-                    <td className="px-4 py-2.5">
-                      <p className="text-[12px] font-medium text-primary">{group.name}</p>
-                      <p className="text-[9.5px] tabular-nums text-muted-foreground">{group.group_ref}</p>
-                    </td>
-                    <td className="px-3 py-2.5 text-[11px]">
-                      {group.profile_theme || "—"}
-                      {group.cross_institution && (
-                        <Chip tone="caution" className="mt-0.5">
-                          Cross-institution
-                        </Chip>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-[11px]">
-                      {group.institution || "—"}
-                      <p className="text-[9.5px] text-muted-foreground">{group.block}</p>
-                    </td>
-                    <td className="px-3 py-2.5 text-[11px]">{cohortShort(group.cohort)}</td>
-                    <td className="px-3 py-2.5 text-[11px] tabular-nums">
-                      {group.member_count || (group.member_refs || []).length}
-                    </td>
-                    <td className="px-3 py-2.5 text-[11px]">
-                      {fmtDate(group.scheduled_date)}
-                      <p className="text-[9.5px] text-muted-foreground">{fmtTime(group.start_time)}</p>
-                    </td>
-                    <td className="px-3 py-2.5 text-[11px] tabular-nums">
-                      {group.status === "completed" ? `${group.attendance_rate || 0}%` : "—"}
-                    </td>
-                    <td className="px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold text-primary">{group.name}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                        {group.group_ref} · {group.profile_theme || "—"}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-muted-foreground sm:hidden">
+                        {group.institution || "—"} · {cohortShort(group.cohort)} · {memberCount} students
+                      </p>
+                    </div>
+
+                    <div className="hidden min-w-0 flex-[1.1] sm:block">
+                      <p className="truncate text-[12px]">{group.institution || "—"}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {cohortShort(group.cohort)} · {memberCount} students
+                        {group.cross_institution ? " · Cross-institution" : ""}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
+                      <div className="min-w-[5.5rem]">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Scheduled</p>
+                        <p className="mt-0.5 whitespace-nowrap text-[12px]">
+                          {fmtDate(group.scheduled_date)}
+                          <span className="text-muted-foreground"> · {fmtTime(group.start_time)}</span>
+                        </p>
+                      </div>
+                      <div className="min-w-[4.5rem]">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Attend.</p>
+                        <p className="mt-0.5 text-[12px] tabular-nums">
+                          {group.status === "completed" ? `${group.attendance_rate || 0}%` : "—"}
+                        </p>
+                      </div>
                       <Chip tone={toneFor(group.status)} dot>
                         {labelFor(group.status)}
                       </Chip>
-                      {group.status === "completed" && group.documentation_status !== "submitted" && (
-                        <p className="mt-0.5 text-[9.5px] text-amber-700">Documentation pending</p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border text-muted-foreground">
-                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      <span className="inline-flex h-10 min-w-[5.5rem] items-center justify-center gap-1 rounded-lg bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground">
+                        Open
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Panel>
 

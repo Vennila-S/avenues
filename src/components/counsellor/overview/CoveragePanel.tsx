@@ -78,19 +78,32 @@ function shortLabel(name: string, max = 18) {
   return name.length > max ? `${name.slice(0, max - 1)}…` : name;
 }
 
+/** Brand chart tokens from globals.css (--chart-1…5 + muted). */
+const CHART = {
+  eligible: "hsl(var(--chart-3) / 0.55)",
+  reached: "hsl(var(--chart-1))",
+  grid: "hsl(var(--border))",
+  axis: "hsl(var(--muted-foreground))",
+  high: "hsl(var(--chart-4))",
+  mid: "hsl(var(--chart-5))",
+  low: "hsl(var(--chart-3))",
+  critical: "hsl(var(--destructive))",
+} as const;
+
 function heatTone(rate: number) {
-  if (rate >= 75) return "bg-emerald-500/85 text-white";
-  if (rate >= 50) return "bg-sky-500/80 text-white";
-  if (rate >= 25) return "bg-amber-400/85 text-amber-950";
-  if (rate > 0) return "bg-rose-400/75 text-white";
+  if (rate >= 75) return "bg-[hsl(var(--chart-4))] text-white";
+  if (rate >= 50) return "bg-[hsl(var(--chart-5))] text-white";
+  if (rate >= 25) return "bg-[hsl(var(--chart-3))] text-amber-950";
+  if (rate > 0) return "bg-[hsl(var(--chart-1))] text-white";
   return "bg-secondary text-muted-foreground";
 }
 
-function barFill(rate: number) {
-  if (rate >= 75) return "#059669";
-  if (rate >= 50) return "#0284c7";
-  if (rate >= 25) return "#d97706";
-  return "#e11d48";
+function reachBarFill(rate: number) {
+  if (rate >= 75) return CHART.high;
+  if (rate >= 50) return CHART.mid;
+  if (rate >= 25) return CHART.low;
+  if (rate > 0) return CHART.reached;
+  return "hsl(var(--muted-foreground) / 0.35)";
 }
 
 function buildCoverageMatrix(caseload: any[], groupBy: GroupByKey) {
@@ -331,8 +344,8 @@ export function CoveragePanel({
                   </td>
                   <td className="px-2.5 py-1.5 text-right tabular-nums">{row.eligible}</td>
                   <td className="px-2.5 py-1.5 text-right tabular-nums">{row.registered}</td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums text-emerald-700">{row.reached}</td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums text-amber-700">{row.notReached}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums text-[hsl(var(--chart-4))]">{row.reached}</td>
+                  <td className="px-2.5 py-1.5 text-right tabular-nums text-[hsl(var(--chart-1))]">{row.notReached}</td>
                   <td className="px-2.5 py-1.5 text-right">
                     <span
                       className={`inline-flex min-w-[2.75rem] justify-center rounded px-1 py-0.5 text-[10px] font-semibold tabular-nums ${heatTone(row.reachRate)}`}
@@ -360,20 +373,36 @@ export function CoveragePanel({
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 4, right: 6, left: -18, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e1d7" />
-                  <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-18} textAnchor="end" height={40} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART.grid} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 9, fill: CHART.axis }}
+                    interval={0}
+                    angle={-22}
+                    textAnchor="end"
+                    height={48}
+                    stroke={CHART.grid}
+                  />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: CHART.axis }} stroke={CHART.grid} />
                   <Tooltip
                     formatter={(value: number, name: string) => [value, name]}
                     labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || ""}
-                    contentStyle={{ fontSize: 11 }}
+                    contentStyle={{
+                      fontSize: 11,
+                      borderRadius: 8,
+                      border: `1px solid ${CHART.grid}`,
+                      background: "hsl(var(--card))",
+                    }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 10 }} />
-                  <Bar dataKey="Eligible" fill="#C9B9A6" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Reached" radius={[3, 3, 0, 0]}>
+                  <Legend
+                    wrapperStyle={{ fontSize: 10, color: CHART.axis }}
+                    formatter={(value) => <span className="text-muted-foreground">{value}</span>}
+                  />
+                  <Bar dataKey="Eligible" fill={CHART.eligible} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Reached" fill={CHART.reached} radius={[3, 3, 0, 0]}>
                     {chartData.map((entry) => (
-                      <Cell key={entry.fullName} fill={barFill(entry.reachRate)} />
+                      <Cell key={entry.fullName} fill={reachBarFill(entry.reachRate)} />
                     ))}
                   </Bar>
                 </BarChart>

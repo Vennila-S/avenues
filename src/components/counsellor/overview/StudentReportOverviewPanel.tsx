@@ -21,23 +21,20 @@ import {
 } from "@/components/counsellor/overview/reportOverviewModel";
 import { cn } from "@/lib/utils";
 
+/** Same brand chart tokens as client dashboards (globals.css --chart-1…5). */
 const CHART_COLORS = [
-  "#0F766E",
-  "#0369A1",
-  "#B45309",
-  "#BE123C",
-  "#4D7C0F",
-  "#7C3AED",
-  "#0E7490",
-  "#C2410C",
-  "#1D4ED8",
-  "#A16207",
-  "#0F766E",
-  "#4338CA",
-  "#B45309",
-  "#047857",
-  "#9F1239",
-  "#854D0E",
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-5))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--ember))",
+  "hsl(var(--chart-1) / 0.75)",
+  "hsl(var(--chart-4) / 0.75)",
+  "hsl(var(--chart-3) / 0.8)",
+  "hsl(var(--chart-5) / 0.8)",
+  "hsl(var(--chart-2) / 0.7)",
+  "hsl(var(--primary) / 0.65)",
 ];
 
 type ChartCardProps = {

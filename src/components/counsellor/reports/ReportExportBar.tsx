@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Field, inputCls, selectCls } from "@/components/counsellor/ui";
 import { DownloadMenu, type DownloadFormat } from "@/components/counsellor/DownloadMenu";
@@ -43,6 +43,8 @@ type ReportScopeFiltersProps = {
   hideStudent?: boolean;
   /** Hide the student name / search field */
   hideSearch?: boolean;
+  /** Right-side header actions (e.g. Download group button) */
+  actions?: ReactNode;
 };
 
 const compactSelectCls =
@@ -62,42 +64,25 @@ export function ReportScopeFilters({
   compact = false,
   hideStudent = false,
   hideSearch = false,
+  actions = null,
 }: ReportScopeFiltersProps) {
-  const blockOptions = useMemo(() => {
-    if (!filters.district || !options.districtBlocks[filters.district]) return options.blocks;
-    return options.districtBlocks[filters.district];
-  }, [filters.district, options]);
-
-  const institutionOptions = useMemo(() => {
-    return options.institutions.filter((institution) => {
-      const meta = options.institutionMeta[institution];
-      if (filters.district && meta?.district && meta.district !== filters.district) return false;
-      if (filters.block && meta?.block && meta.block !== filters.block) return false;
-      return true;
-    });
-  }, [options, filters.district, filters.block]);
+  const blockOptions = options.blocks;
+  const institutionOptions = options.institutions;
 
   const setFilter = (key: keyof ReportGeoFilters) => (event: { target: { value: string } }) => {
-    const value = event.target.value;
-    if (key === "district") {
-      onChange({ ...filters, district: value, block: "", institution: "" });
-      return;
-    }
-    if (key === "block") {
-      onChange({ ...filters, block: value, institution: "" });
-      return;
-    }
-    onChange({ ...filters, [key]: value });
+    // Filters are independent — changing one does not clear the others.
+    onChange({ ...filters, [key]: event.target.value });
   };
 
   const fieldCls = compact ? compactSelectCls : selectCls;
   const textCls = compact ? compactInputCls : inputCls;
   const showStudent = !hideStudent;
   const showSearch = !hideSearch;
+  const showHeader = Boolean(title || typeof matchingCount === "number" || actions);
 
   return (
     <div className={compact ? "rounded-md border border-border/80 bg-card px-2.5 py-2" : "rounded-lg border border-border bg-card px-3 py-3"}>
-      {(title || typeof matchingCount === "number") && (
+      {showHeader && (
         <div className={cn("flex flex-wrap items-center justify-between gap-2", compact ? "mb-1.5" : "")}>
           {title ? (
             <p className={compact ? "text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground" : "text-[12px] font-semibold text-foreground"}>
@@ -106,9 +91,12 @@ export function ReportScopeFilters({
           ) : (
             <span />
           )}
-          {typeof matchingCount === "number" && (
-            <p className="text-[10.5px] tabular-nums text-muted-foreground">{matchingCount} in scope</p>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {typeof matchingCount === "number" && (
+              <p className="text-[10.5px] tabular-nums text-muted-foreground">{matchingCount} in scope</p>
+            )}
+            {actions}
+          </div>
         </div>
       )}
       {description && !compact ? (
@@ -119,10 +107,10 @@ export function ReportScopeFilters({
         className={
           compact
             ? cn(
-                "grid gap-1.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
+                "grid items-end gap-1.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
                 showSearch || showStudent ? "xl:grid-cols-6" : "xl:grid-cols-5",
               )
-            : "mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+            : "mt-3 grid items-end gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         }
       >
         {showSearch && (
@@ -192,7 +180,7 @@ export function ReportScopeFilters({
           </select>
         </Field>
         {showStudent && (
-          <Field label="Student">
+          <Field label="Student" className={compact ? undefined : "sm:col-span-2 lg:col-span-1 xl:col-span-2"}>
             <select
               value={filters.studentRef || ""}
               onChange={setFilter("studentRef")}

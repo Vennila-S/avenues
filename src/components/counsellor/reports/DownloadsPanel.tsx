@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -8,8 +8,8 @@ import {
   ReportScopeFilters,
 } from "@/components/counsellor/reports/ReportExportBar";
 import { FormatDownloadGroup } from "@/components/counsellor/reports/FormatDownloadGroup";
-import { Segmented } from "@/components/counsellor/ui";
 import {
+
   buildFilterOptions,
   buildMacroMentorshipRows,
   buildSessionRows,
@@ -27,6 +27,7 @@ import {
 } from "@/lib/counsellorReportExports";
 import { labelFor } from "@/lib/counsellor";
 import { hasRbacPermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
 
 type PackKey =
   | "caseload"
@@ -120,6 +121,7 @@ export function DownloadsPanel({
   participants = [],
   assessments = [],
   macroSessions = [],
+  beforeContent = null,
 }: {
   students: any[];
   groups: any[];
@@ -129,6 +131,8 @@ export function DownloadsPanel({
   participants?: any[];
   assessments?: any[];
   macroSessions?: any[];
+  /** Rendered after filters/download (outside content card) — e.g. page tabs */
+  beforeContent?: ReactNode;
 }) {
   const [filters, setFilters] = useState<ReportGeoFilters>({ ...EMPTY_REPORT_FILTERS });
   const [pack, setPack] = useState<PackKey>("caseload");
@@ -137,17 +141,7 @@ export function DownloadsPanel({
 
   const options = useMemo(() => buildFilterOptions(students), [students]);
 
-  const geoScopedStudents = useMemo(
-    () =>
-      filterStudentsByGeo(students, {
-        ...filters,
-        studentRef: "",
-        selectedRefs: undefined,
-      }),
-    [students, filters],
-  );
-
-  const scopedStudents = useMemo(() => filterStudentsByGeo(students, filters), [students, filters]);
+  const scopedStudents = useMemo(() => filterStudentsByGeo(students, { ...filters, q: "", studentRef: "" }), [students, filters]);
   const sessionRows = useMemo(
     () => buildSessionRows({ groups, requests, students, filters }),
     [groups, requests, students, filters],
@@ -163,15 +157,6 @@ export function DownloadsPanel({
   const assignedInScope = useMemo(
     () => scopedStudents.filter((s) => s.assessment_status && s.assessment_status !== "not_assigned"),
     [scopedStudents],
-  );
-
-  const studentFilterOptions = useMemo(
-    () =>
-      geoScopedStudents.map((s) => ({
-        value: s.student_ref,
-        label: `${s.full_name || "Student"} · ${s.student_ref || ""}`,
-      })),
-    [geoScopedStudents],
   );
 
   const tabs = [
@@ -367,59 +352,99 @@ export function DownloadsPanel({
               : "Students";
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <FormatDownloadGroup
-          onDownload={download}
-          busyFormat={busyFormat}
-          disabled={effectiveCount === 0}
-          hint={`${activeTab.label} · ${effectiveCount} selected/in scope`}
-          labelFor={(format, defaultLabel) =>
-            format === "pdf" && (pack === "assessment_report" || pack === "answers") && pdfEstimate > 1
-              ? "PDF ZIP"
-              : defaultLabel
-          }
-        />
-        <button
-          type="button"
-          onClick={resetFilters}
-          disabled={!activeFilterCount}
-          className="inline-flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-40"
-        >
-          <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset filters
-        </button>
-      </div>
-
+    <div className="space-y-3">
       <ReportScopeFilters
+        compact
+        hideSearch
+        hideStudent
         filters={filters}
         onChange={(next) => {
-          setFilters(next);
+          setFilters({ ...next, q: "", studentRef: "" });
           setSelected([]);
         }}
         options={options}
-        studentOptions={studentFilterOptions}
         matchingCount={scopedStudents.length}
         title="Filters"
         description=""
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <FormatDownloadGroup
+              onDownload={download}
+              busyFormat={busyFormat}
+              disabled={effectiveCount === 0}
+              hint={`${activeTab.label} · ${effectiveCount} selected/in scope`}
+              labelFor={(format, defaultLabel) =>
+                format === "pdf" && (pack === "assessment_report" || pack === "answers") && pdfEstimate > 1
+                  ? "PDF ZIP"
+                  : defaultLabel
+              }
+            />
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={!activeFilterCount}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-2.5 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-40"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
+            </button>
+          </div>
+        }
       />
 
-      <Segmented
-        options={tabs}
-        value={pack}
-        onChange={(key) => chooseTab(key as PackKey)}
-        className="w-full"
-      />
+      {beforeContent}
 
-      {listUsesSelection && (
-        <StudentList
-          label={listLabel}
-          rows={listRows}
-          selected={selected}
-          onToggle={toggleSelected}
-          onSelectAll={() => setSelected(listRows.map((row) => row.value))}
-          onClear={() => setSelected([])}
-        />
-      )}
+      <div className="space-y-3 overflow-hidden rounded-xl border border-border bg-card p-3">
+        <div>
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Report type
+          </p>
+          <div
+            role="tablist"
+            aria-label="Report download packs"
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-primary/15 bg-primary/[0.07] p-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
+          >
+            {tabs.map((tab) => {
+              const active = pack === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => chooseTab(tab.key as PackKey)}
+                  className={cn(
+                    "flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[11.5px] font-medium transition-colors",
+                    active
+                      ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
+                      : "text-foreground/85 hover:bg-card/80 hover:text-foreground",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 leading-snug">{tab.label}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 tabular-nums text-[11px]",
+                      active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {listUsesSelection && (
+          <StudentList
+            label={listLabel}
+            rows={listRows}
+            selected={selected}
+            onToggle={toggleSelected}
+            onSelectAll={() => setSelected(listRows.map((row) => row.value))}
+            onClear={() => setSelected([])}
+          />
+        )}
+      </div>
     </div>
   );
 }

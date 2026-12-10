@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { useNavigate } from "@/lib/router";
 import { toast } from "sonner";
-import { Download } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import { Chip, EmptyRow } from "@/components/counsellor/ui";
 import { cohortShort, fmtDate, labelFor, toneFor } from "@/lib/counsellor";
 import { canDownloadCounsellingReport, downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
-
-const TH = "px-2.5 py-2 text-left text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
-const TD = "px-2.5 py-2 align-middle text-[11.5px]";
+import { cn } from "@/lib/utils";
 
 export function RequestQueue({ requests, students = [], user = null }) {
   const navigate = useNavigate();
@@ -53,78 +51,85 @@ export function RequestQueue({ requests, students = [], user = null }) {
     }
   }
 
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left">
-        <thead>
-          <tr className="border-b border-border bg-secondary/40">
-            <th className={TH}>Student</th>
-            <th className={TH}>Date</th>
-            <th className={TH}>Focus</th>
-            <th className={TH}>Status</th>
-            <th className={TH}> </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/70">
-          {requests.map((request) => {
-            const completed = ["completed", "closed"].includes(request.status);
-            const open = () =>
-              navigate({
-                to: "/counsellor/counselling/$requestId",
-                params: { requestId: request.request_ref || request.id },
-              });
+  function openRequest(request) {
+    navigate({
+      to: "/counsellor/counselling/$requestId",
+      params: { requestId: request.request_ref || request.id },
+    });
+  }
 
-            return (
-              <tr
-                key={request.id}
-                className="cursor-pointer hover:bg-secondary/30"
-                onClick={open}
+  return (
+    <div className="p-3 sm:p-4">
+      <ul className="space-y-2">
+        {requests.map((request) => {
+          const completed = ["completed", "closed"].includes(request.status);
+          const focus = request.focus || request.objective || request.presenting_concern || "—";
+
+          return (
+            <li key={request.id}>
+              <button
+                type="button"
+                onClick={() => openRequest(request)}
+                className={cn(
+                  "flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors",
+                  "hover:border-primary/40 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+                  "sm:flex-row sm:items-center sm:gap-4 sm:p-3.5",
+                )}
               >
-                <td className={TD}>
-                  <p className="font-medium">{request.student_name}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-foreground">{request.student_name}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                     {request.student_ref} · {cohortShort(request.cohort)}
                   </p>
-                </td>
-                <td className={`${TD} whitespace-nowrap text-muted-foreground`}>
-                  {fmtDate(request.appointment_date || request.scheduled_for || request.request_date)}
-                </td>
-                <td className={TD}>
-                  <p className="max-w-[180px] truncate" title={request.focus || request.objective || request.presenting_concern}>
-                    {request.focus || request.objective || request.presenting_concern || "—"}
+                  <p className="mt-1.5 line-clamp-2 text-[11.5px] text-foreground/80 sm:hidden" title={focus}>
+                    {focus}
                   </p>
-                </td>
-                <td className={TD}>
-                  <Chip tone={toneFor(request.status)} dot className="text-[10px]">
+                </div>
+
+                <div className="hidden min-w-0 flex-1 sm:block">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Focus</p>
+                  <p className="mt-0.5 truncate text-[12px]" title={focus}>
+                    {focus}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
+                  <div className="min-w-[5.5rem]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Date</p>
+                    <p className="mt-0.5 whitespace-nowrap text-[12px] text-foreground">
+                      {fmtDate(request.appointment_date || request.scheduled_for || request.request_date)}
+                    </p>
+                  </div>
+                  <Chip tone={toneFor(request.status)} dot>
                     {labelFor(request.status)}
                   </Chip>
-                </td>
-                <td className={TD}>
-                  <div className="flex items-center justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
-                    {completed && canDownload && (
-                      <button
-                        type="button"
-                        onClick={(event) => handleDownload(event, request)}
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] font-medium hover:border-primary/50 hover:text-primary"
-                      >
-                        <Download className="h-3 w-3" aria-hidden="true" />
-                        {downloadingRef === (request.request_ref || request.id) ? "…" : "PDF"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={open}
-                      className="rounded-md bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/15"
+                  {completed && canDownload && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => handleDownload(event, request)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          handleDownload(event, request);
+                        }
+                      }}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12px] font-semibold hover:border-primary/50 hover:text-primary"
                     >
-                      Open
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      {downloadingRef === (request.request_ref || request.id) ? "…" : "PDF"}
+                    </span>
+                  )}
+                  <span className="inline-flex h-10 min-w-[5.5rem] items-center justify-center gap-1 rounded-lg bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground">
+                    Open
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

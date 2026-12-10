@@ -20,28 +20,25 @@ export function CriteriaPanel({
   onMacro,
   context,
 }) {
+  const showContext = Boolean(district || institution || macro);
+
   return (
-    <Panel
-      dense
-      eyebrow="Eligible students"
-      title="Filters"
-      action={
-        district || institution || macro ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Chip tone="info" dot>
-              <MapPin className="h-2.5 w-2.5" aria-hidden="true" /> {context.district || district || "District not recorded"}
-            </Chip>
-            <Chip tone="neutral">{context.block || block || "Block not recorded"}</Chip>
-            {macro ? <Chip tone="ember">{MACRO_PROFILES.find((item) => item.key === macro)?.shortLabel || macro}</Chip> : null}
-            <Chip tone="ember">
-              <Users className="h-2.5 w-2.5" aria-hidden="true" /> {context.students} students
-            </Chip>
-          </div>
-        ) : null
-      }
-    >
-      <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Cohort" reserveHint>
+    <Panel eyebrow="Eligible students" title="Filters" bodyClassName="px-3 py-3 pl-4 sm:px-5 sm:py-3.5 sm:pl-6">
+      {showContext ? (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <Chip tone="info" dot>
+            <MapPin className="h-2.5 w-2.5" aria-hidden="true" /> {context.district || district || "District not recorded"}
+          </Chip>
+          <Chip tone="neutral">{context.block || block || "Block not recorded"}</Chip>
+          {macro ? <Chip tone="ember">{MACRO_PROFILES.find((item) => item.key === macro)?.shortLabel || macro}</Chip> : null}
+          <Chip tone="ember">
+            <Users className="h-2.5 w-2.5" aria-hidden="true" /> {context.students} students
+          </Chip>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 items-start gap-x-3 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Field label="Cohort">
           <select value={cohort} onChange={(event) => onCohort(event.target.value)} className={selectCls}>
             {COHORTS.map((item) => (
               <option key={item.key} value={item.key}>
@@ -50,7 +47,7 @@ export function CriteriaPanel({
             ))}
           </select>
         </Field>
-        <Field label="District" hint="Required for geography-aware grouping" reserveHint>
+        <Field label="District" hint="Required for geography-aware grouping">
           <select value={district} onChange={(event) => onDistrict(event.target.value)} className={selectCls}>
             <option value="">All districts</option>
             {districts.map((item) => (
@@ -60,7 +57,7 @@ export function CriteriaPanel({
             ))}
           </select>
         </Field>
-        <Field label="Block" hint="Narrows the institution list" reserveHint>
+        <Field label="Block" hint="Narrows the institution list">
           <select value={block} onChange={(event) => onBlock(event.target.value)} className={selectCls}>
             <option value="">All blocks</option>
             {blocks.map((item) => (
@@ -73,7 +70,6 @@ export function CriteriaPanel({
         <Field
           label="Institution"
           hint={institution ? `Cohort ${cohortShort(cohort)} only` : "Optional — set by the first student you tick"}
-          reserveHint
         >
           <select value={institution} onChange={(event) => onInstitution(event.target.value)} className={selectCls}>
             <option value="">All institutions</option>
@@ -84,7 +80,7 @@ export function CriteriaPanel({
             ))}
           </select>
         </Field>
-        <Field label="Macro profile" hint="5 macros · Engineering · Health · Business · Creative Arts · Governance" reserveHint>
+        <Field label="Macro profile" hint="Engineering · Health · Business · Creative Arts · Governance" className="sm:col-span-2 xl:col-span-1">
           <select value={macro || ""} onChange={(event) => onMacro(event.target.value)} className={selectCls}>
             <option value="">All macros</option>
             {MACRO_PROFILES.map((item) => (

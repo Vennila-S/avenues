@@ -353,7 +353,7 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
                           Reschedule
                         </Btn>
                         <Btn onClick={() => save(followup, "close")} disabled={saving}>
-                          Close with outcome
+                          Save with outcome
                         </Btn>
                         <Link
                           to="/counsellor/students/$studentRef"
