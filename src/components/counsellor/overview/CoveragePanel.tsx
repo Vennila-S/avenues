@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { Panel, Chip } from "@/components/counsellor/ui";
+import { cn } from "@/lib/utils";
 import { journeyIndex, pct } from "@/lib/counsellor";
 import {
   downloadMultiSheetExcel,
@@ -86,11 +87,12 @@ function heatTone(rate: number) {
   return "bg-secondary text-muted-foreground";
 }
 
+/** Burnt-orange theme scale for reach bars */
 function barFill(rate: number) {
-  if (rate >= 75) return "#059669";
-  if (rate >= 50) return "#0284c7";
-  if (rate >= 25) return "#d97706";
-  return "#e11d48";
+  if (rate >= 75) return "#B35D2D";
+  if (rate >= 50) return "#C46D32";
+  if (rate >= 25) return "#D4894A";
+  return "#E8A875";
 }
 
 function buildCoverageMatrix(caseload: any[], groupBy: GroupByKey) {
@@ -273,7 +275,7 @@ export function CoveragePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[10.5px] text-muted-foreground">Group by {groupLabel.toLowerCase()}</p>
-        <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+        <div className="avenues-tabs">
           {GROUP_BY.map((option) => {
             const active = groupBy === option.key;
             return (
@@ -282,11 +284,7 @@ export function CoveragePanel({
                 type="button"
                 onClick={() => setGroupBy(option.key)}
                 aria-pressed={active}
-                className={
-                  active
-                    ? "rounded-full px-3 py-1 text-[11px] font-semibold text-primary-foreground bg-primary shadow-[var(--surface-shadow-sm)]"
-                    : "rounded-full px-3 py-1 text-[11px] font-medium text-foreground/80 hover:bg-card/70 hover:text-foreground"
-                }
+                className={cn("avenues-tab !py-1 !text-[11px]", active && "avenues-tab-active")}
               >
                 {option.label}
               </button>
@@ -346,9 +344,9 @@ export function CoveragePanel({
           </table>
         </div>
 
-        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+        <div className="avenues-inset-card px-2.5 py-2">
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Reach chart</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A2410]">Reach chart</p>
             <p className="text-[10px] tabular-nums text-muted-foreground">
               top {Math.min(12, chartData.length)}
             </p>
@@ -361,16 +359,16 @@ export function CoveragePanel({
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 4, right: 6, left: -18, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7e1d7" />
-                  <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-18} textAnchor="end" height={40} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5C297" />
+                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: "#4A2410" }} interval={0} angle={-18} textAnchor="end" height={40} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#4A2410" }} />
                   <Tooltip
                     formatter={(value: number, name: string) => [value, name]}
                     labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || ""}
-                    contentStyle={{ fontSize: 11 }}
+                    contentStyle={{ fontSize: 11, borderColor: "#B35D2D55", borderRadius: 8 }}
                   />
                   <Legend wrapperStyle={{ fontSize: 10 }} />
-                  <Bar dataKey="Eligible" fill="#C9B9A6" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Eligible" fill="#FFD8B1" radius={[3, 3, 0, 0]} />
                   <Bar dataKey="Reached" radius={[3, 3, 0, 0]}>
                     {chartData.map((entry) => (
                       <Cell key={entry.fullName} fill={barFill(entry.reachRate)} />

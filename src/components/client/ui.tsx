@@ -27,7 +27,7 @@ const FILL = {
 export function Card({ className, children }) {
   return (
     <section className={cn("avenues-surface avenues-inset-canvas relative min-w-0 overflow-hidden", className)}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-primary/80" aria-hidden="true" />
+      <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
       {children}
     </section>
   );
@@ -106,30 +106,30 @@ export function Kpi({ kpi, to, onOpen }) {
         surface.card,
       )}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
+      <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
-        <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+        <p className={cn("min-w-0 break-words text-[0.65rem] font-semibold uppercase leading-snug tracking-[0.11em]", surface.label)}>
           {kpi.label}
         </p>
         <InfoDot text={kpi.hint} className="shrink-0" />
       </div>
-      <p className="mt-2.5 break-words font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[27px]">
+      <p className="mt-2 break-words font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.25rem]">
         {num(kpi.value)}
       </p>
       {kpi.percent != null ? (
         <div className="mt-1.5 min-w-0">
-          <p className="break-words text-[11px] font-medium text-foreground/65">
+          <p className="break-words text-[0.72rem] font-medium text-foreground/65">
             <span className="font-semibold text-foreground">{kpi.percent}%</span> of {num(kpi.denominator)}
           </p>
           <Bar value={kpi.percent} tone={kpi.tone} className="mt-2" />
         </div>
       ) : (
-        <p className="mt-1.5 break-words text-[11px] font-medium leading-snug text-foreground/65">{kpi.hint}</p>
+        <p className="mt-1.5 break-words text-[0.72rem] font-medium leading-snug text-foreground/65">{kpi.hint}</p>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <Delta delta={kpi.delta} />
         {to && (
-          <Link to={to} onClick={onOpen} className="shrink-0 text-[10.5px] font-semibold text-primary hover:underline">
+          <Link to={to} onClick={onOpen} className="shrink-0 text-[0.72rem] font-semibold text-primary hover:underline">
             View details
           </Link>
         )}
@@ -267,15 +267,10 @@ export function SectionLabel({ children, hint }) {
   );
 }
 
-/** Pill segmented control — peach track, orange active pill (shared with counsellor reports). */
+/** Pill segmented control — peach track, rust active pill (same theme as KPI cards). */
 export function Segmented({ options, value, onChange, className }) {
   return (
-    <div
-      className={cn(
-        "inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1",
-        className,
-      )}
-    >
+    <div className={cn("avenues-tabs", className)}>
       {options.map((option) => {
         const active = value === option.key;
         return (
@@ -284,19 +279,14 @@ export function Segmented({ options, value, onChange, className }) {
             type="button"
             onClick={() => onChange(option.key)}
             aria-pressed={active}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all duration-200",
-              active
-                ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
-            )}
+            className={cn("avenues-tab", active && "avenues-tab-active")}
           >
             {option.label}
             {typeof option.count === "number" && (
               <span
                 className={cn(
                   "ml-1.5 tabular-nums text-[10.5px]",
-                  active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                  active ? "font-bold text-white/90" : "font-semibold text-[#B35D2D]",
                 )}
               >
                 {option.count}

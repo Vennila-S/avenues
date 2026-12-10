@@ -13,6 +13,7 @@
 // loop. `/oauth/consent` is a legitimate destination and is not in this set.
 const AUTH_PAGES = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
 
+/** @param {string | undefined} [search] Query string; defaults to `window.location.search`. */
 export function safeReturnTo(search) {
   if (typeof window === "undefined") return "/";
   const params = new URLSearchParams(search ?? window.location.search);

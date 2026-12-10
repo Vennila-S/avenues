@@ -22,7 +22,7 @@ export function ValidationPreview({ validated, summary, onDownloadErrors }) {
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+        <div className="avenues-tabs">
           {TABS.map((item) => {
             const count = item.key === "all" ? summary.total : summary[item.key];
             const active = tab === item.key;
@@ -31,18 +31,14 @@ export function ValidationPreview({ validated, summary, onDownloadErrors }) {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
-                  active
-                    ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                    : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
-                )}
+                aria-pressed={active}
+                className={cn("avenues-tab", active && "avenues-tab-active")}
               >
                 {item.label}
                 <span
                   className={cn(
                     "ml-1.5 tabular-nums text-[10.5px]",
-                    active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                    active ? "font-bold text-white/90" : "font-semibold text-[#B35D2D]",
                   )}
                 >
                   {count}

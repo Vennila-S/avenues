@@ -100,7 +100,7 @@ export function FilterBar() {
               <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">
                 Reporting period
               </span>
-              <div className="inline-flex flex-wrap gap-1 rounded-full border border-primary/15 bg-primary/[0.07] p-1">
+              <div className="avenues-tabs">
                 {PERIOD_MODES.map((option) => {
                   const active = mode === option.key;
                   return (
@@ -108,12 +108,8 @@ export function FilterBar() {
                       key={option.key}
                       type="button"
                       onClick={() => changeMode(option.key)}
-                      className={cn(
-                        "rounded-full px-3 py-1.5 text-[12px] font-medium tracking-tight transition-all",
-                        active
-                          ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                          : "text-foreground/80 hover:bg-card/70 hover:text-foreground",
-                      )}
+                      aria-pressed={active}
+                      className={cn("avenues-tab", active && "avenues-tab-active")}
                     >
                       {option.label}
                     </button>

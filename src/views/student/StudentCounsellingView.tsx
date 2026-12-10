@@ -223,7 +223,7 @@ export default function StudentCounsellingView() {
               <MessageSquarePlus className="mr-1.5 h-4 w-4" /> Request follow-up
             </Button>
             <Button disabled={!canBookCounselling} onClick={() => openBooking(false)}>
-              <CalendarPlus className="mr-1.5 h-4 w-4" /> Schedule 1-on-1 session
+              <CalendarPlus className="mr-1.5 h-4 w-4" /> Request Session
             </Button>
           </div>
         }
@@ -260,22 +260,12 @@ export default function StudentCounsellingView() {
       )}
 
       <Tabs defaultValue="coach" className="space-y-4">
-        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
-          <TabsTrigger value="coach" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-            Assign coach
-          </TabsTrigger>
-          <TabsTrigger value="sessions" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-            1-on-1 sessions ({sessions.length})
-          </TabsTrigger>
-          <TabsTrigger value="groups" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-            Group counselling sessions ({groups.length})
-          </TabsTrigger>
-          <TabsTrigger value="requests" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
-            Session request ({requests.length})
-          </TabsTrigger>
-          <TabsTrigger value="followups" className="rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
-            Request follow-up ({followUps.length})
-          </TabsTrigger>
+        <TabsList className="h-auto justify-start">
+          <TabsTrigger value="coach">Assign coach</TabsTrigger>
+          <TabsTrigger value="sessions">1-on-1 sessions ({sessions.length})</TabsTrigger>
+          <TabsTrigger value="groups">Group counselling sessions ({groups.length})</TabsTrigger>
+          <TabsTrigger value="requests">Session request ({requests.length})</TabsTrigger>
+          <TabsTrigger value="followups">Request follow-up ({followUps.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="coach" className="space-y-4">
@@ -286,7 +276,7 @@ export default function StudentCounsellingView() {
             action={
               <div className="flex flex-wrap gap-1.5">
                 <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
-                  <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> Schedule 1-on-1
+                  <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> Request Session
                 </Button>
                 <Button size="sm" variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
                   <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Request follow-up

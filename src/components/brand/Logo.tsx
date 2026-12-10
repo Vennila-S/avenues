@@ -1,9 +1,12 @@
 import { cn } from "@/lib/utils";
 
+/** Cache-bust so browsers pick up the tight-cropped transparent wordmark. */
+const WORDMARK_SRC = "/brand/avenues-wordmark.png?v=3";
+
 /**
- * Official Avenues wordmark (orange plate).
- * Wider than tall so the script reads clearly; sharp corners; scales down on phones.
- * Pass `fullWidth` in sidebars so the plate spans the nav column without growing taller.
+ * Official Avenues wordmark.
+ * Compact uses the orange-plate JPG; `fullWidth` (sidebars) uses the transparent
+ * letter-only PNG centered on the orange plate (plate size stays fixed in CSS).
  */
 export function Logo({
   height = 56,
@@ -13,7 +16,7 @@ export function Logo({
 }: {
   height?: number;
   className?: string;
-  /** Stretch to the parent width; height stays fixed. */
+  /** Stretch to the parent width; height stays fixed. Letter-only mark on orange plate. */
   fullWidth?: boolean;
   /** Legacy — maps to height when height omitted. */
   size?: number;
@@ -22,22 +25,34 @@ export function Logo({
 }) {
   const h = size ?? height;
   const w = Math.round(h * 1.55);
+
+  if (fullWidth) {
+    return (
+      <span
+        className={cn(
+          "avenues-brand-logo avenues-brand-logo--full w-full shrink-0 overflow-hidden bg-[#E87722]",
+          className,
+        )}
+      >
+        <img
+          src={WORDMARK_SRC}
+          alt="Avenues"
+          className="avenues-brand-logo__wordmark"
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
   return (
     <span
-      className={cn(
-        "avenues-brand-logo overflow-hidden rounded-none bg-[#E87722]",
-        fullWidth ? "avenues-brand-logo--full flex w-full shrink-0" : "inline-flex shrink-0",
-        className,
-      )}
-      style={fullWidth ? { height: h, width: "100%" } : { height: h, width: w }}
+      className={cn("avenues-brand-logo inline-flex shrink-0 overflow-hidden rounded-none bg-[#E87722]", className)}
+      style={{ height: h, width: w }}
     >
       <img
         src="/brand/avenues-logo.jpg"
         alt="Avenues"
-        className={cn(
-          "block h-full w-full max-w-none object-cover",
-          fullWidth ? "object-center scale-100" : "object-[center_45%] scale-[1.08]",
-        )}
+        className="block h-full w-full max-w-none object-cover object-[center_45%] scale-[1.08]"
         draggable={false}
       />
     </span>

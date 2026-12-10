@@ -36,11 +36,11 @@ export function UploadKpis({ batches = [] }) {
               surface.card,
             )}
           >
-            <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
-            <p className={cn("pl-2 text-[9px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+            <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
+            <p className={cn("pl-2 text-[0.65rem] font-semibold uppercase leading-snug tracking-[0.11em]", surface.label)}>
               {card.label}
             </p>
-            <p className="mt-1.5 pl-2 font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums">
+            <p className="mt-1.5 pl-2 font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.25rem]">
               {num(card.value)}
             </p>
           </div>
