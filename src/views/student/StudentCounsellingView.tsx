@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import {
-  CalendarClock,
   CalendarPlus,
   CheckCircle2,
   Compass,
@@ -15,7 +14,6 @@ import {
   Route,
   Sparkles,
   UserRound,
-  Users,
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -75,7 +73,11 @@ export default function StudentCounsellingView() {
             .toLowerCase()
             .includes(q);
         const statusOk = sesStatus === "all" || s.status === sesStatus;
-        const modeOk = sesMode === "all" || s.mode === sesMode;
+        const modeOk =
+          sesMode === "all" ||
+          s.mode === sesMode ||
+          (sesMode === "online" && (s.mode === "online" || s.mode === "video")) ||
+          (sesMode === "video" && (s.mode === "online" || s.mode === "video"));
         const fromOk = !dateFrom || d >= dateFrom;
         const toOk = !dateTo || d <= dateTo;
         return textOk && statusOk && modeOk && fromOk && toOk;
@@ -184,12 +186,12 @@ export default function StudentCounsellingView() {
         </div>
       )}
 
-      {/* Assigned Counsellor + 1-on-1 Session History & Reviews */}
-      <div className="grid gap-4 lg:grid-cols-[0.85fr_1.45fr]">
-        <SectionCard title="Assigned career coach" description="Revealed once assigned after assessment profiling">
-          {assignedCounsellor ? (
+      {/* Assigned Career Coach */}
+      <SectionCard title="Assigned career coach" description="Your counsellor / career coach for 1-on-1 and group sessions">
+        {assignedCounsellor ? (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-700">
                 <UserRound className="h-6 w-6" />
               </span>
               <div className="space-y-1 text-xs">
@@ -197,332 +199,337 @@ export default function StudentCounsellingView() {
                 <p className="text-muted-foreground">{assignedCounsellor.email}</p>
                 <p className="text-muted-foreground">{assignedCounsellor.cell}</p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <Badge variant="outline">Online video</Badge>
-                  <Badge variant="outline">In-person (School / Cell)</Badge>
+                  <Badge variant="outline">Online</Badge>
+                  <Badge variant="outline">In person</Badge>
+                  <Badge variant="secondary">Modes: {assignedCounsellor.mode || "Online · In person"}</Badge>
                 </div>
               </div>
             </div>
-          ) : (
-            <p className="py-2 text-xs leading-relaxed text-muted-foreground">
-              No career coach assigned yet. Counsellor details appear here once you complete your psychometric assessment and profiling assignment.
-            </p>
-          )}
-          <div className="mt-4 flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-[11px] text-muted-foreground">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>
-              You can review permitted session summaries, discussion points, next steps, and download per-session reports. Confidential counsellor notes remain restricted.
-            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={!canBookCounselling} onClick={() => openBooking(false)}>
+                <CalendarPlus className="mr-1.5 h-3.5 w-3.5" /> Schedule 1-on-1
+              </Button>
+              <Button size="sm" variant="outline" disabled={!canBookCounselling} onClick={() => openBooking(true)}>
+                <MessageSquarePlus className="mr-1.5 h-3.5 w-3.5" /> Request follow-up
+              </Button>
+            </div>
           </div>
-        </SectionCard>
-
-        <SectionCard
-          title="1-on-1 session history & reviews"
-          description="Filter appointments, review discussed topics & next steps, and export individual session reports"
-          action={
-            filteredSessions.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    downloadTableCsv(
-                      `counselling-history-${student.student_ref}`,
-                      [
-                        { key: "session_ref", label: "Ref" },
-                        { key: "date", label: "Date" },
-                        { key: "focus", label: "Focus" },
-                        { key: "mode", label: "Mode" },
-                        { key: "status", label: "Status" },
-                        { key: "counsellor", label: "Counsellor" },
-                      ],
-                      filteredSessions.map((s) => ({
-                        session_ref: s.session_ref || s.id,
-                        date: String(s.scheduled_for || "").slice(0, 10),
-                        focus: s.focus,
-                        mode: s.mode,
-                        status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                      })),
-                    )
-                  }
-                >
-                  CSV
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    downloadTableExcel(
-                      `counselling-history-${student.student_ref}`,
-                      "Counselling History",
-                      [
-                        { key: "session_ref", label: "Ref" },
-                        { key: "date", label: "Date" },
-                        { key: "focus", label: "Focus" },
-                        { key: "mode", label: "Mode" },
-                        { key: "status", label: "Status" },
-                        { key: "counsellor", label: "Counsellor" },
-                      ],
-                      filteredSessions.map((s) => ({
-                        session_ref: s.session_ref || s.id,
-                        date: String(s.scheduled_for || "").slice(0, 10),
-                        focus: s.focus,
-                        mode: s.mode,
-                        status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                      })),
-                    )
-                  }
-                >
-                  Excel
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    downloadTablePdf(
-                      `counselling-history-${student.student_ref}`,
-                      `1-on-1 Counselling History — ${student.full_name}`,
-                      `${student.student_ref} · ${student.school}`,
-                      [
-                        { key: "session_ref", label: "Ref" },
-                        { key: "date", label: "Date" },
-                        { key: "focus", label: "Focus" },
-                        { key: "status", label: "Status" },
-                        { key: "counsellor", label: "Counsellor" },
-                      ],
-                      filteredSessions.map((s) => ({
-                        session_ref: s.session_ref || s.id,
-                        date: String(s.scheduled_for || "").slice(0, 10),
-                        focus: s.focus,
-                        status: s.status,
-                        counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
-                      })),
-                    )
-                  }
-                >
-                  PDF
-                </Button>
-              </div>
-            ) : null
-          }
-        >
-          <div className="space-y-3">
-            {sessions.length > 0 && (
-              <FilterBar
-                searchValue={sesQuery}
-                onSearchChange={setSesQuery}
-                searchPlaceholder="Search topic, ref or summary…"
-                selects={[
-                  {
-                    key: "status",
-                    label: "Status",
-                    value: sesStatus,
-                    onChange: setSesStatus,
-                    options: [
-                      { value: "scheduled", label: "Scheduled" },
-                      { value: "requested", label: "Requested" },
-                      { value: "completed", label: "Completed" },
-                    ],
-                  },
-                  {
-                    key: "mode",
-                    label: "Mode",
-                    value: sesMode,
-                    onChange: setSesMode,
-                    options: [
-                      { value: "video", label: "Online video" },
-                      { value: "in_person", label: "In person" },
-                    ],
-                  },
-                ]}
-                dateRange={{
-                  from: dateFrom,
-                  to: dateTo,
-                  onFromChange: setDateFrom,
-                  onToChange: setDateTo,
-                }}
-                sort={{
-                  value: "date",
-                  dir: sortDir,
-                  options: [{ value: "date", label: "Session date" }],
-                  onChange: () => {},
-                  onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
-                }}
-                onClearAll={() => {
-                  setSesQuery("");
-                  setSesStatus("all");
-                  setSesMode("all");
-                  setDateFrom("");
-                  setDateTo("");
-                }}
-                filteredCount={filteredSessions.length}
-                totalCount={sessions.length}
-              />
-            )}
-
-            {filteredSessions.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">No 1-on-1 appointments match your filters.</p>
-            ) : (
-              filteredSessions.map((session) => (
-                <div key={session.id} className="rounded-xl border border-border p-4 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CalendarClock className="h-4 w-4 text-primary" />
-                      <span className="font-semibold">
-                        {formatDate(session.scheduled_for, "d MMM yyyy, HH:mm")}
-                      </span>
-                      <Badge variant="outline" className="font-mono text-[10px]">
-                        {session.session_ref || session.id}
-                      </Badge>
-                      <StatusPill value={session.status} />
-                    </div>
-                    <Badge variant="secondary" className="gap-1">
-                      {session.mode === "video" ? <Video className="h-3 w-3" /> : <MapPin className="h-3 w-3" />}
-                      {session.mode === "video" ? "Online" : "In person"}
-                    </Badge>
-                  </div>
-
-                  <p className="mt-2 text-sm font-semibold">{session.focus}</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    With {session.counsellor_name || assignedCounsellor?.name || "Assigned Coach"} · {session.venue_or_link || "District Career Cell"}
-                  </p>
-
-                  {/* Preview of what was discussed & next steps */}
-                  {(session.permitted_summary || session.discussion_points?.length > 0) && (
-                    <div className="mt-3 space-y-2 rounded-lg bg-secondary/40 p-3 text-[11.5px]">
-                      {session.permitted_summary && (
-                        <p><strong className="text-foreground">What was discussed:</strong> {session.permitted_summary}</p>
-                      )}
-                      {session.discussion_points?.length > 0 && (
-                        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
-                          {session.discussion_points.slice(0, 3).map((pt: string, i: number) => (
-                            <li key={i}>{pt}</li>
-                          ))}
-                        </ul>
-                      )}
-                      {session.next_steps?.length > 0 && (
-                        <p className="pt-1 text-foreground">
-                          <strong>Next steps ({session.next_steps.length}):</strong>{" "}
-                          {session.next_steps.map((n: any) => n.task).join(" · ")}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {session.status === "scheduled" && session.mode === "video" && (
-                      <Button size="sm" variant="outline" onClick={() => setRoomSession(session)}>
-                        <Video className="mr-1.5 h-3.5 w-3.5" /> Join online room
-                      </Button>
-                    )}
-                    {(session.status === "scheduled" || session.status === "requested") && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setReschedSession(session);
-                            setReschedDate(
-                              String(session.scheduled_for || "").slice(0, 10) ||
-                                new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10),
-                            );
-                            setReschedTime("11:00");
-                          }}
-                        >
-                          Reschedule
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            updateStudentAppointment(session.id, "cancel");
-                            refresh();
-                            toast.success("Appointment cancelled");
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </>
-                    )}
-                    <Button size="sm" variant="outline" onClick={() => setReviewModal({ kind: "individual", item: session })}>
-                      <Eye className="mr-1.5 h-3.5 w-3.5" /> Full session review &amp; roadmap
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDownloadSession(session, "individual")}>
-                      <Download className="mr-1.5 h-3.5 w-3.5" /> Download session PDF
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </SectionCard>
-      </div>
-
-      {/* Group Counselling Session History & Reviews */}
-      <SectionCard
-        title="Group counselling session history & reviews"
-        description="On-ground profile-based group sessions you attended or are scheduled for, including topics discussed, next steps and per-session PDF downloads"
-      >
-        {groups.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">Not currently enrolled in a group counselling session.</p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {groups.map((grp) => (
-              <div key={grp.id} className="flex flex-col justify-between rounded-xl border p-4 text-xs">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-semibold">
-                      <Users className="h-4 w-4 text-primary" /> {grp.name}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="font-mono text-[10px]">{grp.group_ref}</Badge>
-                      <StatusPill value={grp.status} />
-                    </div>
-                  </div>
-                  <p className="mt-1 text-muted-foreground">
-                    {grp.scheduled_date} at {grp.start_time} · {grp.venue} ({grp.block})
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge variant="secondary">Profile: {grp.profile_theme}</Badge>
-                    <Badge variant={grp.myAttendance === "present" ? "default" : "outline"}>
-                      Attendance: {grp.myAttendance || "scheduled"}
-                    </Badge>
-                  </div>
-
-                  {(grp.common_discussion || grp.objective) && (
-                    <div className="mt-3 space-y-1.5 rounded-lg bg-secondary/40 p-3 text-[11.5px]">
-                      <p>
-                        <strong className="text-foreground">Discussed:</strong>{" "}
-                        {grp.common_discussion || grp.objective}
-                      </p>
-                      {grp.recommendations && (
-                        <p>
-                          <strong className="text-foreground">Recommendations:</strong> {grp.recommendations}
-                        </p>
-                      )}
-                      {grp.next_steps_list?.length > 0 && (
-                        <p>
-                          <strong className="text-foreground">Next steps:</strong>{" "}
-                          {grp.next_steps_list.map((s: any) => s.task).join(" · ")}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-border/70 pt-3">
-                  <Button size="sm" variant="outline" onClick={() => setReviewModal({ kind: "group", item: grp })}>
-                    <Eye className="mr-1.5 h-3.5 w-3.5" /> View group review
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleDownloadSession(grp, "group")}>
-                    <Download className="mr-1.5 h-3.5 w-3.5" /> Download group PDF
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="py-2 text-sm text-muted-foreground">
+            No career coach assigned yet. Details appear after assessment, psychometric profiling and assignment.
+          </p>
         )}
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/40 p-3 text-[11px] text-muted-foreground">
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+          You can review permitted summaries and next steps. Confidential counsellor notes stay restricted.
+        </p>
+      </SectionCard>
+
+      {/* Filters + 1-on-1 table */}
+      <SectionCard
+        title={`1-on-1 sessions (${filteredSessions.length} / ${sessions.length})`}
+        description="Filter and manage appointments in table format"
+        action={
+          filteredSessions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadTableCsv(
+                    `counselling-history-${student.student_ref}`,
+                    [
+                      { key: "session_ref", label: "Ref" },
+                      { key: "date", label: "Date" },
+                      { key: "focus", label: "Focus" },
+                      { key: "mode", label: "Mode" },
+                      { key: "status", label: "Status" },
+                      { key: "counsellor", label: "Coach" },
+                    ],
+                    filteredSessions.map((s) => ({
+                      session_ref: s.session_ref || s.id,
+                      date: String(s.scheduled_for || "").slice(0, 10),
+                      focus: s.focus,
+                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
+                      status: s.status,
+                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
+                    })),
+                  )
+                }
+              >
+                CSV
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadTableExcel(
+                    `counselling-history-${student.student_ref}`,
+                    "Counselling History",
+                    [
+                      { key: "session_ref", label: "Ref" },
+                      { key: "date", label: "Date" },
+                      { key: "focus", label: "Focus" },
+                      { key: "mode", label: "Mode" },
+                      { key: "status", label: "Status" },
+                      { key: "counsellor", label: "Coach" },
+                    ],
+                    filteredSessions.map((s) => ({
+                      session_ref: s.session_ref || s.id,
+                      date: String(s.scheduled_for || "").slice(0, 10),
+                      focus: s.focus,
+                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
+                      status: s.status,
+                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
+                    })),
+                  )
+                }
+              >
+                Excel
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadTablePdf(
+                    `counselling-history-${student.student_ref}`,
+                    `1-on-1 Counselling History — ${student.full_name}`,
+                    `${student.student_ref} · ${student.school}`,
+                    [
+                      { key: "session_ref", label: "Ref" },
+                      { key: "date", label: "Date" },
+                      { key: "focus", label: "Focus" },
+                      { key: "mode", label: "Mode" },
+                      { key: "status", label: "Status" },
+                      { key: "counsellor", label: "Coach" },
+                    ],
+                    filteredSessions.map((s) => ({
+                      session_ref: s.session_ref || s.id,
+                      date: String(s.scheduled_for || "").slice(0, 10),
+                      focus: s.focus,
+                      mode: s.mode === "video" || s.mode === "online" ? "Online" : "In person",
+                      status: s.status,
+                      counsellor: s.counsellor_name || assignedCounsellor?.name || "Unassigned",
+                    })),
+                  )
+                }
+              >
+                PDF
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        {sessions.length > 0 && (
+          <FilterBar
+            searchValue={sesQuery}
+            onSearchChange={setSesQuery}
+            searchPlaceholder="Search topic, ref or summary…"
+            selects={[
+              {
+                key: "status",
+                label: "Status",
+                value: sesStatus,
+                onChange: setSesStatus,
+                options: [
+                  { value: "scheduled", label: "Scheduled" },
+                  { value: "requested", label: "Requested" },
+                  { value: "completed", label: "Completed" },
+                  { value: "cancelled", label: "Cancelled" },
+                ],
+              },
+              {
+                key: "mode",
+                label: "Mode",
+                value: sesMode,
+                onChange: setSesMode,
+                options: [
+                  { value: "online", label: "Online" },
+                  { value: "video", label: "Online video" },
+                  { value: "in_person", label: "In person" },
+                ],
+              },
+            ]}
+            dateRange={{
+              from: dateFrom,
+              to: dateTo,
+              onFromChange: setDateFrom,
+              onToChange: setDateTo,
+            }}
+            sort={{
+              value: "date",
+              dir: sortDir,
+              options: [{ value: "date", label: "Session date" }],
+              onChange: () => {},
+              onToggleDir: () => setSortDir((d) => (d === "asc" ? "desc" : "asc")),
+            }}
+            onClearAll={() => {
+              setSesQuery("");
+              setSesStatus("all");
+              setSesMode("all");
+              setDateFrom("");
+              setDateTo("");
+            }}
+            filteredCount={filteredSessions.length}
+            totalCount={sessions.length}
+          />
+        )}
+
+        <div className="mt-3 overflow-x-auto rounded-xl border border-border">
+          <table className="min-w-full text-left text-xs">
+            <thead className="bg-secondary/40 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">Ref</th>
+                <th className="px-3 py-2.5 font-semibold">Date</th>
+                <th className="px-3 py-2.5 font-semibold">Focus</th>
+                <th className="px-3 py-2.5 font-semibold">Mode</th>
+                <th className="px-3 py-2.5 font-semibold">Status</th>
+                <th className="px-3 py-2.5 font-semibold">Coach</th>
+                <th className="px-3 py-2.5 font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredSessions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+                    No 1-on-1 appointments match your filters.
+                  </td>
+                </tr>
+              ) : (
+                filteredSessions.map((session) => {
+                  const isOnline = session.mode === "video" || session.mode === "online";
+                  return (
+                    <tr key={session.id} className="border-t border-border/70 align-top hover:bg-secondary/20">
+                      <td className="px-3 py-2.5 font-mono text-[10px]">{session.session_ref || session.id}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(session.scheduled_for, "d MMM yyyy, HH:mm")}</td>
+                      <td className="px-3 py-2.5 max-w-[220px]">
+                        <p className="font-medium">{session.focus}</p>
+                        {session.permitted_summary ? (
+                          <p className="mt-0.5 line-clamp-2 text-[10px] text-muted-foreground">{session.permitted_summary}</p>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1">
+                          {isOnline ? <Video className="h-3 w-3" /> : <MapPin className="h-3 w-3" />}
+                          {isOnline ? "Online" : "In person"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5"><StatusPill value={session.status} /></td>
+                      <td className="px-3 py-2.5">{session.counsellor_name || assignedCounsellor?.name || "—"}</td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex flex-wrap gap-1">
+                          {session.status === "scheduled" && isOnline && (
+                            <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setRoomSession(session)}>
+                              Join
+                            </Button>
+                          )}
+                          {(session.status === "scheduled" || session.status === "requested") && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[10px]"
+                                onClick={() => {
+                                  setReschedSession(session);
+                                  setReschedDate(String(session.scheduled_for || "").slice(0, 10) || new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10));
+                                  setReschedTime("11:00");
+                                }}
+                              >
+                                Reschedule
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-[10px]"
+                                onClick={() => {
+                                  updateStudentAppointment(session.id, "cancel");
+                                  refresh();
+                                  toast.success("Appointment cancelled");
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          )}
+                          <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setReviewModal({ kind: "individual", item: session })}>
+                            <Eye className="mr-1 h-3 w-3" /> Review
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => handleDownloadSession(session, "individual")}>
+                            <Download className="mr-1 h-3 w-3" /> PDF
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+
+      {/* Group sessions table */}
+      <SectionCard
+        title={`Group counselling sessions (${groups.length})`}
+        description="Profile-based group sessions after career assessment"
+      >
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="min-w-full text-left text-xs">
+            <thead className="bg-secondary/40 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">Group</th>
+                <th className="px-3 py-2.5 font-semibold">Date</th>
+                <th className="px-3 py-2.5 font-semibold">Venue</th>
+                <th className="px-3 py-2.5 font-semibold">Profile</th>
+                <th className="px-3 py-2.5 font-semibold">Attendance</th>
+                <th className="px-3 py-2.5 font-semibold">Status</th>
+                <th className="px-3 py-2.5 font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
+                    Not currently enrolled in a group counselling session.
+                  </td>
+                </tr>
+              ) : (
+                groups.map((grp) => (
+                  <tr key={grp.id} className="border-t border-border/70 align-top hover:bg-secondary/20">
+                    <td className="px-3 py-2.5">
+                      <p className="font-semibold">{grp.name}</p>
+                      <p className="font-mono text-[10px] text-muted-foreground">{grp.group_ref}</p>
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {grp.scheduled_date}{grp.start_time ? ` · ${grp.start_time}` : ""}
+                    </td>
+                    <td className="px-3 py-2.5 max-w-[180px]">
+                      {grp.venue || "—"}
+                      {grp.block ? <span className="block text-[10px] text-muted-foreground">{grp.block}</span> : null}
+                    </td>
+                    <td className="px-3 py-2.5">{grp.profile_theme || "—"}</td>
+                    <td className="px-3 py-2.5">
+                      <Badge variant={grp.myAttendance === "present" ? "default" : "outline"}>
+                        {grp.myAttendance || "scheduled"}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2.5"><StatusPill value={grp.status} /></td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => setReviewModal({ kind: "group", item: grp })}>
+                          <Eye className="mr-1 h-3 w-3" /> Review
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => handleDownloadSession(grp, "group")}>
+                          <Download className="mr-1 h-3 w-3" /> PDF
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </SectionCard>
 
       {/* Career Action Plan + Student Career Roadmap + Follow-up Schedule */}

@@ -1,11 +1,11 @@
-import MeRegistrationsPage from "@/views/me/MeRegistrationsPage";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Registrations · M&E",
+  title: "Registration queue · M&E · Avenues",
 };
 
 export default function Page() {
-  return <MeRegistrationsPage />;
+  redirect("/me/queue");
 }
