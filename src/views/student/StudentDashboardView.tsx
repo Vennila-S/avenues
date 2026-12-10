@@ -423,61 +423,20 @@ export default function StudentDashboardView() {
           </div>
         </SectionCard>
 
-          {outcomes.macro && (
-            <SectionCard
-              title={`Macro · ${outcomes.macro.label}`}
-            >
-              <p className="text-sm text-muted-foreground">{outcomes.macro.blurb}</p>
-              <div className="mt-4 grid gap-4 md:grid-cols-3">
-                <div>
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Wrench className="h-3.5 w-3.5" /> Suggested vocational courses
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-sm">
-                    {outcomes.vocationalTracks.slice(0, 5).map((item) => (
-                      <li key={item} className="leading-snug">
-                        · {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Briefcase className="h-3.5 w-3.5" /> Suggested soft skills
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-sm">
-                    {outcomes.softSkills.slice(0, 6).map((item) => (
-                      <li key={item} className="leading-snug">
-                        · {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    <MonitorSmartphone className="h-3.5 w-3.5" /> Suggested digital literacy
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-sm">
-                    {digitalLiteracy.slice(0, 5).map((item) => (
-                      <li key={item} className="leading-snug">
-                        · {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </SectionCard>
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <SectionCard
-              title="Upcoming group counselling"
-              description="Post career assessment — profile-based on-ground / group sessions"
-              action={
-                <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
-                  All sessions →
-                </Link>
-              }
+        <SectionCard
+          tone="emerald"
+          title="Streams & subject mapping"
+          description="Primary / secondary stream with strongest subjects"
+          className={cn(!hasAssessment ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div
+              className={cn(
+                "rounded-xl border p-3.5 shadow-sm",
+                hasAssessment && (primaryStream?.title || student.stream)
+                  ? "border-emerald-400 bg-gradient-to-br from-emerald-200 via-emerald-100 to-emerald-50"
+                  : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
+              )}
             >
               <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-950/70">Recommended primary stream</p>
               <p className="mt-1 font-heading text-base font-semibold">
