@@ -18,20 +18,24 @@ import { ShellAccount } from "@/components/brand/ShellAccount";
 import { SuperAdminProvider, useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
 import { RestrictedBlock, btn } from "@/components/client/ui";
 import { useAuth } from "@/lib/AuthContext";
-import { WORKSPACE_NAV, homePathFor } from "@/lib/workspaces";
+import { WORKSPACE_NAV, activeNavLabel, homePathFor } from "@/lib/workspaces";
 import { resetAllDemoData } from "@/lib/demoAuth";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
   shellAsidePad,
   shellHeader,
+  shellContent,
   shellMain,
+  shellPage,
   shellMobileDrawer,
   shellNavGroupLabel,
   shellNavLink,
   shellSidebarAction,
+  shellAsideInner,
   shellSidebarCard,
   shellSidebarCardStrong,
+  shellSidebarLogo,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
 
@@ -44,69 +48,71 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex justify-center px-1">
-        <Link to="/super-admin" onClick={onNavigate} className="inline-flex">
-          <Logo height={56} />
+      <div className={shellSidebarLogo}>
+        <Link to="/super-admin" onClick={onNavigate} className="block w-full">
+          <Logo fullWidth height={52} />
         </Link>
       </div>
 
-      <div className={cn("mt-4", shellSidebarCardStrong)}>
-        <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-primary">
-          <Crown className="h-3 w-3" /> Highest authority
-        </p>
-        <p className="mt-1 text-[12.5px] font-medium leading-snug text-sidebar-foreground">
-          {activeAccounts} active accounts · {students.length} student records
-        </p>
-        <p className={cn("mt-1 text-[11px] font-normal leading-snug", shellSidebarMuted)}>
-          Includes all Admin operations + exclusive governance
-        </p>
-      </div>
+      <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
+        <div className={cn("mt-4", shellSidebarCardStrong)}>
+          <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-primary">
+            <Crown className="h-3 w-3" /> Highest authority
+          </p>
+          <p className="mt-1 text-[12.5px] font-medium leading-snug text-sidebar-foreground">
+            {activeAccounts} active accounts · {students.length} student records
+          </p>
+          <p className={cn("mt-1 text-[11px] font-normal leading-snug", shellSidebarMuted)}>
+            Includes all Admin operations + exclusive governance
+          </p>
+        </div>
 
-      <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
-        {NAV.map((group) => (
-          <div key={group.label}>
-            <p className={shellNavGroupLabel}>{group.label}</p>
-            <div className="mt-2 space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={onNavigate}
-                    className={shellNavLink(active)}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
+        <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
+          {NAV.map((group) => (
+            <div key={group.label}>
+              <p className={shellNavGroupLabel}>{group.label}</p>
+              <div className="mt-2 space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={onNavigate}
+                      className={shellNavLink(active)}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
 
-      <div className="mt-4 space-y-1 border-t border-sidebar-border pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            resetAllDemoData();
-            refresh();
-            toast.success("Demo dataset reset");
-          }}
-          className={shellSidebarAction}
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
-        </button>
-        <ShellAccount
-          name={actorName || user?.full_name}
-          email={user?.email}
-          roleLabel="Super Admin"
-          onSignOut={() => logout()}
-          signOutLabel="Switch role / Sign out"
-          className="mt-0 border-t-0 pt-2"
-        />
+        <div className="mt-4 space-y-1 border-t border-sidebar-border pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              resetAllDemoData();
+              refresh();
+              toast.success("Demo dataset reset");
+            }}
+            className={shellSidebarAction}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
+          </button>
+          <ShellAccount
+            name={actorName || user?.full_name}
+            email={user?.email}
+            roleLabel="Super Admin"
+            onSignOut={() => logout()}
+            signOutLabel="Switch role / Sign out"
+            className="mt-0 border-t-0 pt-2"
+          />
+        </div>
       </div>
     </div>
   );
@@ -116,6 +122,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { allowed, sa, search, setSearch } = useSuperAdmin();
   const { user, logout } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pageLabel = activeNavLabel(pathname, "super_admin", "Super Admin");
   const [mobileNav, setMobileNav] = useState(false);
   const [panel, setPanel] = useState<"alerts" | null>(null);
 
@@ -168,7 +175,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="print:pl-0 lg:pl-[268px]">
+      <div className={cn(shellContent, "lg:pl-[268px]")}>
         <header className={shellHeader}>
           {panel && (
             <button
@@ -190,7 +197,7 @@ function Frame({ children }: { children: ReactNode }) {
 
             <div className="hidden min-w-0 items-center gap-2 md:flex">
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[13px] font-medium text-foreground">EKH-IYEP · Super Admin</p>
+                <p className="truncate text-[13px] font-medium text-foreground">{pageLabel}</p>
                 <p className="truncate text-[11px] font-normal text-muted-foreground">Unrestricted governance + all Admin operations</p>
               </div>
             </div>
@@ -254,9 +261,7 @@ function Frame({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="avenues-page mx-auto w-full max-w-[1240px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-          {children}
-        </main>
+        <main className={shellPage}>{children}</main>
       </div>
     </div>
   );

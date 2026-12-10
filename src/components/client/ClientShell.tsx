@@ -25,19 +25,24 @@ import { ShellAccount } from "@/components/brand/ShellAccount";
 import { canView } from "@/lib/client-permissions";
 import { useAuth } from "@/lib/AuthContext";
 import { useClient } from "@/components/client/ClientProvider";
-import { WORKSPACE_NAV } from "@/lib/workspaces";
+import { WORKSPACE_NAV, activeNavLabel } from "@/lib/workspaces";
 import { FilterBar } from "@/components/client/FilterBar";
 import { Chip, LoadingBlock, RestrictedBlock } from "@/components/client/ui";
 import { prettyDateTime } from "@/lib/client-model";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
+  shellAsidePad,
   shellHeader,
+  shellContent,
   shellMain,
+  shellPage,
   shellMobileDrawer,
   shellNavGroupLabel,
   shellNavLink,
+  shellAsideInner,
   shellSidebarCard,
+  shellSidebarLogo,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
 
@@ -93,48 +98,49 @@ function SidebarBody({ pathname, onNavigate }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex justify-center px-1">
-        <Link to="/client" onClick={onNavigate} className="inline-flex">
-          <Logo height={56} />
+      <div className={shellSidebarLogo}>
+        <Link to="/client" onClick={onNavigate} className="block w-full">
+          <Logo fullWidth height={52} />
         </Link>
       </div>
 
-      <div className={cn("mt-4", shellSidebarCard)}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">Client portal</p>
-        <p className="mt-1 text-[13px] font-medium leading-snug text-sidebar-foreground">
-          {(model.scope.districts || []).join(", ") || "East Khasi Hills District"}
-        </p>
-        <div className="mt-2 flex items-center gap-1.5">
-          <Chip tone="positive">Read-only access</Chip>
+      <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
+        <div className={cn("mt-4", shellSidebarCard)}>
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">Client portal</p>
+          <p className="mt-1 text-[13px] font-medium leading-snug text-sidebar-foreground">
+            {(model.scope.districts || []).join(", ") || "East Khasi Hills District"}
+          </p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <Chip tone="positive">Read-only access</Chip>
+          </div>
         </div>
+
+        <nav className="avenues-scroll mt-4 flex-1 overflow-y-auto px-2 pb-4">
+          <ul className="space-y-1">
+            {NAV.filter((item) => !item.view || canView(model.permissions, item.view)).map((item) => {
+              const active = isActive(pathname, item);
+              const Icon = item.icon;
+              return (
+                <li key={item.to}>
+                  <Link to={item.to} onClick={onNavigate} className={shellNavLink(active)}>
+                    {active && <span className="shell-nav-active-bar" />}
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 leading-snug">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <ShellAccount
+          name={user?.full_name}
+          email={user?.email}
+          roleLabel="Client"
+          detail={user?.data?.designation || user?.data?.organisation || "Avenues · Client"}
+          onSignOut={() => logout()}
+        />
       </div>
-
-      <nav className="avenues-scroll mt-4 flex-1 overflow-y-auto px-2 pb-4">
-        <ul className="space-y-1">
-          {NAV.filter((item) => !item.view || canView(model.permissions, item.view)).map((item) => {
-            const active = isActive(pathname, item);
-            const Icon = item.icon;
-            return (
-              <li key={item.to}>
-                <Link to={item.to} onClick={onNavigate} className={shellNavLink(active)}>
-                  {active && <span className="shell-nav-active-bar" />}
-                  <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 leading-snug">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-
-      <ShellAccount
-        name={user?.full_name}
-        email={user?.email}
-        roleLabel="Client"
-        detail={user?.data?.designation || user?.data?.organisation || "Avenues · Client"}
-        onSignOut={() => logout()}
-      />
     </div>
   );
 }
@@ -209,7 +215,9 @@ function TopBar({ pathname, onMenu }) {
   const { model, refresh, status } = useClient();
   const [panel, setPanel] = useState(null);
 
+  const navTitle = activeNavLabel(pathname, "client", "");
   const page = PAGES[pathname] || { title: "Client portal", crumb: "Programme" };
+  const pageTitle = navTitle || page.title;
   const districtLabel = (model.scope.districts || []).join(", ") || "East Khasi Hills District";
 
   const alerts = useMemo(() => {
@@ -272,7 +280,7 @@ function TopBar({ pathname, onMenu }) {
             <span className="text-border">|</span>
             <span className="text-primary">{page.crumb}</span>
           </p>
-          <h1 className="mt-0.5 truncate font-heading text-[15px] font-medium tracking-tight">{page.title}</h1>
+          <h1 className="mt-0.5 truncate font-heading text-[15px] font-medium tracking-tight">{pageTitle}</h1>
         </div>
 
         <div className="hidden md:block">
@@ -402,14 +410,14 @@ export function ClientShell({ children }) {
 
   return (
     <div className={shellMain}>
-      <aside className={cn("fixed inset-y-0 left-0 z-20 hidden w-[264px] overflow-y-auto print:hidden lg:block", shellAside, "px-4 py-5")}>
+      <aside className={cn("fixed inset-y-0 left-0 z-20 hidden w-[264px] overflow-y-auto print:hidden lg:block", shellAside, shellAsidePad)}>
         <SidebarBody pathname={location.pathname} />
       </aside>
 
       {mobileNav && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close navigation" onClick={() => setMobileNav(false)} className="absolute inset-0 bg-ink/40" />
-          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", "px-4 py-5")}>
+          <div className={cn(shellMobileDrawer, "w-[min(18rem,88vw)]", shellAsidePad)}>
             <div className="flex items-center justify-between pb-2">
               <span className={shellNavGroupLabel}>Navigation</span>
               <button
@@ -425,10 +433,10 @@ export function ClientShell({ children }) {
         </div>
       )}
 
-      <div className="print:pl-0 lg:pl-[264px]">
+      <div className={cn(shellContent, "lg:pl-[264px]")}>
         <TopBar pathname={location.pathname} onMenu={() => setMobileNav(true)} />
         <FilterBar />
-        <main className="avenues-page mx-auto w-full max-w-[1320px] px-3 py-4 print:px-0 print:py-0 sm:px-6 sm:py-6 lg:px-8">{children}</main>
+        <main className={cn(shellPage, "max-w-[1320px]")}>{children}</main>
         <footer className="mx-auto w-full max-w-[1320px] px-3 pb-8 text-[10.5px] leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
             <span>

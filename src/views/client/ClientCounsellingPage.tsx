@@ -5,6 +5,7 @@ import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { TrendChart } from "@/components/client/charts";
 import { Card, CardHead, Chip, Empty, Note, PageTitle, ProgressRow, Table, Td } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, prettyDay } from "@/lib/client-model";
 
 const STATUS_TONE = {
@@ -14,17 +15,6 @@ const STATUS_TONE = {
   draft: "neutral",
   cancelled: "critical",
 };
-
-function Metric({ label, value, hint, chip }) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{label}</p>
-      <p className="mt-1.5 font-heading text-[21px] font-semibold leading-none tabular-nums">{num(value)}</p>
-      {chip && <div className="mt-1.5">{chip}</div>}
-      {hint && <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
 
 function ClientCounsellingPage() {
   const { model } = useClient();
@@ -39,13 +29,18 @@ function ClientCounsellingPage() {
         actions={<ExportButtons annexureKey="group_sessions" reportName="Group Counselling Summary" />}
       />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-        <Metric label="Groups formed" value={counselling.groupsFormed} hint="Profile-based groups in the period." />
-        <Metric label="Sessions completed" value={counselling.completed} chip={<Chip tone="positive">Completed</Chip>} />
-        <Metric label="Sessions planned" value={counselling.planned} chip={<Chip tone="info">Upcoming</Chip>} />
-        <Metric label="Students invited" value={counselling.invited} hint="Across all group sessions." />
-        <Metric label="Students attended" value={counselling.attended} hint="Recorded attendance." />
-        <Metric
+      <div className="avenues-grid-figures">
+        <KpiFigure tone="ember" label="Groups formed" value={num(counselling.groupsFormed)} hint="Profile-based groups in the period." />
+        <KpiFigure tone="positive" label="Sessions completed" value={num(counselling.completed)}>
+          <Chip tone="positive">Completed</Chip>
+        </KpiFigure>
+        <KpiFigure tone="info" label="Sessions planned" value={num(counselling.planned)}>
+          <Chip tone="info">Upcoming</Chip>
+        </KpiFigure>
+        <KpiFigure tone="violet" label="Students invited" value={num(counselling.invited)} hint="Across all group sessions." />
+        <KpiFigure tone="positive" label="Students attended" value={num(counselling.attended)} hint="Recorded attendance." />
+        <KpiFigure
+          tone="ember"
           label="Attendance rate"
           value={`${counselling.attendanceRate}%`}
           hint={`${num(counselling.attended)} of ${num(counselling.invited)} invitations`}
@@ -101,12 +96,17 @@ function ClientCounsellingPage() {
             action={<ExportButtons annexureKey="individual_requests" reportName="Individual Counselling Activity Summary" />}
           />
           <div className="grid grid-cols-2 gap-2 px-4 py-3.5 sm:grid-cols-3">
-            <Metric label="Requests" value={counselling.requests.total} />
-            <Metric label="Referrals received" value={counselling.requests.referrals} />
-            <Metric label="Scheduled" value={counselling.requests.scheduled} />
-            <Metric label="Completed" value={counselling.requests.completed} />
-            <Metric label="Pending" value={counselling.requests.pending} />
-            <Metric label="Escalated" value={counselling.requests.escalated} hint="Count only — case detail restricted." />
+            <KpiFigure tone="ember" label="Requests" value={num(counselling.requests.total)} />
+            <KpiFigure tone="info" label="Referrals received" value={num(counselling.requests.referrals)} />
+            <KpiFigure tone="violet" label="Scheduled" value={num(counselling.requests.scheduled)} />
+            <KpiFigure tone="positive" label="Completed" value={num(counselling.requests.completed)} />
+            <KpiFigure tone="caution" label="Pending" value={num(counselling.requests.pending)} />
+            <KpiFigure
+              tone={counselling.requests.escalated > 0 ? "critical" : "neutral"}
+              label="Escalated"
+              value={num(counselling.requests.escalated)}
+              hint="Count only — case detail restricted."
+            />
           </div>
           <div className="border-t border-border/70 px-4 py-2.5">
             <ProgressRow
@@ -165,10 +165,14 @@ function ClientCounsellingPage() {
         <Card>
           <CardHead eyebrow="Engagement" title="Student engagement and follow-up" description="Access, participation and the follow-up queue." />
           <div className="grid grid-cols-2 gap-2 px-4 py-3.5">
-            <Metric label="Reports opened" value={counselling.engagement.reportViewed} chip={<Chip tone="info">{counselling.engagement.reportViewedRate}% of base</Chip>} />
-            <Metric label="Counselling participation" value={counselling.engagement.participation} chip={<Chip tone="ember">{counselling.engagement.participationRate}%</Chip>} />
-            <Metric label="Actively engaged" value={counselling.engagement.active} />
-            <Metric label="Low engagement" value={counselling.engagement.low} />
+            <KpiFigure tone="info" label="Reports opened" value={num(counselling.engagement.reportViewed)}>
+              <Chip tone="info">{counselling.engagement.reportViewedRate}% of base</Chip>
+            </KpiFigure>
+            <KpiFigure tone="ember" label="Counselling participation" value={num(counselling.engagement.participation)}>
+              <Chip tone="ember">{counselling.engagement.participationRate}%</Chip>
+            </KpiFigure>
+            <KpiFigure tone="positive" label="Actively engaged" value={num(counselling.engagement.active)} />
+            <KpiFigure tone="caution" label="Low engagement" value={num(counselling.engagement.low)} />
           </div>
           <div className="border-t border-border/70 px-4 py-3">
             <p className="mb-2 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Follow-up status</p>
@@ -179,10 +183,7 @@ function ClientCounsellingPage() {
                 { label: "Awaiting", value: counselling.followUps.awaiting, tone: "violet" },
                 { label: "Closed", value: counselling.followUps.closed, tone: "positive" },
               ].map((item) => (
-                <div key={item.label} className="rounded-lg border border-border px-2.5 py-2">
-                  <p className="text-[9px] uppercase tracking-[0.1em] text-muted-foreground">{item.label}</p>
-                  <p className="mt-0.5 font-heading text-[16px] font-semibold tabular-nums">{num(item.value)}</p>
-                </div>
+                <KpiFigure key={item.label} tone={item.tone} label={item.label} value={num(item.value)} size="sm" className="px-2.5 py-2" />
               ))}
             </div>
           </div>

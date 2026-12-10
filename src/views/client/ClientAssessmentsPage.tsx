@@ -6,18 +6,8 @@ import { ExportButtons } from "@/components/client/ExportButtons";
 import { TrendChart } from "@/components/client/charts";
 import { AbilityPanel, AptitudePanel, InterestPanel, PersonalityPanel } from "@/components/client/ProfilePanels";
 import { Card, CardHead, Chip, Empty, Note, PageTitle, Table, Td } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
-
-function Metric({ label, value, hint, tone }) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{label}</p>
-      <p className="mt-1.5 font-heading text-[21px] font-semibold leading-none tabular-nums">{num(value)}</p>
-      {tone && <div className="mt-1.5">{tone}</div>}
-      {hint && <p className="mt-1 text-[10px] leading-snug text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
 
 function ClientAssessmentsPage() {
   const { model } = useClient();
@@ -33,17 +23,16 @@ function ClientAssessmentsPage() {
         actions={<ExportButtons annexureKey="assessment_completion" reportName="Assessment Completion Report" />}
       />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Assigned" value={assessment.assigned} hint="Assessments assigned in the period." />
-        <Metric
-          label="Completed"
-          value={assessment.completed}
-          tone={<Chip tone="positive">{assessment.completionRate}% of assigned</Chip>}
-        />
-        <Metric label="Pending" value={assessment.pending} hint="Assigned and not yet completed." />
-        <Metric label="Reports available" value={assessment.reportsAvailable} hint="Completed with a report on record." />
-        <Metric label="Exceptions" value={assessment.exceptions} hint="Recorded completion exceptions." />
-        <Metric
+      <div className="avenues-grid-figures">
+        <KpiFigure tone="info" label="Assigned" value={num(assessment.assigned)} hint="Assessments assigned in the period." />
+        <KpiFigure tone="positive" label="Completed" value={num(assessment.completed)}>
+          <Chip tone="positive">{assessment.completionRate}% of assigned</Chip>
+        </KpiFigure>
+        <KpiFigure tone="caution" label="Pending" value={num(assessment.pending)} hint="Assigned and not yet completed." />
+        <KpiFigure tone="violet" label="Reports available" value={num(assessment.reportsAvailable)} hint="Completed with a report on record." />
+        <KpiFigure tone={assessment.exceptions > 0 ? "critical" : "neutral"} label="Exceptions" value={num(assessment.exceptions)} hint="Recorded completion exceptions." />
+        <KpiFigure
+          tone="ember"
           label="Coverage of Programme Base"
           value={`${assessment.coverage}%`}
           hint={`${num(assessment.completed)} completed of ${num(model.registration.verified)} verified students`}

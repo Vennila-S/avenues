@@ -13,7 +13,10 @@ import {
   shellHeader,
   shellNavGroupLabel,
   shellNavLink,
+  shellPage,
   shellSidebarAction,
+  shellAsideInner,
+  shellSidebarLogo,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
 
@@ -93,44 +96,46 @@ function Shell({ children }) {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className={cn("sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col justify-between overflow-y-auto lg:flex", shellAside, shellAsidePad)}>
-        <div>
-          <div className="flex justify-center px-1">
-            <Link to={homePathFor(user)} className="inline-flex">
-              <Logo height={56} />
-            </Link>
-          </div>
-
-          {groups.map((group) => (
-            <div key={group.label} className="mt-7">
-              <p className={shellNavGroupLabel}>{group.label}</p>
-              <nav className="mt-2 space-y-1">
-                {group.items.map((item) => (
-                  <NavRow key={item.label} item={item} active={isActive(item)} />
-                ))}
-              </nav>
-            </div>
-          ))}
-
-          <div className="mt-7">
-            <p className={shellNavGroupLabel}>Account</p>
-            <nav className="mt-2">
-              <button type="button" onClick={() => logout()} className={shellSidebarAction}>
-                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Sign out
-              </button>
-            </nav>
-          </div>
+      <aside className={cn("sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col overflow-y-auto lg:flex", shellAside, shellAsidePad)}>
+        <div className={shellSidebarLogo}>
+          <Link to={homePathFor(user)} className="block w-full">
+            <Logo fullWidth height={52} />
+          </Link>
         </div>
 
-        <div className="mt-8 border-t border-white/25 pt-4">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-sidebar-foreground" aria-hidden="true" />
-            Demo workspace
-          </p>
-          <p className={cn("mt-1.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-            Illustrative data only. Not connected to a production account.
-          </p>
+        <div className={cn("flex min-h-0 flex-1 flex-col justify-between", shellAsideInner)}>
+          <div>
+            {groups.map((group) => (
+              <div key={group.label} className="mt-7">
+                <p className={shellNavGroupLabel}>{group.label}</p>
+                <nav className="mt-2 space-y-1">
+                  {group.items.map((item) => (
+                    <NavRow key={item.label} item={item} active={isActive(item)} />
+                  ))}
+                </nav>
+              </div>
+            ))}
+
+            <div className="mt-7">
+              <p className={shellNavGroupLabel}>Account</p>
+              <nav className="mt-2">
+                <button type="button" onClick={() => logout()} className={shellSidebarAction}>
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Sign out
+                </button>
+              </nav>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-white/25 pt-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-sidebar-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-sidebar-foreground" aria-hidden="true" />
+              Demo workspace
+            </p>
+            <p className={cn("mt-1.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
+              Illustrative data only. Not connected to a production account.
+            </p>
+          </div>
         </div>
       </aside>
 
@@ -190,7 +195,7 @@ function Shell({ children }) {
           </div>
         </header>
 
-        <main className="avenues-page mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 lg:px-10 lg:py-9">{children}</main>
+        <main className={cn(shellPage, "flex-1")}>{children}</main>
       </div>
     </div>
   );

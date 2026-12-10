@@ -236,20 +236,23 @@ export default function MeBulkRegistrationView() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="avenues-grid-3">
         <StatCard
+          tone="info"
           label="Registration Base"
           value={counts.registrationBase}
           hint="Increases immediately on bulk registration"
           icon={UserPlus}
         />
         <StatCard
+          tone="positive"
           label="Programme Base"
           value={counts.programmeBase}
           hint="Unchanged until M&E uploads ID & verifies"
           icon={ShieldCheck}
         />
         <StatCard
+          tone={counts.pending > 0 ? "caution" : "neutral"}
           label="Pending Verification"
           value={counts.pending}
           hint="Awaiting ID document upload & approval"

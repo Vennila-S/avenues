@@ -19,17 +19,21 @@ import { RestrictedBlock } from "@/components/client/ui";
 import { AdminProvider, useAdmin } from "@/components/admin/AdminProvider";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
-import { ADMIN_DELEGATED_NAV, WORKSPACE_NAV, workspaceOf } from "@/lib/workspaces";
+import { ADMIN_DELEGATED_NAV, WORKSPACE_NAV, activeNavLabel, workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
   shellAsidePad,
   shellHeader,
+  shellContent,
   shellMain,
+  shellPage,
   shellMobileDrawer,
   shellNavGroupLabel,
   shellNavLink,
+  shellAsideInner,
   shellSidebarCard,
+  shellSidebarLogo,
   shellSidebarMuted,
 } from "@/lib/shellStyles";
 
@@ -69,56 +73,58 @@ function adminNavGroups(workspace) {
 function SidebarBody({ pathname, dataset, user, logout, onNavigate, navGroups }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="flex justify-center px-1">
-        <Link to="/admin" onClick={onNavigate} className="inline-flex">
-          <Logo height={56} />
+      <div className={shellSidebarLogo}>
+        <Link to="/admin" onClick={onNavigate} className="block w-full">
+          <Logo fullWidth height={52} />
         </Link>
       </div>
 
-      <div className={cn("mt-4", shellSidebarCard)}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
-        <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
-          Integrated Youth Empowerment Programme
-        </p>
-        <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
-          {(dataset?.scope.districts || []).length > 1
-            ? "Overall admin · multi-district"
-            : dataset?.scope.label || "East Khasi Hills District"}
-        </p>
-      </div>
+      <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
+        <div className={cn("mt-4", shellSidebarCard)}>
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">EKH-IYEP</p>
+          <p className="mt-0.5 text-[13px] font-medium leading-snug text-sidebar-foreground">
+            Integrated Youth Empowerment Programme
+          </p>
+          <p className={cn("mt-0.5 text-[12px] font-normal leading-snug", shellSidebarMuted)}>
+            {(dataset?.scope.districts || []).length > 1
+              ? "Overall admin · multi-district"
+              : dataset?.scope.label || "East Khasi Hills District"}
+          </p>
+        </div>
 
-      <nav className="avenues-scroll mt-4 flex-1 space-y-4 overflow-y-auto">
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className={shellNavGroupLabel}>{group.label}</p>
-            <div className="mt-2 space-y-1">
-              {group.items.length === 0 ? (
-                <p className={cn("px-2 py-1.5 text-[11px] leading-snug", shellSidebarMuted)}>
-                  {group.emptyHint || "No items in this section."}
-                </p>
-              ) : (
-                group.items.map((item) => (
-                  <NavItem
-                    key={item.to}
-                    item={item}
-                    active={item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)}
-                    onNavigate={onNavigate}
-                  />
-                ))
-              )}
+        <nav className="avenues-scroll mt-4 flex-1 space-y-4 overflow-y-auto">
+          {navGroups.map((group) => (
+            <div key={group.label}>
+              <p className={shellNavGroupLabel}>{group.label}</p>
+              <div className="mt-2 space-y-1">
+                {group.items.length === 0 ? (
+                  <p className={cn("px-2 py-1.5 text-[11px] leading-snug", shellSidebarMuted)}>
+                    {group.emptyHint || "No items in this section."}
+                  </p>
+                ) : (
+                  group.items.map((item) => (
+                    <NavItem
+                      key={item.to}
+                      item={item}
+                      active={item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)}
+                      onNavigate={onNavigate}
+                    />
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
 
-      <ShellAccount
-        name={dataset?.admin.name || user?.full_name}
-        email={dataset?.admin.email || user?.email}
-        roleLabel="Admin"
-        detail={dataset?.scope.label}
-        onSignOut={() => logout()}
-        footnote="Operational access only. User accounts, master data and programme settings stay with the Super Admin."
-      />
+        <ShellAccount
+          name={dataset?.admin.name || user?.full_name}
+          email={dataset?.admin.email || user?.email}
+          roleLabel="Admin"
+          detail={dataset?.scope.label}
+          onSignOut={() => logout()}
+          footnote="Operational access only. User accounts, master data and programme settings stay with the Super Admin."
+        />
+      </div>
     </div>
   );
 }
@@ -147,7 +153,7 @@ function GlobalSearch() {
   );
 }
 
-function TopBar({ dataset, queue, summary, onMenu }) {
+function TopBar({ dataset, queue, summary, onMenu, pageLabel }) {
   const [panel, setPanel] = useState(null);
   const pending = queue.filter((item) => item.key !== "tasks").slice(0, 4);
 
@@ -173,7 +179,7 @@ function TopBar({ dataset, queue, summary, onMenu }) {
 
         <div className="hidden min-w-0 items-center gap-2 md:flex">
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[11px] font-medium">EKH-IYEP · Admin</p>
+            <p className="truncate text-[11px] font-medium">{pageLabel}</p>
             <p className="truncate text-[9.5px] text-muted-foreground">Student data management & programme administration</p>
           </div>
         </div>
@@ -259,6 +265,7 @@ function GuardedFrame({ children }) {
   const [mobileNav, setMobileNav] = useState(false);
   const workspace = workspaceOf(user);
   const navGroups = adminNavGroups(workspace);
+  const pageLabel = activeNavLabel(pathname, navGroups, "Admin");
 
   if (status === "loading") {
     return (
@@ -326,9 +333,9 @@ function GuardedFrame({ children }) {
         </div>
       )}
 
-      <div className="lg:pl-[264px]">
-        <TopBar dataset={dataset} queue={queue} summary={summary} onMenu={() => setMobileNav(true)} />
-        <main className="avenues-page mx-auto w-full max-w-[1240px] px-3 py-4 sm:px-6 lg:px-8 lg:py-7">{children}</main>
+      <div className={cn(shellContent, "lg:pl-[264px]")}>
+        <TopBar dataset={dataset} queue={queue} summary={summary} onMenu={() => setMobileNav(true)} pageLabel={pageLabel} />
+        <main className={shellPage}>{children}</main>
       </div>
     </div>
   );
