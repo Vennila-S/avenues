@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Archive, RefreshCw, X } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { QualityChip, VerificationChip } from "@/components/admin/bits";
 import { StudentDetail } from "@/components/admin/students/StudentDetail";
 import { CorrectionForm } from "@/components/admin/students/CorrectionForm";
 import { ChangeHistory } from "@/components/admin/students/ChangeHistory";
+import { restoreArchivedStudent, softArchiveStudent } from "@/lib/admin-fns";
+import { hasRbacPermission } from "@/lib/rbac";
+import { useAuth } from "@/lib/AuthContext";
+import { workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -15,12 +19,12 @@ const TABS = [
 
 function needsAdminCorrection(student) {
   if (!student) return false;
-  if (student.verification === "returned" || student.registration_status === "returned") return true;
+  if (student.registration_status === "returned") return true;
   return ["missing", "incorrect", "duplicate", "needs_review", "correction_pending"].includes(student.quality?.status);
 }
 
 function guidanceFor(student) {
-  if (student.verification === "returned" || student.registration_status === "returned") {
+  if (student.registration_status === "returned") {
     return "M&E returned this registration. Review the flagged details, correct them, and save so M&E can verify again.";
   }
   if (student.quality?.status === "duplicate") {
@@ -39,11 +43,46 @@ function guidanceFor(student) {
 }
 
 export function StudentDrawer({ student, onClose, initialTab }) {
-  const { dataset } = useAdmin();
+  const { dataset, refresh } = useAdmin();
+  const { user } = useAuth();
+  const workspace = workspaceOf(user);
+  const canArchive = hasRbacPermission(workspace, "student_records_delete", "delete");
   const defaultTab = initialTab || (needsAdminCorrection(student) ? "correct" : "record");
   const [tab, setTab] = useState(defaultTab);
-  const corrections = dataset.corrections.filter((row) => row.student_ref === student.ref);
+  const [archiving, setArchiving] = useState(false);
+  const studentRef = student.student_ref || student.ref;
+  const corrections = dataset.corrections.filter((row) => row.student_ref === studentRef);
   const guidance = useMemo(() => guidanceFor(student), [student]);
+  const inProgrammeBase = student.registration_status === "verified" || Boolean(student.programme_base);
+  const isArchived = Boolean(student.archived);
+
+  async function handleArchive() {
+    const ok = window.confirm("Archive student. Hidden from lists; can restore.");
+    if (!ok) return;
+    setArchiving(true);
+    try {
+      await softArchiveStudent({ data: { studentId: student.id } });
+      refresh?.();
+      onClose();
+    } catch (error: any) {
+      window.alert(error?.message || "Could not archive student.");
+    } finally {
+      setArchiving(false);
+    }
+  }
+
+  async function handleRestore() {
+    setArchiving(true);
+    try {
+      await restoreArchivedStudent({ data: { studentId: student.id } });
+      refresh?.();
+      onClose();
+    } catch (error: any) {
+      window.alert(error?.message || "Could not restore student.");
+    } finally {
+      setArchiving(false);
+    }
+  }
 
   useEffect(() => {
     setTab(initialTab || (needsAdminCorrection(student) ? "correct" : "record"));
@@ -64,14 +103,16 @@ export function StudentDrawer({ student, onClose, initialTab }) {
         <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0">
             <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">Student record</p>
-            <h2 className="truncate font-heading text-[16px] font-semibold">{student.name || "Unnamed record"}</h2>
+            <h2 className="truncate font-heading text-[16px] font-semibold">
+              {student.full_name || student.name || "Unnamed record"}
+            </h2>
             <p className="mt-0.5 text-[10.5px] text-muted-foreground">
-              {student.ref} · {student.institution}
+              {studentRef} · {student.institution}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <QualityChip status={student.quality.status} />
               <VerificationChip student={student} />
-              {student.programme_base ? (
+              {inProgrammeBase ? (
                 <span className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-medium text-emerald-800">
                   Programme Base
                 </span>
@@ -82,14 +123,38 @@ export function StudentDrawer({ student, onClose, initialTab }) {
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close student record"
-            className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <div className="mt-1 flex shrink-0 items-center gap-1.5">
+            {canArchive && isArchived ? (
+              <button
+                type="button"
+                onClick={handleRestore}
+                disabled={archiving}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10.5px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                {archiving ? "Restoring…" : "Restore"}
+              </button>
+            ) : null}
+            {canArchive && !isArchived ? (
+              <button
+                type="button"
+                onClick={handleArchive}
+                disabled={archiving}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[10.5px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
+              >
+                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                {archiving ? "Archiving…" : "Archive"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close student record"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {guidance ? (

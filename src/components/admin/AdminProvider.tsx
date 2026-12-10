@@ -25,6 +25,7 @@ export const EMPTY_FILTERS = {
   quality: "",
   from: "",
   to: "",
+  showArchived: false,
 };
 
 export function AdminProvider({ children }) {

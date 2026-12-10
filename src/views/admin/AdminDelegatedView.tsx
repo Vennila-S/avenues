@@ -34,7 +34,7 @@ const CONFIG: Record<
   assignments: { resourceKey: "counsellor_assign", mode: "view", title: "Counsellor & modules", scope: "sa" },
   master: { resourceKey: "master_data", mode: "edit", title: "Master data", scope: "sa" },
   settings: { resourceKey: "programme_settings", mode: "approve", title: "Programme settings", scope: "sa" },
-  audit: { resourceKey: "programme_settings", mode: "approve", title: "Audit trail", scope: "sa" },
+  audit: { resourceKey: "programme_settings", mode: "export", title: "Audit trail", scope: "sa" },
 };
 
 export default function AdminDelegatedView({ kind }: { kind: AdminDelegatedKind }) {

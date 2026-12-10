@@ -9,7 +9,7 @@ import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 export function StudentProfileForm({ user, onCreated }) {
   const [form, setForm] = useState({
     full_name: user?.full_name || "",
-    school: "",
+    institution: "",
     district: DISTRICTS[0],
     grade: "Class XII",
     stream: "Undecided",
@@ -40,7 +40,7 @@ export function StudentProfileForm({ user, onCreated }) {
     <form onSubmit={submit} className="avenues-surface p-6 sm:p-8">
       <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">One shared record</p>
       <h2 className="mt-2 font-heading text-xl font-semibold tracking-tight">
-        Set up your student profile
+        My profile
       </h2>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
         Your counsellor uses this record for assessments, sessions and pathway planning. It takes a
@@ -54,8 +54,8 @@ export function StudentProfileForm({ user, onCreated }) {
         <FormField label="Phone" htmlFor="phone">
           <input id="phone" className={inputClass} value={form.phone} onChange={set("phone")} placeholder="Optional" />
         </FormField>
-        <FormField label="School or college" htmlFor="school">
-          <input id="school" className={inputClass} value={form.school} onChange={set("school")} placeholder="e.g. St. Edmund's School" />
+        <FormField label="Institution" htmlFor="institution">
+          <input id="institution" className={inputClass} value={form.institution} onChange={set("institution")} placeholder="e.g. St. Edmund's School" />
         </FormField>
         <FormField label="District" htmlFor="district">
           <select id="district" className={inputClass} value={form.district} onChange={set("district")}>

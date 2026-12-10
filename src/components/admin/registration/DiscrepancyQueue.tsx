@@ -5,7 +5,7 @@ import { needsCorrection } from "@/lib/admin-model";
 
 function detailOf(student) {
   const parts = [...(student.quality?.missing || []), ...(student.quality?.issues || []).map((issue) => issue.label)];
-  if (student.verification === "returned") parts.unshift("Returned by M&E for correction");
+  if (student.registration_status === "returned") parts.unshift("Returned by M&E for correction");
   return parts.length ? parts.join("; ") : "Flagged for Admin correction";
 }
 
@@ -31,7 +31,7 @@ export function DiscrepancyQueue() {
             <li key={student.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5">
               <div className="min-w-0">
                 <p className="text-[11.5px] font-medium">
-                  {student.name} · {student.ref}
+                  {student.full_name || student.name} · {student.student_ref || student.ref}
                 </p>
                 <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{detailOf(student)}</p>
               </div>

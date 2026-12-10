@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Download, KeyRound, Languages, Lock, PauseCircle, PlayCircle, RefreshCw, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Download, KeyRound, Languages, Lock, PauseCircle, PlayCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -81,8 +81,10 @@ export default function StudentAssessmentsView() {
     isVerified &&
     hasRbacPermission("student", "assessments_manage", "view");
 
+  const isPaperSubmit = student.submission_mode === "paper" || student.paper_submit === true;
   const codeStatus: string = student.code_status || (assessments.length > 0 ? "expired" : isVerified ? "available" : "not_issued");
-  const canStartWithCode = accessEnabled && (codeStatus === "available" || codeStatus === "in_use");
+  const canStartWithCode =
+    accessEnabled && !isPaperSubmit && (codeStatus === "available" || codeStatus === "in_use");
   const pendingRetake = retakeRequests.find((r) => r.status === "pending_approval");
   const latestRetake = retakeRequests[0];
 
@@ -132,19 +134,6 @@ export default function StudentAssessmentsView() {
 
   function selectOption(qId: number, optionIdx: number) {
     setAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
-  }
-
-  function autoFillRemainingForDemo() {
-    setAnswers((prev) => {
-      const next = { ...prev };
-      activeQuestions.forEach((q, idx) => {
-        if (next[q.id] === undefined) {
-          next[q.id] = idx % Math.max(1, q.options.length);
-        }
-      });
-      return next;
-    });
-    toast.success(`All ${activeQuestions.length} questions (${selectedLanguage}) populated for demo preview — review or submit!`);
   }
 
   function handleSubmitQuiz() {
@@ -207,6 +196,24 @@ export default function StudentAssessmentsView() {
         </div>
       )}
 
+      {isVerified && isPaperSubmit && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+          <div className="flex items-start gap-3">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">Paper submit — portal test locked</p>
+              <p className="mt-0.5 text-amber-900">
+                M&amp;E has marked your assessment as Paper submit. Your test code is revoked. Answers will be entered by M&amp;E from your
+                answer sheet; the report will still appear under My reports when ready.
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/student/reports">My reports</Link>
+          </Button>
+        </div>
+      )}
+
       {completedId && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5">
           <div className="flex items-start gap-3">
@@ -227,7 +234,7 @@ export default function StudentAssessmentsView() {
       )}
 
       {/* Test Code Status & Entry Card */}
-      {isVerified && !running && (
+      {isVerified && !running && !isPaperSubmit && (
         <SectionCard
           title="Assessment test-code lifecycle"
           description="One valid code is issued upon M&E verification (or after M&E approves a retake request)"
@@ -360,14 +367,9 @@ export default function StudentAssessmentsView() {
           title="Comprehensive Psychometric & Career Assessment"
           description={`Active Code: ${student.test_code} (In Use) · Question ${currentQ.id} of ${totalCount} · ${currentQ.sectionLabel}`}
           action={
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={autoFillRemainingForDemo}>
-                <Wand2 className="mr-1.5 h-3.5 w-3.5" /> Auto-fill remaining (Demo)
-              </Button>
-              <Button variant="outline" size="sm" onClick={handlePauseAndExit}>
-                <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause (Keep Code)
-              </Button>
-            </div>
+            <Button variant="outline" size="sm" onClick={handlePauseAndExit}>
+              <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> Pause (Keep Code)
+            </Button>
           }
         >
           <div className="space-y-5">

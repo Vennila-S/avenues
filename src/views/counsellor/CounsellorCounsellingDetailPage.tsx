@@ -11,7 +11,7 @@ import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
 import { Btn, Chip, Detail, EmptyRow, Field, Panel, inputCls, selectCls } from "@/components/counsellor/ui";
 import { SessionRecord } from "@/components/counsellor/counselling/SessionRecord";
-import { syncRequestToStudentSession } from "@/lib/demoStoreOps";
+import { appendCounsellorAudit, logPlatformAudit, syncRequestToStudentSession } from "@/lib/demoStoreOps";
 import {
   addDaysISO,
   cohortLabel,
@@ -90,6 +90,26 @@ function CounsellorCounsellingDetailPage() {
     setPrefilled(true);
   }, [request, prefilled]);
 
+  useEffect(() => {
+    if (!request?.request_ref) return;
+    const key = `avenues-opened-request:${request.request_ref}`;
+    if (typeof window === "undefined" || sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    logPlatformAudit({
+      actor: user?.full_name || request.counsellor_name || "Career counsellor",
+      role: "Counsellor",
+      action: "Opened counselling request",
+      target: `${request.student_ref} (${request.request_ref})`,
+      detail: `Viewed case · Status ${request.status}`,
+      district: request.district || student?.district,
+      institution: request.institution || student?.school,
+      status: request.status,
+      action_type: "counselling",
+      student_ref: request.student_ref,
+      student_name: request.student_name,
+    });
+  }, [request?.request_ref, request?.status, request?.student_ref, request?.student_name, request?.counsellor_name, request?.district, request?.institution, student?.district, student?.school, user?.full_name]);
+
   if (requestsQ.loading) return <Loading label="Loading the counselling record…" />;
 
   if (!request) {
@@ -137,6 +157,19 @@ function CounsellorCounsellingDetailPage() {
         await base44.entities.Student.update(student.id, { referral_status: "acknowledged" });
         studentsQ.refresh();
       }
+      appendCounsellorAudit(
+        user?.full_name || "Career counsellor",
+        "Accepted 1-on-1 counselling request",
+        `${request.student_ref} (${request.request_ref})`,
+        "Request moved to Session pending — create the individual session next",
+        {
+          district: request.district || student?.district,
+          institution: request.institution || student?.school,
+          status: "acknowledged",
+          student_ref: request.student_ref,
+          student_name: request.student_name,
+        },
+      );
       toast.success("Request accepted — create the individual session next");
       requestsQ.refresh();
     } catch (error) {
@@ -201,6 +234,19 @@ function CounsellorCounsellingDetailPage() {
         studentsQ.refresh();
       }
 
+      appendCounsellorAudit(
+        user?.full_name || "Career counsellor",
+        sessionCreated ? "Updated individual counselling session" : "Created individual counselling session",
+        `${request.student_ref} (${request.request_ref})`,
+        `${appointment.appointment_date} ${appointment.start_time} · ${mode} · ${focus}`,
+        {
+          district: request.district || student?.district,
+          institution: request.institution || student?.school,
+          status: "scheduled",
+          student_ref: request.student_ref,
+          student_name: request.student_name,
+        },
+      );
       toast.success("Individual session created");
       requestsQ.refresh();
       sessionsQ.refresh();
@@ -239,9 +285,6 @@ function CounsellorCounsellingDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <Chip tone={toneFor(request.priority)} dot>
-              {labelFor(request.priority)}
-            </Chip>
             <Chip tone={toneFor(request.status)} dot>
               {labelFor(request.status)}
             </Chip>
@@ -380,6 +423,7 @@ function CounsellorCounsellingDetailPage() {
               request={request}
               followups={followups}
               user={user}
+              student={student}
               onSaved={() => {
                 requestsQ.refresh();
                 followupsQ.refresh();
@@ -460,7 +504,31 @@ function CounsellorCounsellingDetailPage() {
                 <Chip tone={canCreateSession && !sessionCreated ? "caution" : sessionCreated ? "positive" : "neutral"}>
                   {canCreateSession && !sessionCreated ? "Next" : sessionCreated ? "Done" : "Later"}
                 </Chip>
-                <span>You create the individual session</span>
+                <span>Session created → Session pending tab</span>
+              </li>
+              <li className="flex gap-2">
+                <Chip
+                  tone={
+                    request.status === "scheduled"
+                      ? "caution"
+                      : ["completed", "closed"].includes(request.status)
+                        ? "positive"
+                        : "neutral"
+                  }
+                >
+                  {request.status === "scheduled"
+                    ? "Next"
+                    : ["completed", "closed"].includes(request.status)
+                      ? "Done"
+                      : "Later"}
+                </Chip>
+                <span>Add remarks + attendance and submit report</span>
+              </li>
+              <li className="flex gap-2">
+                <Chip tone={["completed", "closed"].includes(request.status) ? "positive" : "neutral"}>
+                  {["completed", "closed"].includes(request.status) ? "Done" : "Later"}
+                </Chip>
+                <span>Report saved on Completed tab, student profile &amp; permitted roles</span>
               </li>
             </ol>
           </Panel>

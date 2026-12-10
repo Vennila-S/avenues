@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Detail, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
-import { PRIORITIES, STUDENT_REQUEST_SOURCE, cohortShort, nextRef, todayISO } from "@/lib/counsellor";
+import { STUDENT_REQUEST_SOURCE, cohortShort, nextRef, todayISO } from "@/lib/counsellor";
 
 export function NewRequestForm({ students, requests, user, onCreated }) {
   const [open, setOpen] = useState(false);
@@ -11,7 +11,6 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
   const [form, setForm] = useState({
     student_ref: "",
     presenting_concern: "",
-    priority: "routine",
   });
 
   const eligibleStudents = students.filter(
@@ -42,7 +41,7 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
         referral_source: STUDENT_REQUEST_SOURCE,
         source: STUDENT_REQUEST_SOURCE,
         presenting_concern: form.presenting_concern,
-        priority: form.priority,
+        priority: "routine",
         status: "requested",
         counsellor_email: user?.email || "",
         counsellor_name: user?.full_name || "Career counsellor",
@@ -54,7 +53,7 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
         await base44.entities.Student.update(selected.id, { referral_status: "requested" });
       }
       toast.success("Student counselling request logged");
-      setForm({ student_ref: "", presenting_concern: "", priority: "routine" });
+      setForm({ student_ref: "", presenting_concern: "" });
       setOpen(false);
       onCreated?.();
     } catch (error) {
@@ -83,7 +82,7 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
     <Panel
       eyebrow="New request"
       title="Log a student counselling request"
-      description="Individual counselling is request-based. Source is always the student — record what they asked for and priority."
+      description="Individual counselling is request-based. Source is always the student — record what they asked for."
       action={
         <Btn variant="ghost" onClick={() => setOpen(false)}>
           <X className="h-3 w-3" aria-hidden="true" /> Close
@@ -106,15 +105,6 @@ export function NewRequestForm({ students, requests, user, onCreated }) {
           </select>
         </Field>
         <Detail label="Request source" value="Student request" />
-        <Field label="Priority" hint="Routine career guidance is not a safeguarding emergency.">
-          <select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className={selectCls}>
-            {PRIORITIES.map((priority) => (
-              <option key={priority.key} value={priority.key}>
-                {priority.label}
-              </option>
-            ))}
-          </select>
-        </Field>
         <Field label="Institution" className="sm:col-span-1">
           <input value={selected?.school || ""} readOnly className={inputCls} placeholder="Set by the student record" />
         </Field>

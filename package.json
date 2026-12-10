@@ -6,7 +6,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "verify:fixes": "npx --yes tsx scripts/verify-avenues-fixes.ts"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.64",

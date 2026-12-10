@@ -11,7 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { applyBulkDocumentAssignments, discardDuplicateStudent, reviewStudentByME } from "@/lib/demoStoreOps";
+import {
+  applyBulkDocumentAssignments,
+  discardDuplicateConfirmMessage,
+  discardDuplicateStudent,
+  reviewStudentByME,
+} from "@/lib/demoStoreOps";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
@@ -58,7 +63,7 @@ export default function MeUploadsView() {
       (s) => s.duplicate_of || (s.email && emailCounts[String(s.email).toLowerCase()] > 1) || s.registration_status === "exception",
     );
     const missingFields = students.filter(
-      (s) => !s.phone?.trim() || !s.date_of_birth?.trim() || !s.school?.trim() || !s.block?.trim(),
+      (s) => !s.phone?.trim() || !s.date_of_birth?.trim() || !(s.institution || s.school)?.trim() || !s.block?.trim(),
     );
     const incorrectEntries = students.filter((s) => {
       const badEmail = s.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email);
@@ -124,7 +129,9 @@ export default function MeUploadsView() {
       toast.error("Duplicate removal is restricted for M&E in Super Admin RBAC.");
       return;
     }
-    discardDuplicateStudent(student.id, (user as { full_name?: string })?.full_name || "M&E Coordinator");
+    const actorName = (user as { full_name?: string })?.full_name || "M&E Coordinator";
+    if (!window.confirm(discardDuplicateConfirmMessage(student, actorName))) return;
+    discardDuplicateStudent(student.id, actorName);
     refresh();
     toast.success(`Discarded duplicate entry ${student.student_ref} so Registration Base stays accurate.`);
   }
@@ -451,7 +458,7 @@ export default function MeUploadsView() {
                         {row.full_name} · {row.student_ref} <span className="font-normal text-muted-foreground">({row.email})</span>
                       </p>
                       <p className="mt-0.5 text-muted-foreground">
-                        {row.verification_note || "Duplicate or exception flagged"} · {row.school}
+                        {row.verification_note || "Duplicate or exception flagged"} · {row.institution || row.school || "—"}
                       </p>
                     </div>
                   </div>
@@ -485,7 +492,7 @@ export default function MeUploadsView() {
                         {[
                           !row.phone?.trim() && "Phone",
                           !row.date_of_birth?.trim() && "Date of birth",
-                          !row.school?.trim() && "Institution",
+                          !(row.institution || row.school)?.trim() && "Institution",
                           !row.block?.trim() && "Block",
                         ]
                           .filter(Boolean)

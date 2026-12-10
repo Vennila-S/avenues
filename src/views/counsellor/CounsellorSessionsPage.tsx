@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
+import { toast } from "sonner";
 import {
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
   ChevronRight,
+  Download,
   MapPin,
   Users,
   Video,
@@ -18,6 +20,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, EmptyRow, Metric, Panel, Segmented, inputCls, selectCls } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { COHORTS, cohortShort, fmtDate, fmtTime, labelFor, todayISO, toneFor } from "@/lib/counsellor";
+import { canDownloadCounsellingReport, downloadGroupCounsellingReport } from "@/lib/counsellingReports";
 
 const TABS = [
   { key: "upcoming", label: "Upcoming" },
@@ -54,6 +57,9 @@ function CounsellorSessionsPage() {
   const [query, setQuery] = useState("");
 
   const groupsQ = useCollection(() => base44.entities.CounsellingGroup.list({ sort: "-scheduled_date", limit: 200 }), []);
+  const participantsQ = useCollection(() => base44.entities.GroupParticipant.list({ sort: "student_name", limit: 800 }), []);
+  const [downloadingRef, setDownloadingRef] = useState("");
+  const canDownload = canDownloadCounsellingReport(user);
 
   const sessions = useMemo(() => {
     const isAdmin = user?.role === "admin" || user?.role === "super_admin";
@@ -81,12 +87,32 @@ function CounsellorSessionsPage() {
     count: item.key === "upcoming" ? upcoming.length : item.key === "completed" ? completed.length : sessions.length,
   }));
 
+  async function handleDownloadGroup(event: React.MouseEvent, group: any) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!canDownload) {
+      toast.error("Downloading counselling reports is restricted for your role.");
+      return;
+    }
+    const key = group.group_ref || group.id;
+    setDownloadingRef(key);
+    try {
+      const participants = participantsQ.items.filter((row) => row.group_ref === group.group_ref);
+      await downloadGroupCounsellingReport(group, participants);
+      toast.success(`Downloaded group report · ${key}`);
+    } catch (error: any) {
+      toast.error(error?.message || "Could not generate the group report");
+    } finally {
+      setDownloadingRef("");
+    }
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
         eyebrow="Group sessions"
         title="Sessions"
-        description="Upcoming and completed group counselling sessions. Open a session to see its group, reschedule from that group, or form a new group."
+        description="Upcoming and completed group counselling sessions. Completed reports stay here for download and also appear on each student's counselling profile."
         actions={
           <>
             <Link
@@ -226,6 +252,16 @@ function CounsellorSessionsPage() {
                         <span className="text-[10.5px] tabular-nums text-muted-foreground">
                           Attendance {group.attendance_rate || 0}%
                         </span>
+                      )}
+                      {done && canDownload && (
+                        <button
+                          type="button"
+                          onClick={(event) => handleDownloadGroup(event, group)}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[10.5px] font-medium hover:border-primary/50 hover:text-primary"
+                        >
+                          <Download className="h-3 w-3" aria-hidden="true" />
+                          {downloadingRef === (group.group_ref || group.id) ? "…" : "Report"}
+                        </button>
                       )}
                       <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                     </div>

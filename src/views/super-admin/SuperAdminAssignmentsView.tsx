@@ -25,6 +25,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { downloadStudentAssessmentPdf } from "@/lib/studentAssessmentEngine";
 import { formatDate } from "@/lib/format";
+import { COHORTS } from "@/lib/counsellor";
+import { MACRO_PROFILES, effectiveMacroOf } from "@/lib/macroProfiling";
 
 export default function SuperAdminAssignmentsView() {
   const { sa, students, assessments, requests, sessions, groups, guidance, followUps, mutate } = useSuperAdmin();
@@ -43,16 +45,15 @@ export default function SuperAdminAssignmentsView() {
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [dossierStudentRef, setDossierStudentRef] = useState<string | null>(null);
 
-  // Grouping / Profile filters
+  // Same filter set counsellors use when shortlisting students (GroupBuilder / caseload).
   const [query, setQuery] = useState("");
   const [districtFilter, setDistrictFilter] = useState("all");
   const [blockFilter, setBlockFilter] = useState("all");
   const [schoolFilter, setSchoolFilter] = useState("all");
+  const [cohortFilter, setCohortFilter] = useState("all");
   const [gradeFilter, setGradeFilter] = useState("all");
-  const [riasecFilter, setRiasecFilter] = useState("all");
-  const [mbtiFilter, setMbtiFilter] = useState("all");
+  const [macroFilter, setMacroFilter] = useState("all");
   const [groupFilter, setGroupFilter] = useState("all");
-  const [eligibilityFilter, setEligibilityFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -66,11 +67,34 @@ export default function SuperAdminAssignmentsView() {
   });
 
   const districts = useMemo(() => [...new Set(students.map((s) => s.district).filter(Boolean))].sort(), [students]);
-  const blocks = useMemo(() => [...new Set(students.map((s) => s.block).filter(Boolean))].sort(), [students]);
-  const schools = useMemo(() => [...new Set(students.map((s) => s.school).filter(Boolean))].sort(), [students]);
-  const grades = useMemo(() => [...new Set(students.map((s) => s.grade).filter(Boolean))].sort(), [students]);
-  const riasecs = useMemo(() => [...new Set(students.map((s) => s.interest_cluster).filter(Boolean))].sort(), [students]);
-  const mbtis = useMemo(() => [...new Set(students.map((s) => s.mbti_type).filter(Boolean))].sort(), [students]);
+  const blocks = useMemo(() => {
+    return [...new Set(
+      students
+        .filter((s) => districtFilter === "all" || s.district === districtFilter)
+        .map((s) => s.block)
+        .filter(Boolean),
+    )].sort();
+  }, [students, districtFilter]);
+  const schools = useMemo(() => {
+    return [...new Set(
+      students
+        .filter(
+          (s) =>
+            (districtFilter === "all" || s.district === districtFilter) &&
+            (blockFilter === "all" || s.block === blockFilter),
+        )
+        .map((s) => s.school)
+        .filter(Boolean),
+    )].sort();
+  }, [students, districtFilter, blockFilter]);
+  const grades = useMemo(() => {
+    return [...new Set(
+      students
+        .filter((s) => cohortFilter === "all" || s.cohort === cohortFilter)
+        .map((s) => s.grade)
+        .filter(Boolean),
+    )].sort();
+  }, [students, cohortFilter]);
 
   const enrichedStudents = useMemo(() => {
     return students.map((s) => {
@@ -103,30 +127,32 @@ export default function SuperAdminAssignmentsView() {
     return enrichedStudents.filter((s) => {
       const qOk =
         !q ||
-        `${s.full_name} ${s.student_ref} ${s.school} ${s.district} ${s.block} ${s.interest_cluster || ""} ${s.mbti_type || ""} ${s.counsellor_name || ""}`
+        `${s.full_name} ${s.student_ref} ${s.school} ${s.district} ${s.block} ${s.counsellor_name || ""}`
           .toLowerCase()
           .includes(q);
       const dOk = districtFilter === "all" || s.district === districtFilter;
       const bOk = blockFilter === "all" || s.block === blockFilter;
       const scOk = schoolFilter === "all" || s.school === schoolFilter;
+      const cOk = cohortFilter === "all" || s.cohort === cohortFilter;
       const gOk = gradeFilter === "all" || s.grade === gradeFilter;
-      const rOk = riasecFilter === "all" || s.interest_cluster === riasecFilter;
-      const mOk = mbtiFilter === "all" || s.mbti_type === mbtiFilter;
+      const macroOk =
+        macroFilter === "all" || effectiveMacroOf(s)?.key === macroFilter;
       const grpOk =
         groupFilter === "all" ||
-        (groupFilter === "any_grouped" && s.stuGroups.length > 0) ||
-        (groupFilter === "not_grouped" && s.stuGroups.length === 0) ||
         s.stuGroups.some((g: any) => g.group_ref === groupFilter);
-      const eOk =
-        eligibilityFilter === "all" ||
-        (eligibilityFilter === "eligible" && s.eligible) ||
-        (eligibilityFilter === "unassigned_eligible" && s.eligible && !s.counsellor_email) ||
-        (eligibilityFilter === "assigned" && Boolean(s.counsellor_email)) ||
-        (eligibilityFilter === "has_report" && s.stuAssessments.length > 0) ||
-        (eligibilityFilter === "locked" && !s.eligible);
-      return qOk && dOk && bOk && scOk && gOk && rOk && mOk && grpOk && eOk;
+      return qOk && dOk && bOk && scOk && cOk && gOk && macroOk && grpOk;
     });
-  }, [enrichedStudents, query, districtFilter, blockFilter, schoolFilter, gradeFilter, riasecFilter, mbtiFilter, groupFilter, eligibilityFilter]);
+  }, [
+    enrichedStudents,
+    query,
+    districtFilter,
+    blockFilter,
+    schoolFilter,
+    cohortFilter,
+    gradeFilter,
+    macroFilter,
+    groupFilter,
+  ]);
 
   const paged = filteredStudents.slice((page - 1) * pageSize, page * pageSize);
   const eligibleOnPageRefs = paged.filter((s) => s.eligible).map((s) => s.student_ref);
@@ -171,9 +197,9 @@ export default function SuperAdminAssignmentsView() {
 
     const todayStr = new Date().toISOString().slice(0, 10);
     mutate(
-      eligibleTargets.length > 1 ? "Bulk assigned student group to counsellor" : "Assigned / reassigned student counsellor",
+      eligibleTargets.length > 1 ? "Assigned counsellor to student group" : "Assigned counsellor to student",
       eligibleTargets.length > 1
-        ? `${eligibleTargets.length} students -> ${coun.full_name}`
+        ? `${eligibleTargets.map((s) => s.student_ref).join(", ")} -> ${coun.full_name}`
         : `${eligibleTargets[0].student_ref} (${eligibleTargets[0].full_name})`,
       `Assigned to ${coun.full_name} · All prior assessments, reports, 1-on-1 & group sessions, plans & follow-ups carried forward`,
       (state, store) => {
@@ -368,7 +394,7 @@ export default function SuperAdminAssignmentsView() {
       <PageHeader
         eyebrow="Super admin · Group assignments & modules"
         title="Profile-based group assignment, carry-forward history & assessments"
-        description="Filter verified & assessed students by district, block, school, class or psychometric profile to assign groups to a counsellor. Reassignment carries forward every prior report, session and plan."
+        description="Filter verified & assessed students by cohort, district, block, institution or macro profile to assign groups to a counsellor. Reassignment carries forward every prior report, session and plan."
         actions={
           <Button onClick={() => setCounModal(true)}>
             <UserPlus className="mr-1.5 h-4 w-4" /> Create counsellor account
@@ -465,7 +491,7 @@ export default function SuperAdminAssignmentsView() {
       {/* Group / Cohort Filter & Bulk Assignment Section */}
       <SectionCard
         title="Group students by profile & assign / reassign counsellor"
-        description="Filter by district, block, institution, class, MBTI/RIASEC profile or eligibility status, select a group of eligible students, and assign or reassign them together."
+        description="Filter by cohort, district, block, institution, class or macro profile — same shortlist counsellors use — then assign or reassign students together."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -494,37 +520,65 @@ export default function SuperAdminAssignmentsView() {
           <FilterBar
             searchValue={query}
             onSearchChange={(v) => { setQuery(v); setPage(1); }}
-            searchPlaceholder="Search student, ref, school, MBTI or coach…"
+            searchPlaceholder="Search by name, student reference or institution"
             selects={[
-              { key: "district", label: "District", value: districtFilter, onChange: (v) => { setDistrictFilter(v); setPage(1); }, options: districts.map((d) => ({ value: d, label: d })) },
-              { key: "block", label: "Block", value: blockFilter, onChange: (v) => { setBlockFilter(v); setPage(1); }, options: blocks.map((b) => ({ value: b, label: b })) },
-              { key: "school", label: "Institution", value: schoolFilter, onChange: (v) => { setSchoolFilter(v); setPage(1); }, options: schools.map((s) => ({ value: s, label: s })) },
-              { key: "grade", label: "Class", value: gradeFilter, onChange: (v) => { setGradeFilter(v); setPage(1); }, options: grades.map((g) => ({ value: g, label: g })) },
-              { key: "riasec", label: "RIASEC Profile", value: riasecFilter, onChange: (v) => { setRiasecFilter(v); setPage(1); }, options: riasecs.map((r) => ({ value: r, label: r })) },
-              { key: "mbti", label: "MBTI", value: mbtiFilter, onChange: (v) => { setMbtiFilter(v); setPage(1); }, options: mbtis.map((m) => ({ value: m, label: m })) },
               {
-                key: "group",
-                label: "Counsellor Group",
-                value: groupFilter,
-                onChange: (v) => { setGroupFilter(v); setPage(1); },
-                options: [
-                  { value: "any_grouped", label: "In a Counsellor Group" },
-                  { value: "not_grouped", label: "Not Yet Grouped" },
-                  ...groups.map((g: any) => ({ value: g.group_ref, label: `${g.group_ref} · ${g.name}` })),
-                ],
+                key: "cohort",
+                label: "Cohort",
+                value: cohortFilter,
+                onChange: (v) => {
+                  setCohortFilter(v);
+                  setGradeFilter("all");
+                  setPage(1);
+                },
+                options: COHORTS.map((c) => ({ value: c.key, label: c.label })),
               },
               {
-                key: "eligibility",
-                label: "Group / Eligibility",
-                value: eligibilityFilter,
-                onChange: (v) => { setEligibilityFilter(v); setPage(1); },
-                options: [
-                  { value: "eligible", label: "Eligible (Verified + Report Ready)" },
-                  { value: "unassigned_eligible", label: "Eligible & Unassigned" },
-                  { value: "assigned", label: "Already Assigned to Coach" },
-                  { value: "has_report", label: "Has Assessment Report" },
-                  { value: "locked", label: "Locked (Pending M&E / No Test)" },
-                ],
+                key: "district",
+                label: "District",
+                value: districtFilter,
+                onChange: (v) => {
+                  setDistrictFilter(v);
+                  setBlockFilter("all");
+                  setSchoolFilter("all");
+                  setPage(1);
+                },
+                options: districts.map((d) => ({ value: d, label: d })),
+              },
+              {
+                key: "block",
+                label: "Block",
+                value: blockFilter,
+                onChange: (v) => {
+                  setBlockFilter(v);
+                  setSchoolFilter("all");
+                  setPage(1);
+                },
+                options: blocks.map((b) => ({ value: b, label: b })),
+              },
+              {
+                key: "school",
+                label: "Institution",
+                value: schoolFilter,
+                onChange: (v) => { setSchoolFilter(v); setPage(1); },
+                options: schools.map((s) => ({ value: s, label: s })),
+              },
+              {
+                key: "grade",
+                label: "Class",
+                value: gradeFilter,
+                onChange: (v) => { setGradeFilter(v); setPage(1); },
+                options: grades.map((g) => ({ value: g, label: g })),
+              },
+              {
+                key: "macro",
+                label: "Macro profile",
+                value: macroFilter,
+                onChange: (v) => { setMacroFilter(v); setPage(1); },
+                options: MACRO_PROFILES.map((m) => ({
+                  value: m.key,
+                  label: `${m.shortLabel} — ${m.label}`,
+                })),
               },
             ]}
             onClearAll={() => {
@@ -532,11 +586,10 @@ export default function SuperAdminAssignmentsView() {
               setDistrictFilter("all");
               setBlockFilter("all");
               setSchoolFilter("all");
+              setCohortFilter("all");
               setGradeFilter("all");
-              setRiasecFilter("all");
-              setMbtiFilter("all");
+              setMacroFilter("all");
               setGroupFilter("all");
-              setEligibilityFilter("all");
               setPage(1);
             }}
             filteredCount={filteredStudents.length}

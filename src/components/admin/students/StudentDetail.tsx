@@ -25,22 +25,39 @@ export function StudentDetail({ student, corrections }) {
   return (
     <div className="space-y-4">
       <Section title="Student information">
-        <Row label="Unique student reference" value={student.ref} />
-        <Row label="Student name" value={student.name} />
+        <Row label="Unique student reference" value={student.student_ref || student.ref} />
+        <Row label="Student name" value={student.full_name || student.name} />
         <Row label="Institution" value={student.institution} />
         <Row label="District" value={student.district} />
         <Row label="Block" value={student.block} />
-        <Row label="Institution category" value={CATEGORY_LABEL[student.category]} />
+        <Row
+          label="Institution category"
+          value={CATEGORY_LABEL[student.institution_category || student.category]}
+        />
         <Row label="Class / year" value={student.grade} />
         <Row label="Cohort" value={COHORT_LABEL[student.cohort]} />
         <Row label="Gender" value={GENDER_LABEL[student.gender]} />
-        <Row label="Date of birth" value={student.dob ? formatDate(student.dob, "d MMM yyyy") : ""} />
+        <Row
+          label="Date of birth"
+          value={
+            student.date_of_birth || student.dob
+              ? formatDate(student.date_of_birth || student.dob, "d MMM yyyy")
+              : ""
+          }
+        />
         <Row label="Phone" value={student.phone} />
         <Row label="Age group" value={student.age_group} />
       </Section>
 
       <Section title="Registration & verification">
-        <Row label="Registration date" value={student.registration_date ? formatDate(student.registration_date, "d MMM yyyy") : ""} />
+        <Row
+          label="Registration date"
+          value={
+            student.registered_on || student.registration_date
+              ? formatDate(student.registered_on || student.registration_date, "d MMM yyyy")
+              : ""
+          }
+        />
         <Row label="Registration source" value="Student submission · district registration drive" />
         <Row label="Registration status" value={REGISTRATION_LABEL[student.registration_status] || String(student.registration_status).replace(/_/g, " ")} />
         <Row label="Verification status" value={student.verification_label} />
@@ -48,7 +65,7 @@ export function StudentDetail({ student, corrections }) {
         <Row
           label="Programme Base"
           value={
-            student.programme_base
+            student.registration_status === "verified" || student.programme_base
               ? `Included · verified${student.verified_on ? ` on ${formatDate(student.verified_on, "d MMM yyyy")}` : ""}`
               : "Not included — only M&E verification adds a student here"
           }
@@ -61,11 +78,11 @@ export function StudentDetail({ student, corrections }) {
         <Row label="Assessment completed" value={["completed", "reviewed"].includes(student.assessment_status) ? student.assessment_completed_on ? formatDate(student.assessment_completed_on, "d MMM yyyy") : "Completed" : "Not completed"} />
         <Row label="Report generated" value={student.report_available ? "Available to the student" : "Not generated"} />
         <Row label="Assessment review status" value={String(student.assessment_status).replace(/_/g, " ")} />
-        <Row label="Profile classification" value={student.profile || "Not recorded"} />
+        <Row label="Career profile" value={student.profile || student.interest_cluster || "Not recorded"} />
       </Section>
 
       <Section title="Counselling information">
-        <Row label="Assigned counsellor reference" value={student.counsellor_ref || "Not assigned"} />
+        <Row label="Assigned counsellor reference" value={student.counsellor_email || student.counsellor_ref || "Not assigned"} />
         <Row label="Counselling status" value={String(student.counselling_status).replace(/_/g, " ")} />
         <Row label="Group participation" value={String(student.group_status).replace(/_/g, " ")} />
         <Row label="Guidance / individual status" value={String(student.guidance_status).replace(/_/g, " ")} />
