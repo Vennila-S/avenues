@@ -3,19 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import { CalendarPlus, Users } from "lucide-react";
+import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Segmented } from "@/components/counsellor/ui";
 import { StudentFilters, emptyFilters } from "@/components/counsellor/students/StudentFilters";
-import { ExportCaseload } from "@/components/counsellor/students/ExportCaseload";
 import { StudentTable } from "@/components/counsellor/students/StudentTable";
 import { JourneyBoard } from "@/components/counsellor/students/JourneyBoard";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
+import { DownloadMenu, type DownloadFormat } from "@/components/counsellor/DownloadMenu";
 import { scopedStudents } from "@/lib/counsellor";
 import { studentMatchesCareerFilters } from "@/lib/careerReport";
+import { exportCaseloadInFormat } from "@/lib/counsellorReportExports";
 import { getMockStore, resetMockStore } from "@/lib/mockData";
+import { hasRbacPermission } from "@/lib/rbac";
 
 const VIEWS = [
   { key: "caseload", label: "Caseload" },
@@ -26,13 +28,13 @@ function CounsellorStudentsPage() {
   const { user } = useAuth();
   const [filters, setFilters] = useState({ ...emptyFilters });
   const [view, setView] = useState("caseload");
+  const [exporting, setExporting] = useState<DownloadFormat | null>(null);
 
   const { items: allStudents, loading, refresh } = useCollection(
     () => base44.entities.Student.list({ sort: "full_name", limit: 400 }),
     [],
   );
 
-  // Guarantee shared mock caseload is present for local demo / empty store.
   useEffect(() => {
     const store = getMockStore();
     if (!store.Student?.length) {
@@ -114,41 +116,54 @@ function CounsellorStudentsPage() {
     });
   }, [caseload, filters]);
 
+  async function handleExport(format: DownloadFormat) {
+    if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
+      toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
+      return;
+    }
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const result = exportCaseloadInFormat({ students: filtered, filters, format });
+      toast.success(`Downloaded ${result.filename} · ${result.count} record(s)`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not export the caseload.");
+    } finally {
+      setExporting(null);
+    }
+  }
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        eyebrow="Assigned students & profiles"
-        title="Caseload"
-        description="Every student in your overall counsellor scope, with district, cohort, profile and journey stage. Filter by district (and related geography) then export the matching records."
-        actions={
-          <>
-            <ExportCaseload students={filtered} filters={filters} />
-            <Link
-              to="/counsellor/groups/new"
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Plan group session
-            </Link>
-            <Link
-              to="/counsellor/followups"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium hover:border-primary/50 hover:text-primary"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Follow-ups
-            </Link>
-          </>
-        }
-      />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+        <div className="min-w-0">
+          <h1 className="font-heading text-[20px] font-semibold tracking-tight">Assigned students</h1>
+          <p className="text-[11px] text-muted-foreground">
+            {loading ? "Loading…" : `${caseload.length} in your scope`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DownloadMenu onDownload={handleExport} busy={exporting} disabled={loading} />
+          <Link
+            to="/counsellor/groups/new"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Users className="h-3.5 w-3.5" aria-hidden="true" /> Plan group
+          </Link>
+          <Link
+            to="/counsellor/followups"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
+          >
+            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Follow-ups
+          </Link>
+        </div>
+      </div>
 
       <OfflineNotice />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented options={VIEWS} value={view} onChange={setView} />
-        <p className="text-[10.5px] text-muted-foreground">
-          {loading ? "Loading caseload…" : `${caseload.length} students assigned to you`}
-        </p>
-      </div>
-
       <StudentFilters
+        compact
         filters={filters}
         setFilters={setFilters}
         options={options}
@@ -156,20 +171,19 @@ function CounsellorStudentsPage() {
         total={caseload.length}
       />
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {view === "caseload" ? (
-          <StudentTable students={filtered} />
-        ) : (
-          <div className="p-3">
-            <JourneyBoard students={filtered} />
-          </div>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented options={VIEWS} value={view} onChange={setView} className="rounded-md p-0.5" />
       </div>
 
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        Student references identify records. Government identity numbers are not displayed in the portal, and raw
-        assessment responses are never listed.
-      </p>
+      {view === "caseload" ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <StudentTable students={filtered} />
+        </div>
+      ) : (
+        <div className="rounded-[1.05rem] border border-border/90 bg-secondary/20 p-3.5 shadow-[var(--surface-shadow-sm)] sm:p-4">
+          <JourneyBoard students={filtered} />
+        </div>
+      )}
     </div>
   );
 }

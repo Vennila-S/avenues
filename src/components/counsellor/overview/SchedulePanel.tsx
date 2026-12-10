@@ -30,16 +30,18 @@ export function SchedulePanel({ schedule }) {
 
   return (
     <Panel
-      eyebrow="Today"
+      dense
       title="Schedule"
-      description="Group sessions, individual appointments, mentorship and follow-ups in one day view."
+      description="Sessions, appointments and follow-ups"
       action={
         <Segmented
           options={FILTERS.map((item) => ({ ...item, count: counts[item.key] }))}
           value={filter}
           onChange={setFilter}
+          className="rounded-md p-0.5"
         />
       }
+      bodyClassName="px-3 py-2.5"
     >
       {items.length === 0 ? (
         <EmptyRow

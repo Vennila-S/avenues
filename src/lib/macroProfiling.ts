@@ -1,9 +1,10 @@
 import type { CareerClusterKey } from "@/lib/careerReport";
 import { CAREER_CLUSTER_BY_KEY, CAREER_CLUSTERS } from "@/lib/careerReport";
+import { digitalLiteracyFromMacro } from "@/lib/reportLanguages";
 
 /**
  * Macro Level Profiling — 21 career clusters → 5 macros
- * (Technology · Biology · Commerce · Psychology · Legal)
+ * (Sameera taxonomy — shared across all roles / portals)
  */
 export type MacroProfileKey =
   | "technology"
@@ -31,16 +32,15 @@ export const MACRO_PROFILES: MacroProfile[] = [
     key: "technology",
     number: 1,
     label: "Engineering, Digital Tech & Infrastructure",
-    shortLabel: "Technology",
-    persona: "Technology",
-    blurb: "Digital tech, engineering, manufacturing, construction, energy and related infrastructure pathways.",
+    shortLabel: "Engineering, Digital Tech & Infrastructure",
+    persona: "Engineering & Digital Tech",
+    blurb: "Digital technology, engineering, manufacturing, construction, energy and related infrastructure pathways.",
     clusterKeys: [
       "digital_technology_ai",
       "science_math_engineering",
       "advanced_manufacturing",
       "construction",
       "energy_natural_resources",
-      "supply_chain_management",
     ],
     softSkills: [
       "Analytical problem-solving",
@@ -61,10 +61,10 @@ export const MACRO_PROFILES: MacroProfile[] = [
   {
     key: "biology",
     number: 2,
-    label: "Medical & Allied Health Sciences",
-    shortLabel: "Biology",
-    persona: "Biology",
-    blurb: "Health science, life sciences/research and agriculture pathways.",
+    label: "Health, Life Sciences & Agro-Ecology",
+    shortLabel: "Health, Life Sciences & Agro-Ecology",
+    persona: "Health & Life Sciences",
+    blurb: "Health science, life sciences / research and agriculture / agro-ecology pathways.",
     clusterKeys: ["health_science", "life_science_research", "agriculture"],
     softSkills: [
       "Bedside empathy & compassion",
@@ -85,15 +85,16 @@ export const MACRO_PROFILES: MacroProfile[] = [
   {
     key: "commerce",
     number: 3,
-    label: "Commerce, Banking & Fin Services",
-    shortLabel: "Commerce",
-    persona: "Commerce",
-    blurb: "Management, finance, marketing/sales and hospitality enterprise pathways.",
+    label: "Business, Finance, Logistics & Hospitality",
+    shortLabel: "Business, Finance, Logistics & Hospitality",
+    persona: "Business & Finance",
+    blurb: "Management, finance, marketing/sales, logistics / supply chain and hospitality enterprise pathways.",
     clusterKeys: [
       "management_entrepreneurship",
       "financial_services",
       "marketing_sales",
       "hospitality_events_tourism",
+      "supply_chain_management",
     ],
     softSkills: [
       "Decision-making in ambiguity",
@@ -114,55 +115,55 @@ export const MACRO_PROFILES: MacroProfile[] = [
   {
     key: "psychology",
     number: 4,
-    label: "Literature, Humanities, Media & Arts",
-    shortLabel: "Psychology",
-    persona: "Psychology",
-    blurb: "Arts & design, media/communication, sports, education and human services pathways.",
-    clusterKeys: [
-      "arts_language_design",
-      "media_communication",
-      "sports_physical_activities",
-      "education",
-      "human_services",
-    ],
+    label: "Creative Arts, Media & Sports",
+    shortLabel: "Creative Arts, Media & Sports",
+    persona: "Creative Arts & Media",
+    blurb: "Arts & design, media / communication and sports / physical activities pathways.",
+    clusterKeys: ["arts_language_design", "media_communication", "sports_physical_activities"],
     softSkills: [
       "Aesthetic & user empathy",
       "Public speaking & on-camera poise",
       "Competitive grit & bounce-back resilience",
-      "Pedagogical patience & warmth",
-      "Non-judgmental empathy",
       "Creative iteration persistence",
+      "Collaborative studio discipline",
+      "Audience-aware storytelling",
     ],
     vocationalTracks: [
       "NIFT Shillong CE / Jowai Polytechnic costume design",
       "ITI multimedia, photography & DBYC media courses",
       "SAI / SPEFL fitness & sports coaching certificates",
-      "DIET D.El.Ed & IGNOU early-childhood diplomas",
-      "MSSDS beauty, wellness & caregiver tracks",
+      "MSSDS beauty, wellness & creative short courses",
+      "Community radio / digital content maker tracks",
     ],
   },
   {
     key: "legal",
     number: 5,
-    label: "Law and Public Administration",
-    shortLabel: "Legal",
-    persona: "Legal",
-    blurb: "Government services, public safety and legal services pathways.",
-    clusterKeys: ["government_services", "public_service_safety", "legal_services"],
+    label: "Governance, Education, Law & Community",
+    shortLabel: "Governance, Education, Law & Community",
+    persona: "Governance & Education",
+    blurb: "Government services, education, human services, public safety and legal pathways.",
+    clusterKeys: [
+      "government_services",
+      "education",
+      "human_services",
+      "public_service_safety",
+      "legal_services",
+    ],
     softSkills: [
       "Civic integrity & impartiality",
       "Citizen-facing patience & courtesy",
+      "Pedagogical patience & warmth",
+      "Non-judgmental empathy",
       "Calm composure in crisis",
       "Structured evidence-based argumentation",
-      "Neutral & non-partisan listening",
-      "Administrative accountability",
     ],
     vocationalTracks: [
       "NIELIT CCC & ITI stenography / secretarial practice",
       "District employment exchange & MPSC/DSC readiness",
+      "DIET D.El.Ed & IGNOU early-childhood diplomas",
       "Civil Defence / MSDMA Aapda Mitra responder camps",
       "MSLSA para-legal volunteer (PLV) orientation",
-      "IGNOU paralegal / human-rights certificates",
     ],
   },
 ];
@@ -172,13 +173,19 @@ export const MACRO_PROFILE_BY_KEY = Object.fromEntries(MACRO_PROFILES.map((m) =>
   MacroProfile
 >;
 
-/** Older keys from the previous naming — still resolve for saved student records. */
+/** Older keys from previous naming — still resolve for saved student records. */
 const MACRO_KEY_ALIASES: Record<string, MacroProfileKey> = {
   engineering_digital_infra: "technology",
   health_life_agro: "biology",
   business_finance_hospitality: "commerce",
   creative_media_sports: "psychology",
   governance_education_community: "legal",
+  // Legacy short names that may appear in older copy
+  Technology: "technology",
+  Biology: "biology",
+  Commerce: "commerce",
+  Psychology: "psychology",
+  Legal: "legal",
 };
 
 const CLUSTER_TO_MACRO = Object.fromEntries(
@@ -245,7 +252,7 @@ export function studentIsAssessed(student: any) {
   );
 }
 
-/** Soft skills + vocational tracks for the student’s effective macro profile. */
+/** Soft skills + vocational tracks + digital literacy for the student’s effective macro profile. */
 export function macroOutcomesOf(student: any) {
   const macro = effectiveMacroOf(student);
   const edited = student?.edited_career_plan;
@@ -257,12 +264,22 @@ export function macroOutcomesOf(student: any) {
     Array.isArray(edited?.vocational) && edited.vocational.length
       ? edited.vocational
       : macro?.vocationalTracks || [];
+  const digitalLiteracy =
+    Array.isArray(edited?.digital_literacy) && edited.digital_literacy.length
+      ? edited.digital_literacy
+      : digitalLiteracyFromMacro(vocationalTracks, macro?.key);
   if (!macro && !softSkills.length && !vocationalTracks.length) {
-    return { macro: null as MacroProfile | null, softSkills: [] as string[], vocationalTracks: [] as string[] };
+    return {
+      macro: null as MacroProfile | null,
+      softSkills: [] as string[],
+      vocationalTracks: [] as string[],
+      digitalLiteracy: [] as string[],
+    };
   }
   return {
     macro,
     softSkills,
     vocationalTracks,
+    digitalLiteracy,
   };
 }

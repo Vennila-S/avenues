@@ -1,34 +1,60 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Link, useLocation } from "@/lib/router";
 import {
   ArrowLeft,
-  Download,
+  ClipboardList,
   FileText,
-  GraduationCap,
-  Loader2,
-  MapPin,
+  History,
   UserRound,
+  Users,
 } from "lucide-react";
-import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
-import { Chip, Detail, EmptyRow } from "@/components/counsellor/ui";
-import { Button } from "@/components/ui/button";
-import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
-import { hasEditedCareerReport } from "@/lib/editReportPlan";
-import { cohortLabel, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
+import { Chip, EmptyRow } from "@/components/counsellor/ui";
+import { cohortShort, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
+import { effectiveMacroOf } from "@/lib/macroProfiling";
 import { cn } from "@/lib/utils";
 
-const TABS = [
-  { key: "profile", label: "Profile", icon: UserRound, suffix: "" },
-  { key: "report", label: "Assessment report", icon: FileText, suffix: "/report" },
+/** Flat student sections — one row under the header (no nested subsessions). */
+export const STUDENT_SECTION_TABS = [
+  { key: "profile", label: "Profile", icon: UserRound, area: "profile" as const },
+  { key: "history", label: "History", icon: History, area: "profile" as const },
+  { key: "assessment", label: "Assessment", icon: FileText, area: "report" as const },
+  { key: "individual", label: "1:1 session", icon: ClipboardList, area: "report" as const },
+  { key: "group", label: "Group session", icon: Users, area: "report" as const },
 ] as const;
+
+export type StudentSectionKey = (typeof STUDENT_SECTION_TABS)[number]["key"];
+
+const TAB_ACCENT: Record<StudentSectionKey, string> = {
+  profile: "data-[active=true]:bg-sky-500/15 data-[active=true]:text-sky-800 data-[active=true]:ring-sky-500/25",
+  history: "data-[active=true]:bg-violet-500/15 data-[active=true]:text-violet-800 data-[active=true]:ring-violet-500/25",
+  assessment: "data-[active=true]:bg-emerald-500/15 data-[active=true]:text-emerald-900 data-[active=true]:ring-emerald-500/25",
+  individual: "data-[active=true]:bg-orange-500/15 data-[active=true]:text-orange-900 data-[active=true]:ring-orange-500/25",
+  group: "data-[active=true]:bg-teal-500/15 data-[active=true]:text-teal-900 data-[active=true]:ring-teal-500/25",
+};
+
+const PROFILE_THEMES = [
+  "from-sky-500/20 via-card to-teal-500/15",
+  "from-violet-500/20 via-card to-fuchsia-500/10",
+  "from-emerald-500/20 via-card to-lime-500/10",
+  "from-orange-500/20 via-card to-amber-500/10",
+  "from-rose-500/15 via-card to-orange-500/10",
+  "from-indigo-500/20 via-card to-sky-500/10",
+  "from-teal-500/20 via-card to-cyan-500/10",
+  "from-primary/20 via-card to-amber-500/10",
+];
+
+function profileThemeFor(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return PROFILE_THEMES[hash % PROFILE_THEMES.length];
+}
 
 function decodeStudentRef(raw: string | string[] | undefined) {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -60,24 +86,41 @@ export function useStudentProfileRecord(studentRef: string) {
   return { studentsQ, student };
 }
 
+export function useStudentSectionTab(defaultKey: StudentSectionKey = "profile"): StudentSectionKey {
+  const location = useLocation();
+  const raw = String(location.search?.tab || "");
+  const match = STUDENT_SECTION_TABS.find((tab) => tab.key === raw);
+  if (match) return match.key;
+  if ((location.pathname || "").endsWith("/report")) return "assessment";
+  return defaultKey;
+}
+
+function hrefForSection(basePath: string, key: StudentSectionKey) {
+  const meta = STUDENT_SECTION_TABS.find((tab) => tab.key === key)!;
+  if (meta.area === "profile") {
+    if (key === "profile") return { to: basePath, search: null as Record<string, string> | null };
+    return { to: basePath, search: { tab: key } };
+  }
+  if (key === "assessment") return { to: `${basePath}/report`, search: null as Record<string, string> | null };
+  return { to: `${basePath}/report`, search: { tab: key } };
+}
+
 export function StudentProfileChrome({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
   const location = useLocation();
   const studentRef = useStudentProfileRef();
   const { studentsQ, student } = useStudentProfileRecord(studentRef);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadingEdited, setDownloadingEdited] = useState(false);
+  const activeKey = useStudentSectionTab();
 
-  if (studentsQ.loading) return <Loading label="Loading student profile…" />;
+  if (studentsQ.loading) return <Loading label="Loading student…" />;
 
   if (!student) {
     return (
       <EmptyRow
-        title={studentRef ? "Student not found in your caseload" : "Open a student from your caseload"}
+        title={studentRef ? "Student not found" : "Open a student from your caseload"}
         description={
           studentRef
-            ? `No student matches “${studentRef}”. Pick a student from Assigned students — links now open their shared profile.`
-            : "Use Assigned students and open a row. The profile URL must include their student reference (for example EKH-2026-001)."
+            ? `No match for “${studentRef}”.`
+            : "Use Assigned students and open a row."
         }
         action={
           <Link to="/counsellor/students" className="text-[11.5px] font-medium text-primary hover:underline">
@@ -90,40 +133,10 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
 
   const ref = student.student_ref || student.id;
   const basePath = `/counsellor/students/${encodeURIComponent(ref)}`;
-  const pathname = location.pathname || "";
-  const activeKey = pathname.endsWith("/report") ? "report" : "profile";
-  const hasEdited = hasEditedCareerReport(student);
-
-  const onDownloadReport = async () => {
-    if (downloading) return;
-    setDownloading(true);
-    try {
-      const filename = await downloadStudentCareerReport(student, { variant: "original" });
-      toast.success(`Downloaded ${filename}`);
-    } catch (error) {
-      console.error(error);
-      toast.error("Could not download the career report. Try again.");
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  const onDownloadEditedReport = async () => {
-    if (downloadingEdited || !hasEdited) return;
-    setDownloadingEdited(true);
-    try {
-      const filename = await downloadStudentCareerReport(student, { variant: "edited" });
-      toast.success(`Downloaded ${filename}`);
-    } catch (error) {
-      console.error(error);
-      toast.error("Could not download the edited report. Try again.");
-    } finally {
-      setDownloadingEdited(false);
-    }
-  };
+  const macro = effectiveMacroOf(student);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Link
         to="/counsellor/students"
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
@@ -131,90 +144,57 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
         <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Assigned students
       </Link>
 
-      <div className="avenues-surface px-5 py-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">
-              {cohortLabel(student.cohort)} · {student.student_ref || "No reference"}
-            </p>
-            <h1 className="mt-1 font-heading text-[24px] font-semibold leading-tight tracking-tight">
-              {student.full_name}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <GraduationCap className="h-3 w-3" aria-hidden="true" /> {student.school || "Institution not recorded"}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3 w-3" aria-hidden="true" /> {student.block || "Block not recorded"},{" "}
-                {student.district || "East Khasi Hills"}
-              </span>
-              <span>{student.grade || "Class not recorded"}</span>
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" className="rounded-xl" onClick={onDownloadReport} disabled={downloading}>
-                {downloading ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {downloading ? "Preparing…" : "Download assessment report"}
-              </Button>
-              {hasEdited && (
-                <Button
-                  type="button"
-                  className="rounded-xl"
-                  onClick={onDownloadEditedReport}
-                  disabled={downloadingEdited}
-                >
-                  {downloadingEdited ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {downloadingEdited ? "Preparing…" : "Download edited report"}
-                </Button>
+      <div className="avenues-surface overflow-hidden ring-1 ring-border/60">
+        <div className={cn("bg-gradient-to-br px-4 py-3.5", profileThemeFor(String(ref)))}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Student profile</p>
+              <h1 className="mt-0.5 font-heading text-[22px] font-semibold leading-tight tracking-tight">{student.full_name}</h1>
+              <p className="mt-1 text-[11.5px] text-muted-foreground">
+                {ref} · {cohortShort(student.cohort)} · {student.grade || "—"} · {student.school || "—"}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip tone={toneFor(student.assessment_status)} dot className="bg-card/80 text-[10px] shadow-sm">
+                {labelFor(student.assessment_status)}
+              </Chip>
+              <Chip tone="info" className="bg-card/80 text-[10px] shadow-sm">
+                {journeyLabel(student.journey_stage)}
+              </Chip>
+              {macro && (
+                <Chip tone="ember" className="bg-card/80 text-[10px] shadow-sm">
+                  {macro.persona || macro.shortLabel}
+                </Chip>
               )}
             </div>
-            <div className="flex flex-wrap justify-end gap-1.5">
-              <Chip tone={toneFor(student.assessment_status)} dot>
-                Assessment: {labelFor(student.assessment_status)}
-              </Chip>
-              <Chip tone={toneFor(student.referral_status)} dot>
-                Referral: {student.referral_status === "none" ? "None" : labelFor(student.referral_status)}
-              </Chip>
-              <Chip tone={toneFor(student.follow_up_status)} dot>
-                Follow-up: {student.follow_up_status === "none" ? "None" : labelFor(student.follow_up_status)}
-              </Chip>
-            </div>
           </div>
         </div>
 
-        <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Detail label="Journey stage" value={journeyLabel(student.journey_stage)} />
-          <Detail label="Preferred language" value={student.preferred_language || "English"} />
-          <Detail label="Accessibility support" value={student.accessibility_support || "None recorded"} />
-          <Detail label="Assigned counsellor" value={student.counsellor_email || user?.email} />
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-1 border-t border-border pt-3">
-          {TABS.map((tab) => {
+        <div
+          className="flex flex-wrap gap-1 border-t border-border/70 bg-secondary/25 px-2 py-2"
+          role="tablist"
+          aria-label="Student sections"
+        >
+          {STUDENT_SECTION_TABS.map((tab) => {
             const active = activeKey === tab.key;
             const Icon = tab.icon;
-            const href = `${basePath}${tab.suffix}`;
+            const href = hrefForSection(basePath, tab.key);
             return (
               <Link
                 key={tab.key}
-                to={href}
+                to={href.to}
+                search={href.search}
+                role="tab"
+                aria-selected={active}
+                data-active={active}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[12px] transition-colors",
-                  active
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
+                  "text-muted-foreground hover:bg-card hover:text-foreground",
+                  active && "bg-card font-semibold shadow-sm ring-1",
+                  TAB_ACCENT[tab.key],
                 )}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {tab.label}
               </Link>
             );

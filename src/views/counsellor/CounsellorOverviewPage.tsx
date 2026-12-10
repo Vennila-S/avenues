@@ -1,34 +1,48 @@
 "use client";
 
-import { useState } from "react";
-import { Link } from "@/lib/router";
-import { CalendarPlus, Download, FileSpreadsheet, FileText, Layers3 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
-import { PageHeader } from "@/components/common/PageHeader";
 import { useOverview } from "@/components/counsellor/overview/useOverview";
 import { KpiGrid } from "@/components/counsellor/overview/KpiGrid";
 import { AssessmentPanel } from "@/components/counsellor/overview/AssessmentPanel";
 import { SchedulePanel } from "@/components/counsellor/overview/SchedulePanel";
 import { PriorityPanel } from "@/components/counsellor/overview/PriorityPanel";
 import { CoveragePanel, exportCoveragePack } from "@/components/counsellor/overview/CoveragePanel";
+import { StudentReportOverviewPanel } from "@/components/counsellor/overview/StudentReportOverviewPanel";
+import {
+  buildStudentReportOverview,
+  exportStudentReportOverviewPack,
+} from "@/components/counsellor/overview/reportOverviewModel";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
+import { DownloadMenu, type DownloadFormat } from "@/components/counsellor/DownloadMenu";
 import {
   EMPTY_REPORT_FILTERS,
   ReportScopeFilters,
 } from "@/components/counsellor/reports/ReportExportBar";
-import { Btn } from "@/components/counsellor/ui";
+import { Segmented } from "@/components/counsellor/ui";
 import { type ReportGeoFilters } from "@/lib/counsellorReportExports";
 import { hasRbacPermission } from "@/lib/rbac";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "report_overview", label: "Student report overview" },
+];
 
 function CounsellorOverviewPage() {
   const { user } = useAuth();
   const [filters, setFilters] = useState<ReportGeoFilters>({ ...EMPTY_REPORT_FILTERS });
-  const [exporting, setExporting] = useState<"pdf" | "excel" | "csv" | null>(null);
+  const [tab, setTab] = useState("overview");
+  const [exporting, setExporting] = useState<DownloadFormat | null>(null);
   const overview = useOverview(user, filters);
-  const firstName = (user?.full_name || "Counsellor").split(" ")[0];
 
-  function handleExport(format: "pdf" | "excel" | "csv") {
+  const reportModel = useMemo(
+    () => buildStudentReportOverview(overview.caseload || []),
+    [overview.caseload],
+  );
+
+  async function handleExport(format: DownloadFormat) {
     if (!hasRbacPermission("counsellor", "programme_settings", "export")) {
       toast.error("Report export is restricted for Counsellor in Super Admin RBAC.");
       return;
@@ -36,88 +50,76 @@ function CounsellorOverviewPage() {
     if (exporting) return;
     setExporting(format);
     try {
-      const result = exportCoveragePack({
-        caseload: overview.caseload,
-        filters,
-        format,
-        kpis: overview.kpis,
-      });
+      const result =
+        tab === "report_overview"
+          ? exportStudentReportOverviewPack({
+              model: reportModel,
+              filters,
+              format,
+            })
+          : exportCoveragePack({
+              caseload: overview.caseload,
+              filters,
+              format,
+              kpis: overview.kpis,
+            });
       toast.success(`Downloaded ${result.filename}`);
     } catch (err: any) {
-      toast.error(err?.message || "Could not export overview data");
+      toast.error(err?.message || "Could not export data");
     } finally {
       setExporting(null);
     }
   }
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        eyebrow="My workspace"
-        title={`Good day, ${firstName}`}
-        description="See your caseload, complete profiling, and run group sessions. Open the schedule for session details."
-        actions={
-          <>
-            <Link
-              to="/counsellor/profiling"
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> Profiling
-            </Link>
-            <Link
-              to="/counsellor/groups/new"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium transition-colors hover:border-primary/50 hover:text-primary"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Plan group session
-            </Link>
-          </>
-        }
-      />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+        <div className="min-w-0">
+          <h1 className="font-heading text-[20px] font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-[11px] text-muted-foreground">
+            Caseload snapshot · filters apply to every panel below
+          </p>
+        </div>
+        <DownloadMenu onDownload={handleExport} busy={exporting} disabled={overview.loading} />
+      </div>
 
       <OfflineNotice />
-      {overview.loading && (
-        <p className="text-[12px] text-muted-foreground">Loading your caseload…</p>
-      )}
 
       <ReportScopeFilters
+        compact
         filters={filters}
         onChange={setFilters}
         options={overview.filterOptions}
-        title="Overview scope"
-        description="One filter set for KPIs and coverage. District, block and institution keep location-coherent views — leave any field on All when you do not need it."
+        title="Filters"
         matchingCount={overview.caseload.length}
+        hideSearch
+        hideStudent
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
-          Export KPIs and coverage for the selected scope
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Btn variant="outline" onClick={() => handleExport("pdf")} disabled={Boolean(exporting)}>
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            {exporting === "pdf" ? "…" : "PDF"}
-          </Btn>
-          <Btn variant="outline" onClick={() => handleExport("excel")} disabled={Boolean(exporting)}>
-            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-            {exporting === "excel" ? "…" : "Excel"}
-          </Btn>
-          <Btn variant="outline" onClick={() => handleExport("csv")} disabled={Boolean(exporting)}>
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            {exporting === "csv" ? "…" : "CSV"}
-          </Btn>
+        <Segmented options={TABS} value={tab} onChange={setTab} className="rounded-md p-0.5" />
+        {overview.loading && (
+          <p className="text-[11px] text-muted-foreground">Loading caseload…</p>
+        )}
+      </div>
+
+      {tab === "overview" ? (
+        <div className="space-y-3">
+          <KpiGrid kpis={overview.kpis} coverage={overview.coverage} />
+          <CoveragePanel caseload={overview.caseload} />
+          <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
+            <SchedulePanel schedule={overview.schedule} />
+            <div className="space-y-3">
+              <PriorityPanel priority={overview.priority} />
+              <AssessmentPanel assessment={overview.assessment} />
+            </div>
+          </div>
         </div>
-      </div>
-
-      <KpiGrid kpis={overview.kpis} coverage={overview.coverage} />
-
-      <CoveragePanel caseload={overview.caseload} />
-
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <SchedulePanel schedule={overview.schedule} />
-        <PriorityPanel priority={overview.priority} />
-      </div>
-
-      <AssessmentPanel assessment={overview.assessment} />
+      ) : (
+        <div className={cn("space-y-3")}>
+          <StudentReportOverviewPanel caseload={overview.caseload} />
+        </div>
+      )}
     </div>
   );
 }

@@ -5,10 +5,11 @@ import { Panel, Chip, EmptyRow } from "@/components/counsellor/ui";
 export function PriorityPanel({ priority }) {
   return (
     <Panel
-      eyebrow="Attention"
+      dense
       title="Priority queue"
-      description="What needs a decision today. Restricted cases show only that an action is waiting — never the case detail."
+      description="Needs a decision today"
       action={<Chip tone={priority.length ? "caution" : "positive"}>{priority.length} open</Chip>}
+      bodyClassName="px-3 py-2.5"
     >
       {priority.length === 0 ? (
         <EmptyRow
@@ -48,9 +49,9 @@ export function PriorityPanel({ priority }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-2.5 text-[10px] leading-snug text-muted-foreground">
+      <p className="mt-2 flex items-start gap-1.5 border-t border-border pt-2 text-[10px] leading-snug text-muted-foreground">
         <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-        Safeguarding escalations are visible only to authorised roles and are never summarised on this dashboard.
+        Safeguarding detail stays in the case record — never summarised here.
       </p>
     </Panel>
   );

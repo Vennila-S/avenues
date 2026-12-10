@@ -84,7 +84,7 @@ export function CriteriaPanel({
             ))}
           </select>
         </Field>
-        <Field label="Macro profile" hint="Technology · Biology · Commerce · Psychology · Legal" reserveHint>
+        <Field label="Macro profile" hint="5 Sameera macros · Engineering & Digital · Health & Life · Business & Finance · Creative Arts · Governance & Education" reserveHint>
           <select value={macro || ""} onChange={(event) => onMacro(event.target.value)} className={selectCls}>
             <option value="">All macros</option>
             {MACRO_PROFILES.map((item) => (

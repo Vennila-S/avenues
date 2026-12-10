@@ -143,6 +143,26 @@ export function Segmented({ options, value, onChange, className = undefined }) {
   );
 }
 
+/** Nested controls under Profile / Reports — labeled so they read as subsessions, not peer tabs. */
+export function SubsessionBar({
+  options,
+  value,
+  onChange,
+  label = "Subsessions",
+  trailing = undefined,
+  className = undefined,
+}) {
+  return (
+    <div className={cn("flex flex-wrap items-end justify-between gap-2", className)}>
+      <div className="min-w-0 space-y-1">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+        <Segmented options={options} value={value} onChange={onChange} className="rounded-md p-0.5" />
+      </div>
+      {trailing ? <div className="flex flex-wrap items-center gap-1.5">{trailing}</div> : null}
+    </div>
+  );
+}
+
 export function EmptyRow({ title, description = undefined, action = undefined }) {
   return (
     <div className="rounded-[1.05rem] border border-dashed border-border/90 bg-secondary/15 px-4 py-10 text-center">
