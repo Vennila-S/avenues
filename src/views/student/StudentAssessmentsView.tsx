@@ -550,35 +550,6 @@ export default function StudentAssessmentsView() {
                     )}
                   </div>
                 </div>
-
-                <div className="rounded-2xl border border-violet-300/70 bg-gradient-to-br from-violet-50 via-card to-card p-4 shadow-[var(--surface-shadow)]">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-violet-900">
-                    Question navigator (All {totalCount} questions · {selectedLanguage} — click any number to inspect or jump)
-                  </p>
-                  <div className="grid grid-cols-10 gap-1 sm:grid-cols-15 md:grid-cols-[repeat(18,minmax(0,1fr))]">
-                    {activeQuestions.map((q, idx) => {
-                      const isCurrent = idx === stepIndex;
-                      const isAnswered = answers[q.id] !== undefined;
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => setStepIndex(idx)}
-                          className={cn(
-                            "h-7 rounded text-[10.5px] font-medium tabular-nums transition-colors",
-                            isCurrent
-                              ? "bg-primary text-primary-foreground ring-2 ring-primary/40"
-                              : isAnswered
-                                ? "border border-emerald-300 bg-emerald-100 text-emerald-900 hover:bg-emerald-200/80"
-                                : "border border-border/70 bg-card text-muted-foreground hover:bg-secondary",
-                          )}
-                        >
-                          {q.id}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
             </SectionCard>
           )}

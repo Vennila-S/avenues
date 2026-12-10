@@ -82,7 +82,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         </nav>
 
         <div className="mt-4 space-y-1 border-t border-white/25 pt-3">
-          <button
+          {/* <button
             type="button"
             onClick={() => {
               resetAllDemoData();
@@ -92,7 +92,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
             className={shellSidebarAction}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
-          </button>
+          </button> */}
           <ShellAccount
             name={student?.full_name || user?.full_name}
             email={student?.email || user?.email}
@@ -188,12 +188,14 @@ function Frame({ children }: { children: ReactNode }) {
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="min-w-0 flex-1 leading-tight lg:hidden">
-              <p className="truncate text-[12px] font-medium">{pageLabel}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{student?.school || "East Khasi Hills"}</p>
+            <div className="min-w-0 flex-1 lg:hidden">
+              <div className="rounded-xl border border-border bg-card px-2.5 py-1.5 shadow-[var(--surface-shadow-sm)] leading-tight">
+                <p className="truncate text-[12px] font-semibold text-foreground">{pageLabel}</p>
+                <p className="truncate text-[10px] text-muted-foreground">{student?.school || "East Khasi Hills"}</p>
+              </div>
             </div>
 
-            <div className="hidden min-w-0 leading-tight md:block">
+            <div className="hidden min-w-0 leading-tight lg:block">
               <p className="truncate text-[11px] font-medium">{pageLabel}</p>
               <p className="truncate text-[9.5px] text-muted-foreground">
                 {student?.school || "East Khasi Hills District"}
@@ -217,14 +219,15 @@ function Frame({ children }: { children: ReactNode }) {
               <Link
                 to="/student/profile"
                 className={cn(
-                  "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium sm:inline-flex",
+                  "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium sm:gap-1.5 sm:rounded-full sm:px-2.5 sm:text-[10.5px]",
                   verified
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-amber-200 bg-amber-50 text-amber-800",
                 )}
               >
                 {verified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                {verified ? "Verified" : "Pending M&E"}
+                <span className="sm:hidden">{verified ? "OK" : "Pending"}</span>
+                <span className="hidden sm:inline">{verified ? "Verified" : "Pending M&E"}</span>
               </Link>
 
               <div className="relative">

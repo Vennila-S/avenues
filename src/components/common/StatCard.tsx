@@ -15,16 +15,18 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "em
           {label}
         </p>
         {Icon && (
-          <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border", styles.icon)}>
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border sm:h-8 sm:w-8 sm:rounded-xl", styles.icon)}>
+            <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           </span>
         )}
       </div>
-      <p className="mt-3 break-words font-heading text-[1.35rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.55rem]">
+      <p className="mt-2 break-words font-heading text-[1.1rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:mt-3 sm:text-[1.55rem]">
         {value}
       </p>
       {hint && (
-        <p className="mt-2 break-words text-[0.8125rem] font-medium leading-snug text-foreground/65">{hint}</p>
+        <p className="mt-1.5 line-clamp-2 break-words text-[0.7rem] font-medium leading-snug text-foreground/65 sm:mt-2 sm:text-[0.8125rem]">
+          {hint}
+        </p>
       )}
     </>
   );

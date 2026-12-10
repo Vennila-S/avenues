@@ -243,11 +243,11 @@
 
   /* Shared responsive grids — keep card strips aligned across roles / breakpoints */
   .avenues-grid-kpi {
-    @apply grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+    @apply grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4;
   }
 
   .avenues-grid-kpi-dense {
-    @apply grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5;
+    @apply grid grid-cols-2 gap-2 min-[420px]:gap-2.5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5;
   }
 
   .avenues-grid-nav {
@@ -259,7 +259,7 @@
   }
 
   .avenues-grid-3 {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;
+    @apply grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4;
   }
 
   .avenues-grid-figures {
