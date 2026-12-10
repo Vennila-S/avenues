@@ -71,9 +71,9 @@ function CounsellorStudentDetailPage() {
       : "None yet";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {view === "profile" && (
-        <div className="space-y-3">
+        <div className="space-y-6">
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             <StatusCard
               label="Journey"

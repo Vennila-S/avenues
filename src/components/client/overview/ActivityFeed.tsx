@@ -1,5 +1,5 @@
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Empty } from "@/components/client/ui";
+import { Card, CardBody, CardHead, Chip, Empty } from "@/components/client/ui";
 import { prettyDay } from "@/lib/client-model";
 
 const TONE = {
@@ -16,11 +16,10 @@ export function ActivityFeed() {
   return (
     <Card>
       <CardHead
-        eyebrow="Recent activity"
         title="Programme activity log"
         description="Operational events only — no counselling notes, raw assessment responses or personal details."
       />
-      <div className="px-4 py-3">
+      <CardBody>
         {model.activity.length === 0 ? (
           <Empty title="No programme activity recorded" description="No operational events were recorded for the selected filters and reporting period." />
         ) : (
@@ -38,7 +37,7 @@ export function ActivityFeed() {
             ))}
           </ol>
         )}
-      </div>
+      </CardBody>
     </Card>
   );
 }

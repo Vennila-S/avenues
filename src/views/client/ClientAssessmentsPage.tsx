@@ -5,7 +5,8 @@ import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { TrendChart } from "@/components/client/charts";
 import { AbilityPanel, AptitudePanel, InterestPanel, PersonalityPanel } from "@/components/client/ProfilePanels";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -15,11 +16,10 @@ function ClientAssessmentsPage() {
   const institutionRows = assessment.institutionRows.filter((row) => row.eligible > 0 || row.assigned > 0);
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Assessment progress"
         title="Assessment completion and findings"
-        description="Completion is measured against assessments actually assigned to eligible students. Findings are aggregate only — raw responses and individual results are never exposed."
         actions={<ExportButtons annexureKey="assessment_completion" reportName="Assessment Completion Report" />}
       />
 

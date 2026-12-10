@@ -25,6 +25,7 @@ import {
   type ExportFormat,
   type ReportGeoFilters,
 } from "@/lib/counsellorReportExports";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { labelFor } from "@/lib/counsellor";
 import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -61,9 +62,9 @@ function StudentList({
   onClear: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-        <p className="text-[11px] font-semibold text-foreground">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <p className="text-[11px] font-semibold text-[#4A2410]">
           {label}{" "}
           <span className="font-normal tabular-nums text-muted-foreground">
             · {rows.length}
@@ -71,43 +72,42 @@ function StudentList({
           </span>
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={onSelectAll} className="text-[10.5px] font-medium text-primary hover:underline">
+          <button type="button" onClick={onSelectAll} className="text-[10.5px] font-semibold text-primary hover:underline">
             Select all
           </button>
-          <button type="button" onClick={onClear} className="text-[10.5px] font-medium text-muted-foreground hover:underline">
+          <span className="text-[10.5px] text-[#B35D2D]/50">|</span>
+          <button type="button" onClick={onClear} className="text-[10.5px] font-semibold text-primary hover:underline">
             Clear
           </button>
         </div>
       </div>
-      <div className="max-h-72 overflow-y-auto">
-        {rows.length === 0 ? (
-          <p className="px-3 py-8 text-center text-[11.5px] text-muted-foreground">
-            No records match the current filters for this tab.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border/70">
-            {rows.map((row) => (
-              <li key={row.value}>
-                <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5 hover:bg-secondary/40">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(row.value)}
-                    onChange={() => onToggle(row.value)}
-                    className="mt-0.5"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] font-medium text-foreground">{row.title}</span>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground">{row.meta}</span>
-                  </span>
-                  {row.status ? (
-                    <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{row.status}</span>
-                  ) : null}
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {rows.length === 0 ? (
+        <div className="avenues-empty-inset py-8 text-[11.5px] text-muted-foreground">
+          No records match the current filters for this tab.
+        </div>
+      ) : (
+        <InsetList className="max-h-72 overflow-y-auto">
+          {rows.map((row) => (
+            <InsetListItem key={row.value} className="!p-0">
+              <label className="flex cursor-pointer items-start gap-2.5 px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(row.value)}
+                  onChange={() => onToggle(row.value)}
+                  className="mt-0.5 accent-[#B35D2D]"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] font-semibold text-[#4A2410]">{row.title}</span>
+                  <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground">{row.meta}</span>
+                </span>
+                {row.status ? (
+                  <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{row.status}</span>
+                ) : null}
+              </label>
+            </InsetListItem>
+          ))}
+        </InsetList>
+      )}
     </div>
   );
 }
@@ -352,7 +352,7 @@ export function DownloadsPanel({
               : "Students";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <ReportScopeFilters
         compact
         hideSearch
@@ -383,7 +383,7 @@ export function DownloadsPanel({
               type="button"
               onClick={resetFilters}
               disabled={!activeFilterCount}
-              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border px-2.5 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-40"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[#B35D2D]/35 bg-[#FFF8F0] px-2.5 text-[11px] font-semibold text-[#4A2410] hover:border-[#B35D2D] disabled:opacity-40"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
             </button>
@@ -393,15 +393,16 @@ export function DownloadsPanel({
 
       {beforeContent}
 
-      <div className="space-y-3 overflow-hidden rounded-xl border border-border bg-card p-3">
-        <div>
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <section className="avenues-surface relative space-y-3 overflow-hidden p-3 sm:p-4">
+        <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
+        <div className="pl-2 sm:pl-3">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A2410]/70">
             Report type
           </p>
           <div
             role="tablist"
             aria-label="Report download packs"
-            className="grid grid-cols-2 gap-1.5 rounded-xl border border-primary/15 bg-primary/[0.07] p-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#B35D2D]/25 bg-gradient-to-br from-[#FFE4C8] via-[#FFF1E1] to-[#FFF8F0] p-1.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
           >
             {tabs.map((tab) => {
               const active = pack === tab.key;
@@ -415,15 +416,15 @@ export function DownloadsPanel({
                   className={cn(
                     "flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[11.5px] font-medium transition-colors",
                     active
-                      ? "bg-primary font-semibold text-primary-foreground shadow-[var(--surface-shadow-sm)]"
-                      : "text-foreground/85 hover:bg-card/80 hover:text-foreground",
+                      ? "bg-[#B35D2D] font-semibold text-white shadow-[var(--surface-shadow-sm)]"
+                      : "text-[#4A2410]/85 hover:bg-white/70 hover:text-[#4A2410]",
                   )}
                 >
                   <span className="min-w-0 flex-1 leading-snug">{tab.label}</span>
                   <span
                     className={cn(
                       "shrink-0 tabular-nums text-[11px]",
-                      active ? "font-bold text-primary-foreground/90" : "font-semibold text-primary",
+                      active ? "font-bold text-white/90" : "font-semibold text-[#B35D2D]",
                     )}
                   >
                     {tab.count}
@@ -435,16 +436,18 @@ export function DownloadsPanel({
         </div>
 
         {listUsesSelection && (
-          <StudentList
-            label={listLabel}
-            rows={listRows}
-            selected={selected}
-            onToggle={toggleSelected}
-            onSelectAll={() => setSelected(listRows.map((row) => row.value))}
-            onClear={() => setSelected([])}
-          />
+          <div className="pl-2 sm:pl-3">
+            <StudentList
+              label={listLabel}
+              rows={listRows}
+              selected={selected}
+              onToggle={toggleSelected}
+              onSelectAll={() => setSelected(listRows.map((row) => row.value))}
+              onClear={() => setSelected([])}
+            />
+          </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

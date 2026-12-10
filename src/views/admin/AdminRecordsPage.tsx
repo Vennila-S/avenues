@@ -5,7 +5,8 @@ import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { AssessmentRecords } from "@/components/admin/records/AssessmentRecords";
 import { CounsellingRecords } from "@/components/admin/records/CounsellingRecords";
 import { TaskBoard } from "@/components/admin/records/TaskBoard";
-import { Card, CardHead, Note, PageTitle, Segmented } from "@/components/client/ui";
+import { Card, CardHead, Note, Segmented } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 
 const TABS = [
   { key: "assessments", label: "Assessment records" },
@@ -19,8 +20,8 @@ function AdminRecordsPage() {
 
   return (
     <AdminRbacGate resourceKey="student_records_view" title="Permitted records">
-      <div className="space-y-3">
-        <PageTitle title="Permitted records" />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Permitted records" />
 
         <Segmented
           options={TABS}

@@ -240,7 +240,7 @@ export function labelFor(value) {
     .join(" ");
 }
 
-export const LANGUAGES = ["English", "Khasi", "Garo", "Bengali", "Hindi", "Assamese"];
+export const LANGUAGES = ["English", "Khasi", "Garo", "Hindi", "Bengali", "Assamese"];
 
 export const DISTRICTS = [
   "East Khasi Hills",

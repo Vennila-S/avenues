@@ -2,7 +2,8 @@
 
 import { useClient } from "@/components/client/ClientProvider";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { PageTitle, RestrictedBlock } from "@/components/client/ui";
+import { RestrictedBlock } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { TimelineCard } from "@/components/client/governance/TimelineCard";
 import { DeliverableTracker } from "@/components/client/governance/DeliverableTracker";
 import { MilestoneCard } from "@/components/client/governance/MilestoneCard";
@@ -23,11 +24,10 @@ function ClientGovernancePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Deliverables, quality & governance"
         title="Deliverables, quality assurance and service monitoring"
-        description="Contractual deliverables and milestones, pathway plan quality, complaint handling, platform health and record quality — read-only throughout."
       />
       <FreshnessStrip note="Deliverable and milestone dates come from the approved contract schedule; nothing is inferred where a record is missing." />
       <TimelineCard />

@@ -5,7 +5,8 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, RestrictedBlock, Segmented, Table, Td, btn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, RestrictedBlock, Segmented, Table, Td, btn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { COHORT_LABEL, crossTab, num, pct } from "@/lib/client-model";
 
 const LEVELS = [
@@ -127,11 +128,10 @@ function ClientDemographicsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Participation & cohorts"
         title="Geography, institutions and demographics"
-        description="Every row carries its own denominator: registration base, verified programme base, assessments completed and students actually reached are never conflated."
         actions={<DataDownload name="Geographical participation" description="Geographical breakdown" columns={[{ key: "area", label: "Area" }, { key: "registered", label: "Registration base" }, { key: "verified", label: "Programme base" }, { key: "reached", label: "Students reached" }, { key: "assessed", label: "Assessments completed" }, { key: "pending", label: "Assessments pending" }]} rows={rows.map((row) => ({ area: row.key || row.institution, registered: row.registered, verified: row.verified, reached: row.reached, assessed: row.assessed, pending: row.pending }))} />}
       />
 

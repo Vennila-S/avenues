@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Btn, Chip, Detail, EmptyRow, Panel } from "@/components/counsellor/ui";
 import { SessionRecord } from "@/components/counsellor/counselling/SessionRecord";
 import { appendCounsellorAudit, logPlatformAudit, syncRequestToStudentSession } from "@/lib/demoStoreOps";
@@ -201,13 +202,8 @@ function CounsellorCounsellingDetailPage() {
   const detailsCard = (
     <Panel
       className="flex h-full min-h-0 flex-col"
-      eyebrow={request.request_ref}
-      title={request.student_name}
-      action={
-        <Chip tone={statusTone} dot>
-          {statusLabel}
-        </Chip>
-      }
+      eyebrow="Request details"
+      title="Session information"
       bodyClassName="flex flex-1 flex-col px-3 py-3.5 pl-4 sm:px-5 sm:py-4 sm:pl-6"
     >
       <dl className="grid gap-2 sm:grid-cols-2">
@@ -254,7 +250,7 @@ function CounsellorCounsellingDetailPage() {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <Link
         to="/counsellor/counselling"
         search={{ tab: stage === "request" ? "request" : stage }}
@@ -262,6 +258,17 @@ function CounsellorCounsellingDetailPage() {
       >
         <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Individual counselling
       </Link>
+
+      <PageHeader
+        eyebrow={`Counsellor workspace · ${request.request_ref}`}
+        title={request.student_name}
+        description={request.institution || student?.school || undefined}
+        actions={
+          <Chip tone={statusTone} dot>
+            {statusLabel}
+          </Chip>
+        }
+      />
 
       {awaitingAccept ? (
         <div className="mx-auto max-w-2xl">{detailsCard}</div>

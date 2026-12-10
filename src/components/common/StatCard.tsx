@@ -4,7 +4,7 @@ import { resolveKpiTone, type KpiCardTone } from "@/lib/kpi-tones";
 
 export type StatCardTone = KpiCardTone | "default" | "emerald" | "sky" | "amber" | "rose";
 
-export function StatCard({ label, value, hint, icon: Icon, className, tone = "ember", to }: any) {
+export function StatCard({ label, value, hint, icon: Icon, className, tone = "ember", to, search }: any) {
   const styles = resolveKpiTone(tone as StatCardTone);
 
   const body = (
@@ -41,7 +41,7 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "em
 
   if (to) {
     return (
-      <Link to={to} className={classes}>
+      <Link to={to} search={search} className={classes}>
         {body}
       </Link>
     );

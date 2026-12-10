@@ -7,7 +7,8 @@ import { useAdmin } from "@/components/admin/AdminProvider";
 import { UploadKpis } from "@/components/admin/uploads/UploadKpis";
 import { UploadWizard } from "@/components/admin/uploads/UploadWizard";
 import { BatchHistory } from "@/components/admin/uploads/BatchHistory";
-import { Card, CardHead, Note, PageTitle, RestrictedBlock, btn } from "@/components/client/ui";
+import { Card, CardHead, Note, RestrictedBlock, btn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission } from "@/lib/rbac";
 import { homePathFor, workspaceOf } from "@/lib/workspaces";
@@ -24,8 +25,8 @@ function AdminUploadsPage() {
 
   if (!canView) {
     return (
-      <div className="space-y-4">
-        <PageTitle title="Bulk uploads" />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Bulk uploads" />
         <RestrictedBlock
           title="This action is restricted. Please contact your Super Admin for the required access."
           message="Bulk uploads follow the same Role & Permissions matrix used for Super Admin inherited Admin operations."
@@ -40,8 +41,9 @@ function AdminUploadsPage() {
   }
 
   return (
-    <div className="space-y-3">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Admin workspace"
         title="Bulk uploads"
         actions={
           canImport ? (

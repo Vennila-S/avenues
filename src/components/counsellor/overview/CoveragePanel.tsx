@@ -14,8 +14,10 @@ import {
   YAxis,
 } from "recharts";
 import { Panel, Chip } from "@/components/counsellor/ui";
+import { PercentBadge } from "@/components/common/InsetList";
 import { cn } from "@/lib/utils";
 import { journeyIndex, pct } from "@/lib/counsellor";
+import { AVENUES_CHART, reachBarFill } from "@/lib/avenuesChartTheme";
 import {
   downloadMultiSheetExcel,
   downloadTableCsv,
@@ -79,33 +81,12 @@ function shortLabel(name: string, max = 18) {
   return name.length > max ? `${name.slice(0, max - 1)}…` : name;
 }
 
-/** Brand chart tokens from globals.css (--chart-1…5 + muted). */
 const CHART = {
-  eligible: "hsl(var(--chart-3) / 0.55)",
-  reached: "hsl(var(--chart-1))",
-  grid: "hsl(var(--border))",
-  axis: "hsl(var(--muted-foreground))",
-  high: "hsl(var(--chart-4))",
-  mid: "hsl(var(--chart-5))",
-  low: "hsl(var(--chart-3))",
-  critical: "hsl(var(--destructive))",
+  eligible: AVENUES_CHART.eligible,
+  reached: AVENUES_CHART.reached,
+  grid: AVENUES_CHART.grid,
+  axis: AVENUES_CHART.axis,
 } as const;
-
-function heatTone(rate: number) {
-  if (rate >= 75) return "bg-[hsl(var(--chart-4))] text-white";
-  if (rate >= 50) return "bg-[hsl(var(--chart-5))] text-white";
-  if (rate >= 25) return "bg-[hsl(var(--chart-3))] text-amber-950";
-  if (rate > 0) return "bg-[hsl(var(--chart-1))] text-white";
-  return "bg-secondary text-muted-foreground";
-}
-
-function reachBarFill(rate: number) {
-  if (rate >= 75) return CHART.high;
-  if (rate >= 50) return CHART.mid;
-  if (rate >= 25) return CHART.low;
-  if (rate > 0) return CHART.reached;
-  return "hsl(var(--muted-foreground) / 0.35)";
-}
 
 function buildCoverageMatrix(caseload: any[], groupBy: GroupByKey) {
   const buckets = caseload.reduce((acc: Record<string, any>, student) => {
@@ -306,24 +287,24 @@ export function CoveragePanel({
       </div>
 
       <div className="grid gap-2.5 xl:grid-cols-[1.15fr_1fr]">
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div className="avenues-inset-card overflow-x-auto">
           <table className="min-w-full border-collapse text-left text-[11px]">
-            <thead className="bg-secondary/50 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <thead className="bg-[#FFF1E1] text-[9px] font-semibold uppercase tracking-[0.12em] text-[#4A2410]/80">
               <tr>
-                <th className="px-2.5 py-1.5">{groupLabel}</th>
-                <th className="px-2.5 py-1.5 text-right" title="Eligible">
+                <th className="px-2.5 py-2">{groupLabel}</th>
+                <th className="px-2.5 py-2 text-right" title="Eligible">
                   Elig <InfoDot text="Students in your assigned cohorts and institutions." />
                 </th>
-                <th className="px-2.5 py-1.5 text-right" title="Registered">
+                <th className="px-2.5 py-2 text-right" title="Registered">
                   Reg <InfoDot text="Platform registration with a student reference." />
                 </th>
-                <th className="px-2.5 py-1.5 text-right" title="Reached">
+                <th className="px-2.5 py-2 text-right" title="Reached">
                   Reach <InfoDot text="Assessment completed or further counselling steps recorded." />
                 </th>
-                <th className="px-2.5 py-1.5 text-right" title="Not reached">
+                <th className="px-2.5 py-2 text-right" title="Not reached">
                   Gap
                 </th>
-                <th className="px-2.5 py-1.5 text-right">%</th>
+                <th className="px-2.5 py-2 text-right">%</th>
               </tr>
             </thead>
             <tbody>
@@ -335,20 +316,16 @@ export function CoveragePanel({
                 </tr>
               )}
               {matrix.map((row) => (
-                <tr key={row.name} className="border-t border-border/70">
-                  <td className="max-w-[200px] truncate px-2.5 py-1.5 font-medium" title={row.name}>
+                <tr key={row.name} className="border-t border-[#B35D2D]/15">
+                  <td className="max-w-[200px] truncate px-2.5 py-2 font-medium text-[#4A2410]" title={row.name}>
                     {row.name}
                   </td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums">{row.eligible}</td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums">{row.registered}</td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums text-[hsl(var(--chart-4))]">{row.reached}</td>
-                  <td className="px-2.5 py-1.5 text-right tabular-nums text-[hsl(var(--chart-1))]">{row.notReached}</td>
-                  <td className="px-2.5 py-1.5 text-right">
-                    <span
-                      className={`inline-flex min-w-[2.75rem] justify-center rounded px-1 py-0.5 text-[10px] font-semibold tabular-nums ${heatTone(row.reachRate)}`}
-                    >
-                      {row.reachRate}%
-                    </span>
+                  <td className="px-2.5 py-2 text-right tabular-nums">{row.eligible}</td>
+                  <td className="px-2.5 py-2 text-right tabular-nums">{row.registered}</td>
+                  <td className="px-2.5 py-2 text-right tabular-nums text-[#2F9E76]">{row.reached}</td>
+                  <td className="px-2.5 py-2 text-right tabular-nums text-[#B35D2D]">{row.notReached}</td>
+                  <td className="px-2.5 py-2 text-right">
+                    <PercentBadge value={row.reachRate} />
                   </td>
                 </tr>
               ))}
@@ -388,8 +365,8 @@ export function CoveragePanel({
                     contentStyle={{
                       fontSize: 11,
                       borderRadius: 8,
-                      border: `1px solid ${CHART.grid}`,
-                      background: "hsl(var(--card))",
+                      border: `1px solid ${AVENUES_CHART.tooltipBorder}`,
+                      background: "#FFF8F0",
                     }}
                   />
                   <Legend

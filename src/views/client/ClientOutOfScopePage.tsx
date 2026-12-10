@@ -1,7 +1,8 @@
 "use client";
 
 import { Link } from "@/lib/router";
-import { PageTitle, RestrictedBlock, btn } from "@/components/client/ui";
+import { RestrictedBlock, btn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 
 /**
  * Deep-link guard for modules outside AVENUES PDF Client role (§6).
@@ -9,11 +10,10 @@ import { PageTitle, RestrictedBlock, btn } from "@/components/client/ui";
  */
 function ClientOutOfScopePage() {
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Outside Client scope"
         title="This view is not part of the Client role"
-        description="Client access is limited to programme dashboards, Registration and Programme Base, participation, assessments, aggregated counselling engagement, impact indicators and permitted reports."
       />
       <RestrictedBlock
         title="This information is restricted and is not available under your current programme access permissions"

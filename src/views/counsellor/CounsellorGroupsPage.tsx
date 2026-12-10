@@ -101,8 +101,9 @@ function CounsellorGroupsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="Counsellor workspace"
         title="Group counselling"
         actions={
           <Link

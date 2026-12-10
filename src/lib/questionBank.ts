@@ -1,6 +1,9 @@
 import { ASSESSMENT_QUESTIONS, type AssessmentSection, type QuizQuestion } from "@/lib/studentAssessmentEngine";
 
-export const QUESTION_LANGUAGES = ["English", "Khasi", "Garo", "Hindi", "Bengali", "Assamese"] as const;
+/** Core assessment languages (always offered for upload / download pickers). */
+export const CORE_QUESTION_LANGUAGES = ["English", "Khasi", "Garo", "Hindi"] as const;
+
+export const QUESTION_LANGUAGES = [...CORE_QUESTION_LANGUAGES, "Bengali", "Assamese"] as const;
 
 export type BankQuestion = {
   id: string;

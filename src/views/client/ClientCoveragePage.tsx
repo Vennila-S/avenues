@@ -6,7 +6,8 @@ import { DrilldownTable } from "@/components/client/DrilldownTable";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { InstitutionTable } from "@/components/client/InstitutionTable";
 import { TrendChart } from "@/components/client/charts";
-import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, ProgressRow } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -24,11 +25,10 @@ function ClientCoveragePage() {
   ];
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Coverage & participation"
         title="Student coverage and participation"
-        description="Registration, verification and actual participation are reported separately so the difference between an enrolled student and a reached student stays visible."
         actions={
           <ExportButtons annexureKey="institution_participation" reportName="Student Coverage & Participation" />
         }

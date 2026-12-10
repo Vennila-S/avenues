@@ -4,7 +4,9 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
+import { PercentBadge } from "@/components/common/InsetList";
 import { num, pct } from "@/lib/client-model";
 import { Sparkles } from "lucide-react";
 
@@ -22,11 +24,10 @@ function ClientMentorshipPage() {
   const targetMet = mentorship.completed >= mentorship.target;
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Counselling, Career Cell & mentorship"
         title="Mentorship and career exposure"
-        description="Delivery against the programme target of at least twelve mentorship and career exposure events across the contract period."
         actions={
           <DataDownload
             name="Mentorship events"
@@ -73,16 +74,16 @@ function ClientMentorshipPage() {
               tone={targetMet ? "positive" : "caution"}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2.5 border-t border-border/70 px-4 py-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 border-t border-[#B35D2D]/20 px-4 py-3 sm:grid-cols-4">
             {[
               { label: "Planned", value: mentorship.planned },
               { label: "Upcoming", value: mentorship.upcoming },
               { label: "Cancelled", value: mentorship.cancelled },
               { label: "Institutions", value: mentorship.institutions },
             ].map((figure) => (
-              <div key={figure.label}>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-                <p className="mt-1 font-heading text-[18px] font-semibold leading-none tabular-nums">{num(figure.value)}</p>
+              <div key={figure.label} className="avenues-inset-card px-3 py-2.5">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-[#4A2410]/70">{figure.label}</p>
+                <p className="mt-1 font-heading text-[18px] font-semibold leading-none tabular-nums text-[#4A2410]">{num(figure.value)}</p>
               </div>
             ))}
           </div>
@@ -154,7 +155,9 @@ function ClientMentorshipPage() {
                 </Td>
                 <Td align="right">{num(row.participants_planned)}</Td>
                 <Td align="right">{num(row.participants_attended)}</Td>
-                <Td align="right">{row.attendanceRate}%</Td>
+                <Td align="right">
+                  <PercentBadge value={row.attendanceRate} />
+                </Td>
               </tr>
             ))}
           </Table>
@@ -169,9 +172,9 @@ function ClientMentorshipPage() {
             { label: "Career cell guidance referrals", value: mentorship.guidanceReferrals },
             { label: "Districts covered", value: mentorship.districts },
           ].map((figure) => (
-            <div key={figure.label} className="rounded-lg border border-border bg-secondary/40 px-3 py-2.5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-              <p className="mt-1 font-heading text-[19px] font-semibold leading-none tabular-nums">{num(figure.value)}</p>
+            <div key={figure.label} className="avenues-inset-card px-3 py-2.5">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-[#4A2410]/70">{figure.label}</p>
+              <p className="mt-1 font-heading text-[19px] font-semibold leading-none tabular-nums text-[#4A2410]">{num(figure.value)}</p>
             </div>
           ))}
         </div>

@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { downloadStudentAssessmentPdf } from "@/lib/studentAssessmentEngine";
+import { REPORT_PDF_LANGUAGES, normalizeReportLang, type ReportPdfLangCode } from "@/lib/reportLanguages";
 import { formatDate } from "@/lib/format";
 import { COHORTS } from "@/lib/counsellor";
 import { MACRO_PROFILES, effectiveMacroOf } from "@/lib/macroProfiling";
@@ -44,6 +45,7 @@ export default function SuperAdminAssignmentsView() {
   );
   const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [dossierStudentRef, setDossierStudentRef] = useState<string | null>(null);
+  const [dossierPdfLang, setDossierPdfLang] = useState<ReportPdfLangCode>("en");
 
   // Same filter set counsellors use when shortlisting students (GroupBuilder / caseload).
   const [query, setQuery] = useState("");
@@ -844,13 +846,31 @@ export default function SuperAdminAssignmentsView() {
                             Code: {asm.test_code || "AVN-CORE"} · Completed {formatDate(asm.completed_on || asm.taken_date, "d MMM yyyy")}
                           </p>
                         </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => downloadStudentAssessmentPdf(dossierStudent, asm, dossierStudent.stuGuidance[0])}
-                        >
-                          <Download className="mr-1 h-3.5 w-3.5" /> PDF Report
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <select
+                            aria-label="Report PDF language"
+                            className="h-8 rounded-md border bg-background px-1.5 text-[11px]"
+                            value={dossierPdfLang}
+                            onChange={(e) => setDossierPdfLang(normalizeReportLang(e.target.value))}
+                          >
+                            {REPORT_PDF_LANGUAGES.map((lang) => (
+                              <option key={lang.code} value={lang.code}>
+                                {lang.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              downloadStudentAssessmentPdf(dossierStudent, asm, dossierStudent.stuGuidance[0], {
+                                lang: dossierPdfLang,
+                              })
+                            }
+                          >
+                            <Download className="mr-1 h-3.5 w-3.5" /> PDF Report
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>

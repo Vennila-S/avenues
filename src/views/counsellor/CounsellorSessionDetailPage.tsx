@@ -3,10 +3,11 @@
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Link, useNavigate } from "@/lib/router";
-import { ArrowLeft, MapPin, Users, Video } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, EmptyRow } from "@/components/counsellor/ui";
 import { GroupSession } from "@/components/counsellor/groups/GroupSession";
 import { cohortShort, fmtDate, fmtTime, labelFor, toneFor } from "@/lib/counsellor";
@@ -62,7 +63,7 @@ function CounsellorSessionDetailPage() {
   const memberCount = group.member_count || (group.member_refs || []).length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <Link
         to="/counsellor/sessions"
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
@@ -70,39 +71,23 @@ function CounsellorSessionDetailPage() {
         <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Sessions
       </Link>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="border-b border-border/70 bg-gradient-to-br from-primary/8 via-card to-sky-500/5 px-4 py-3.5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-primary">
-                {group.group_ref} · {cohortShort(group.cohort)}
-              </p>
-              <h1 className="mt-0.5 font-heading text-[18px] font-semibold tracking-tight">{group.name}</h1>
-              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                <span>
-                  {fmtDate(group.scheduled_date)}
-                  {group.start_time ? ` · ${fmtTime(group.start_time)}–${fmtTime(group.end_time)}` : ""}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  {isOnline ? <Video className="h-3 w-3" aria-hidden="true" /> : <MapPin className="h-3 w-3" aria-hidden="true" />}
-                  {isOnline ? "Online" : group.venue || "Venue TBC"}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Users className="h-3 w-3" aria-hidden="true" /> {memberCount}
-                </span>
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <Chip tone={toneFor(group.status)} dot className="text-[10px]">
-                {labelFor(group.status)}
-              </Chip>
-              <Chip tone={isOnline ? "info" : "violet"} className="text-[10px]">
-                {isOnline ? "Online" : "Offline"}
-              </Chip>
-            </div>
-          </div>
-        </div>
+      <PageHeader
+        eyebrow={`Counsellor workspace · ${group.group_ref} · ${cohortShort(group.cohort)}`}
+        title={group.name}
+        description={`${fmtDate(group.scheduled_date)}${group.start_time ? ` · ${fmtTime(group.start_time)}–${fmtTime(group.end_time)}` : ""} · ${isOnline ? "Online" : group.venue || "Venue TBC"} · ${memberCount} students`}
+        actions={
+          <>
+            <Chip tone={toneFor(group.status)} dot className="text-[10px]">
+              {labelFor(group.status)}
+            </Chip>
+            <Chip tone={isOnline ? "info" : "violet"} className="text-[10px]">
+              {isOnline ? "Online" : "Offline"}
+            </Chip>
+          </>
+        }
+      />
 
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="p-3 sm:p-4">
           <GroupSession
             group={group}

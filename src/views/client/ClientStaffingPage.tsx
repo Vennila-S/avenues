@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { useClient } from "@/components/client/ClientProvider";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -45,11 +46,10 @@ function ClientStaffingPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Counselling, Career Cell & mentorship"
         title="Counsellor staffing and utilisation"
-        description="Whether adequate counselling personnel are available to support delivery. Counsellors are shown by reference only; the client cannot create, reassign or manage accounts."
         actions={
           <DataDownload
             name="Counsellor workload summary"

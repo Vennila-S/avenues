@@ -154,7 +154,7 @@ function CounsellorStudentReportPage() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {tab === "assessment" && (
         <>
       <AssessmentReportSection

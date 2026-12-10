@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Link } from "@/lib/router";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Panel, Segmented, Chip, EmptyRow } from "@/components/counsellor/ui";
+import { InsetList, insetListRowClass } from "@/components/common/InsetList";
 import { fmtDate, fmtTime, isBeforeToday, isToday, labelFor, toneFor } from "@/lib/counsellor";
+import { cn } from "@/lib/utils";
 
 const FILTERS = [
   { key: "today", label: "Today" },
@@ -38,7 +40,6 @@ export function SchedulePanel({ schedule }) {
           options={FILTERS.map((item) => ({ ...item, count: counts[item.key] }))}
           value={filter}
           onChange={setFilter}
-          className="rounded-md p-0.5"
         />
       }
       bodyClassName="px-3 py-2.5"
@@ -53,21 +54,18 @@ export function SchedulePanel({ schedule }) {
           }
         />
       ) : (
-        <ul className="divide-y divide-border/70">
+        <InsetList>
           {items.slice(0, 6).map((item) => (
-            <li key={item.key} className="first:pt-0">
-              <Link
-                to={item.href}
-                className="flex flex-wrap items-start justify-between gap-3 py-2.5 transition-colors hover:text-primary"
-              >
-                <div className="min-w-0">
+            <li key={item.key}>
+              <Link to={item.href} className={cn(insetListRowClass, "flex-wrap justify-between")}>
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Chip tone={item.tone}>{item.kind}</Chip>
                     <Chip tone={toneFor(item.status)} dot>
                       {labelFor(item.status)}
                     </Chip>
                   </div>
-                  <p className="mt-1 truncate text-[12.5px] font-medium">{item.title}</p>
+                  <p className="mt-1 truncate text-[12.5px] font-semibold text-[#4A2410]">{item.title}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{item.subtitle}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[10.5px] text-muted-foreground">
                     <span>{fmtDate(item.date)}</span>
@@ -78,13 +76,13 @@ export function SchedulePanel({ schedule }) {
                     </span>
                   </p>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-[10.5px] font-medium text-foreground">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#B35D2D]/35 bg-[#FFF8F0] px-2 py-1 text-[10.5px] font-semibold text-[#4A2410]">
                   Open details <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </span>
               </Link>
             </li>
           ))}
-        </ul>
+        </InsetList>
       )}
     </Panel>
   );

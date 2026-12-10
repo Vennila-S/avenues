@@ -388,9 +388,9 @@ export default function StudentDashboardView() {
               ? topCareers.map((career, idx) => (
                   <div
                     key={career.id}
-                    className="flex items-center gap-3 rounded-xl avenues-inset-card px-3 py-2.5"
+                    className="avenues-inset-card flex items-center gap-3 rounded-2xl px-3 py-2.5"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/60 text-xs font-bold text-[#4A2410]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#B35D2D]/30 bg-[#F5F1EC] text-xs font-bold text-[#4A2410]">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -405,9 +405,9 @@ export default function StudentDashboardView() {
               : [1, 2, 3, 4, 5].map((n) => (
                   <div
                     key={n}
-                    className="flex items-center gap-3 rounded-xl avenues-inset-card px-3 py-2.5"
+                    className="avenues-inset-card flex items-center gap-3 rounded-2xl px-3 py-2.5"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/50 text-xs font-bold text-[#4A2410]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#B35D2D]/30 bg-[#F5F1EC] text-xs font-bold text-[#4A2410]">
                       {n}
                     </span>
                     <div className="min-w-0 flex-1">

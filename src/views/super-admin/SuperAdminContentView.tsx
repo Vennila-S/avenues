@@ -44,6 +44,7 @@ import {
   type CounsellorContentKind,
 } from "@/lib/counsellor-content";
 import {
+  CORE_QUESTION_LANGUAGES,
   deleteBankQuestion,
   downloadQuestionTemplate,
   exportLanguageQuestionsCsv,
@@ -82,7 +83,7 @@ export default function SuperAdminContentView() {
   // Language-wise Assessment Questions state
   const [selectedLang, setSelectedLang] = useState("English");
   const [customLangInput, setCustomLangInput] = useState("");
-  const [languages, setLanguages] = useState<string[]>(["English", "Khasi", "Garo", "Hindi"]);
+  const [languages, setLanguages] = useState<string[]>([...CORE_QUESTION_LANGUAGES]);
   const [questions, setQuestions] = useState<BankQuestion[]>([]);
   const [qTypeFilter, setQTypeFilter] = useState("all");
   const [qQuery, setQQuery] = useState("");

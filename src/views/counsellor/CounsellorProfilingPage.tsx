@@ -5,6 +5,7 @@ import { Link } from "@/lib/router";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
+import { PageHeader } from "@/components/common/PageHeader";
 import { MacroProfilingBoard } from "@/components/counsellor/profiling/MacroProfilingBoard";
 import { ProfilingGroupsPanel } from "@/components/counsellor/profiling/ProfilingGroupsPanel";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
@@ -20,29 +21,30 @@ export default function CounsellorProfilingPage() {
   );
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
-        <div className="min-w-0">
-          <h1 className="font-heading text-[20px] font-semibold tracking-tight">Profiling</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Segmented
-            options={[
-              { key: "profiles", label: "Profiles", count: studentsQ.items.length },
-              { key: "groups", label: "Groups", count: groupsQ.items.filter((g) => g.status !== "archived").length },
-            ]}
-            value={tab}
-            onChange={(key) => setTab(key as "profiles" | "groups")}
-            className="rounded-md p-0.5"
-          />
-          <Link
-            to="/counsellor/groups/new"
-            className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Create group session
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title="Profiling"
+        actions={
+          <>
+            <Segmented
+              options={[
+                { key: "profiles", label: "Profiles", count: studentsQ.items.length },
+                { key: "groups", label: "Groups", count: groupsQ.items.filter((g) => g.status !== "archived").length },
+              ]}
+              value={tab}
+              onChange={(key) => setTab(key as "profiles" | "groups")}
+              className="rounded-md p-0.5"
+            />
+            <Link
+              to="/counsellor/groups/new"
+              className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Create group session
+            </Link>
+          </>
+        }
+      />
 
       <OfflineNotice label="You are offline. Profile and group changes need a connection to save." />
 

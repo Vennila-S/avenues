@@ -4,7 +4,8 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DrilldownTable } from "@/components/client/DrilldownTable";
 import { ExportButtons } from "@/components/client/ExportButtons";
-import { Card, CardHead, Chip, PageTitle, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { num, pct } from "@/lib/client-model";
 
 function Figure({ label, value, hint, tone }) {
@@ -23,11 +24,10 @@ function ClientRegistrationPage() {
   const { registration } = model;
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Registration & Programme Base"
         title="Registration and verification monitoring"
-        description="The Registration Base and the Programme Base are reported separately. Only verified eligible students enter the Programme Base used by every downstream indicator."
         actions={<ExportButtons annexureKey="registration_status" reportName="Student Registration Report" />}
       />
 

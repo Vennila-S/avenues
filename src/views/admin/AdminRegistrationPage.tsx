@@ -5,7 +5,8 @@ import { AdminFilterBar } from "@/components/admin/AdminFilterBar";
 import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { InstitutionProgress } from "@/components/admin/registration/InstitutionProgress";
 import { DiscrepancyQueue } from "@/components/admin/registration/DiscrepancyQueue";
-import { Card, CardHead, PageTitle, ProgressRow } from "@/components/client/ui";
+import { Card, CardHead, ProgressRow } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { MetricRow } from "@/components/admin/bits";
 import { num, pct } from "@/lib/admin-model";
 import { cn } from "@/lib/utils";
@@ -26,8 +27,8 @@ function AdminRegistrationPage() {
 
   return (
     <AdminRbacGate resourceKey="me_verification" title="Verification progress">
-      <div className="space-y-3">
-        <PageTitle title="Verification progress" />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Verification progress" />
 
         <AdminFilterBar />
 

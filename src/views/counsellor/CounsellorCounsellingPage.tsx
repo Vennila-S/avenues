@@ -92,8 +92,9 @@ function CounsellorCounsellingPage() {
   }, [requests, status, query]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="Counsellor workspace"
         title="Individual counselling"
         actions={
           !creating ? (

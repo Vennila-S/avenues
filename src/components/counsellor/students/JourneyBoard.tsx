@@ -17,7 +17,7 @@ export function JourneyBoard({ students }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <h3 className="font-heading text-[14px] font-semibold tracking-tight">Journey stages</h3>
+        <h3 className="font-heading text-[14px] font-semibold tracking-tight text-[#4A2410]">Journey stages</h3>
         <Chip tone="info" dot className="text-[10px]">
           {students.length}
         </Chip>
@@ -31,18 +31,19 @@ export function JourneyBoard({ students }) {
             return (
               <article
                 key={stage.key}
-                className="flex w-[188px] shrink-0 flex-col overflow-hidden rounded-[1.05rem] border border-border/90 bg-card shadow-[var(--surface-shadow-sm)]"
+                className="avenues-surface relative flex w-[188px] shrink-0 flex-col overflow-hidden"
               >
-                <header className="border-b border-border/70 bg-secondary/25 px-2.5 py-2.5">
+                <span className="absolute inset-y-0 left-0 w-1 bg-[#B35D2D]" aria-hidden="true" />
+                <header className="border-b border-[#B35D2D]/20 px-2.5 py-2.5 pl-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#4A2410]/70">
                       {stage.phase} · {step}
                     </span>
                     <Chip tone={stage.tone || "neutral"} className="px-1.5 py-0">
                       <span className="tabular-nums">{inStage.length}</span>
                     </Chip>
                   </div>
-                  <h4 className="mt-1.5 font-heading text-[12.5px] font-semibold leading-snug tracking-tight">
+                  <h4 className="mt-1.5 font-heading text-[12.5px] font-semibold leading-snug tracking-tight text-[#4A2410]">
                     {stage.label}
                   </h4>
                   <p className="mt-1 min-h-[2.4rem] text-[10px] leading-snug text-muted-foreground">{stage.hint}</p>
@@ -50,7 +51,7 @@ export function JourneyBoard({ students }) {
 
                 <div
                   className={cn(
-                    "flex min-h-[220px] flex-1 flex-col gap-1.5 p-2",
+                    "avenues-inset-canvas flex min-h-[220px] flex-1 flex-col gap-2 p-2 pl-3",
                     empty && "items-center justify-center",
                   )}
                 >
@@ -64,9 +65,11 @@ export function JourneyBoard({ students }) {
                         key={student.id}
                         to="/counsellor/students/$studentRef"
                         params={{ studentRef: student.student_ref || student.id }}
-                        className="block rounded-xl border border-border/80 bg-card px-2 py-1.5 shadow-[var(--surface-shadow-sm)] transition-colors hover:border-primary/40 hover:bg-secondary/35"
+                        className="avenues-inset-card block bg-white px-2.5 py-2 transition-shadow hover:shadow-[var(--surface-shadow)]"
                       >
-                        <p className="truncate text-[11.5px] font-medium leading-snug">{student.full_name}</p>
+                        <p className="truncate text-[11.5px] font-semibold leading-snug text-[#4A2410]">
+                          {student.full_name}
+                        </p>
                         <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
                           {cohortShort(student.cohort)}
                           {student.student_ref ? ` · ${student.student_ref}` : ""}

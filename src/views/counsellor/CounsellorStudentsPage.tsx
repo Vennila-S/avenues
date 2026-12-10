@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Segmented } from "@/components/counsellor/ui";
 import { StudentFilters, emptyFilters } from "@/components/counsellor/students/StudentFilters";
 import { StudentTable } from "@/components/counsellor/students/StudentTable";
@@ -135,30 +136,29 @@ function CounsellorStudentsPage() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
-        <div className="min-w-0">
-          <h1 className="font-heading text-[20px] font-semibold tracking-tight">Assigned students</h1>
-          <p className="text-[11px] text-muted-foreground">
-            {loading ? "Loading…" : `${caseload.length} in your scope`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <DownloadMenu onDownload={handleExport} busy={exporting} disabled={loading} />
-          <Link
-            to="/counsellor/groups/new"
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <Users className="h-3.5 w-3.5" aria-hidden="true" /> Plan group
-          </Link>
-          <Link
-            to="/counsellor/followups"
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
-          >
-            <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Follow-ups
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title="Assigned students"
+        description={loading ? "Loading…" : `${caseload.length} in your scope`}
+        actions={
+          <>
+            <DownloadMenu onDownload={handleExport} busy={exporting} disabled={loading} />
+            <Link
+              to="/counsellor/groups/new"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Plan group
+            </Link>
+            <Link
+              to="/counsellor/followups"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[11px] font-medium hover:border-primary/50 hover:text-primary"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Follow-ups
+            </Link>
+          </>
+        }
+      />
 
       <OfflineNotice />
 
@@ -176,13 +176,19 @@ function CounsellorStudentsPage() {
       </div>
 
       {view === "caseload" ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <StudentTable students={filtered} />
-        </div>
+        <section className="avenues-surface relative overflow-hidden">
+          <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
+          <div className="avenues-inset-card m-3 overflow-hidden sm:m-4">
+            <StudentTable students={filtered} />
+          </div>
+        </section>
       ) : (
-        <div className="rounded-[1.05rem] border border-border/90 bg-secondary/20 p-3.5 shadow-[var(--surface-shadow-sm)] sm:p-4">
-          <JourneyBoard students={filtered} />
-        </div>
+        <section className="avenues-surface relative overflow-hidden p-3.5 sm:p-4">
+          <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
+          <div className="pl-2 sm:pl-3">
+            <JourneyBoard students={filtered} />
+          </div>
+        </section>
       )}
     </div>
   );

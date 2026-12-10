@@ -21,6 +21,7 @@ import {
   ReportScopeFilters,
 } from "@/components/counsellor/reports/ReportExportBar";
 import { Segmented } from "@/components/counsellor/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { type ReportGeoFilters } from "@/lib/counsellorReportExports";
 import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -72,16 +73,13 @@ function CounsellorOverviewPage() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
-        <div className="min-w-0">
-          <h1 className="font-heading text-[20px] font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-[11px] text-muted-foreground">
-            Caseload snapshot · filters apply to every panel below
-          </p>
-        </div>
-        <DownloadMenu onDownload={handleExport} busy={exporting} disabled={overview.loading} />
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Counsellor workspace · Caseload"
+        title="Dashboard"
+        description="Caseload snapshot · filters apply to every panel below"
+        actions={<DownloadMenu onDownload={handleExport} busy={exporting} disabled={overview.loading} />}
+      />
 
       <OfflineNotice />
 
@@ -104,19 +102,19 @@ function CounsellorOverviewPage() {
       </div>
 
       {tab === "overview" ? (
-        <div className="space-y-3">
+        <div className="space-y-6">
           <KpiGrid kpis={overview.kpis} coverage={overview.coverage} />
           <CoveragePanel caseload={overview.caseload} />
-          <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
+          <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
             <SchedulePanel schedule={overview.schedule} />
-            <div className="space-y-3">
+            <div className="space-y-6">
               <PriorityPanel priority={overview.priority} />
               <AssessmentPanel assessment={overview.assessment} />
             </div>
           </div>
         </div>
       ) : (
-        <div className={cn("space-y-3")}>
+        <div className={cn("space-y-6")}>
           <StudentReportOverviewPanel caseload={overview.caseload} />
         </div>
       )}

@@ -6,7 +6,8 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileSpreadsheet, Fi
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, Segmented, Table, Td, btn, downloadBtn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, Segmented, Table, Td, btn, downloadBtn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { annexureMeta, downloadCsv, downloadMetadata, downloadWorkbook } from "@/lib/client-export";
 import { filtersSummary, num, prettyDateTime } from "@/lib/client-model";
 import { REPORTS, REPORT_CATEGORIES, annexuresForReport } from "@/lib/client-reports";
@@ -104,11 +105,10 @@ function ClientReportsPage() {
   const statusOf = (report) => statuses[report.key] || "idle";
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Reports & downloads"
         title="Reports, annexures and download history"
-        description="Every report is generated from the same filtered dataset as the dashboards. Each one ships with its supporting data annexures in Excel and CSV."
         actions={
           <Chip tone="info">
             {model.meta.period.label} · {num(model.registration.base)} registration records

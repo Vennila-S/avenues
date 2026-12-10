@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { MacroProfilingBoard } from "@/components/counsellor/profiling/MacroProfilingBoard";
+import { PageHeader } from "@/components/common/PageHeader";
 import { getMockStore } from "@/lib/mockData";
 
 const ADMIN_COUNSELLOR_SESSION_KEY = "avenues.admin.macroMentorship.counsellor";
@@ -45,8 +46,8 @@ export default function AdminMacroMentorshipCreateGroupPage() {
 
   if (!counsellorEmail) {
     return (
-      <div className="space-y-3">
-        <p className="text-[13px] text-muted-foreground">Pick a counsellor first, then create a group.</p>
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Create group" description="Pick a counsellor first, then create a group." />
         <Link
           to="/admin/macro-mentorship"
           className="inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
@@ -58,19 +59,19 @@ export default function AdminMacroMentorshipCreateGroupPage() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-2.5">
-        <div className="min-w-0">
-          <Link
-            to="/admin/macro-mentorship"
-            search={{ counsellor: counsellorEmail }}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3 w-3" /> {counsellorName || "Counsellor"}
-          </Link>
-          <h1 className="mt-1 font-heading text-[20px] font-semibold tracking-tight">Create group</h1>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <Link
+        to="/admin/macro-mentorship"
+        search={{ counsellor: counsellorEmail }}
+        className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-3 w-3" /> {counsellorName || "Counsellor"}
+      </Link>
+      <PageHeader
+        eyebrow="Admin workspace · Macro Mentorship"
+        title="Create group"
+        description={counsellorName || counsellorEmail}
+      />
 
       <MacroProfilingBoard
         user={user}

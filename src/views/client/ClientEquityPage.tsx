@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { useClient } from "@/components/client/ClientProvider";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -35,11 +36,10 @@ function ClientEquityPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Equity & access"
         title="Language, accessibility and coverage gaps"
-        description="Whether programme access is reaching every approved cohort and area. All figures are aggregate; no individual accessibility detail is shown."
         actions={
           <DataDownload
             name="Language coverage"

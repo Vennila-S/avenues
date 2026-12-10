@@ -16,6 +16,7 @@ import {
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { Loading } from "@/components/common/Loading";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Chip, EmptyRow } from "@/components/counsellor/ui";
 import { cohortShort, journeyLabel, labelFor, toneFor } from "@/lib/counsellor";
 import { effectiveMacroOf } from "@/lib/macroProfiling";
@@ -100,7 +101,6 @@ function hrefForSection(basePath: string, key: StudentSectionKey) {
 }
 
 export function StudentProfileChrome({ children }: { children: ReactNode }) {
-  const location = useLocation();
   const studentRef = useStudentProfileRef();
   const { studentsQ, student } = useStudentProfileRecord(studentRef);
   const activeKey = useStudentSectionTab();
@@ -130,7 +130,7 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
   const macro = effectiveMacroOf(student);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <Link
         to="/counsellor/students"
         className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
@@ -138,33 +138,29 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
         <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Assigned students
       </Link>
 
-      <div className="avenues-surface overflow-hidden ring-1 ring-border/60">
-        <div className={cn("bg-gradient-to-br px-4 py-3.5", profileThemeFor(String(ref)))}>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Student profile</p>
-              <h1 className="mt-0.5 font-heading text-[22px] font-semibold leading-tight tracking-tight">{student.full_name}</h1>
-              <p className="mt-1 text-[11.5px] text-muted-foreground">
-                {ref} · {cohortShort(student.cohort)} · {student.grade || "—"} · {student.school || "—"}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <Chip tone={toneFor(student.assessment_status)} dot className="bg-card/80 text-[10px] shadow-sm">
-                {labelFor(student.assessment_status)}
+      <PageHeader
+        eyebrow="Counsellor workspace · Student profile"
+        title={student.full_name}
+        description={`${ref} · ${cohortShort(student.cohort)} · ${student.grade || "—"} · ${student.school || "—"}`}
+        actions={
+          <>
+            <Chip tone={toneFor(student.assessment_status)} dot className="bg-card/80 text-[10px] shadow-sm">
+              {labelFor(student.assessment_status)}
+            </Chip>
+            <Chip tone="info" className="bg-card/80 text-[10px] shadow-sm">
+              {journeyLabel(student.journey_stage)}
+            </Chip>
+            {macro && (
+              <Chip tone="ember" className="bg-card/80 text-[10px] shadow-sm">
+                {macro.label}
               </Chip>
-              <Chip tone="info" className="bg-card/80 text-[10px] shadow-sm">
-                {journeyLabel(student.journey_stage)}
-              </Chip>
-              {macro && (
-                <Chip tone="ember" className="bg-card/80 text-[10px] shadow-sm">
-                  {macro.label}
-                </Chip>
-              )}
-            </div>
-          </div>
-        </div>
+            )}
+          </>
+        }
+      />
 
-        <div className="border-t border-border/70 px-2 py-2" role="tablist" aria-label="Student sections">
+      <div className="avenues-surface overflow-hidden ring-1 ring-border/60">
+        <div className={cn("border-b border-border/40 bg-gradient-to-br px-2 py-2", profileThemeFor(String(ref)))} role="tablist" aria-label="Student sections">
           <div className="avenues-tabs max-w-full">
             {STUDENT_SECTION_TABS.map((tab) => {
               const active = activeKey === tab.key;

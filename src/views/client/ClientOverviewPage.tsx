@@ -3,13 +3,15 @@
 import { Link } from "@/lib/router";
 import { FileDown, ShieldCheck } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Button } from "@/components/ui/button";
 import { KpiGrid } from "@/components/client/overview/KpiGrid";
 import { BaseSummary } from "@/components/client/overview/BaseSummary";
 import { ProgressOverview } from "@/components/client/overview/ProgressOverview";
 import { ParticipationSummary } from "@/components/client/overview/ParticipationSummary";
 import { ActivityFeed } from "@/components/client/overview/ActivityFeed";
 import { MonthlySummary } from "@/components/client/overview/MonthlySummary";
-import { Note, PageTitle, btn } from "@/components/client/ui";
+import { Note } from "@/components/client/ui";
 import { filtersSummary, prettyDateTime } from "@/lib/client-model";
 
 function ClientOverviewPage() {
@@ -17,38 +19,26 @@ function ClientOverviewPage() {
   const scopeLabel = (model.scope.districts || []).join(", ") || "East Khasi Hills District";
 
   return (
-    <div className="space-y-4">
-      <PageTitle
-        eyebrow="Programme overview"
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Client workspace · Programme overview"
         title={`${scopeLabel} · EKH-IYEP`}
-        description="Live monitoring of registration, verification, assessment, counselling and pathway delivery across the authorised programme scope."
+        description={`Reporting period ${model.meta.period.label} · Filters: ${filtersSummary(model.meta.filters, model.meta.period)} · Updated ${prettyDateTime(model.meta.generatedAt)}`}
         actions={
           <>
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-[10.5px] text-muted-foreground">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               Read-only
             </span>
-            <Link to="/client/reports" className={btn.primary}>
-              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-              Reports &amp; downloads
-            </Link>
+            <Button asChild>
+              <Link to="/client/reports">
+                <FileDown className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                Reports &amp; downloads
+              </Link>
+            </Button>
           </>
         }
       />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] text-muted-foreground">
-        <span>
-          Reporting period: <span className="font-semibold text-foreground">{model.meta.period.label}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          Filters: <span className="font-semibold text-foreground">{filtersSummary(model.meta.filters, model.meta.period)}</span>
-        </span>
-        <span className="text-border">|</span>
-        <span>
-          Data last updated: <span className="font-semibold text-foreground">{prettyDateTime(model.meta.generatedAt)}</span>
-        </span>
-      </div>
 
       <KpiGrid />
 

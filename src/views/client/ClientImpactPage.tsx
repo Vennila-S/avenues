@@ -5,7 +5,8 @@ import { FileDown } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { BarList } from "@/components/client/charts";
-import { Card, CardHead, Chip, Note, PageTitle, ProgressRow, Table, Td, btn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Note, ProgressRow, Table, Td, btn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { num, pct, prettyDateTime } from "@/lib/client-model";
 import { KpiFigure } from "@/components/common/KpiFigure";
 
@@ -35,11 +36,10 @@ function ClientImpactPage() {
   const pathway = impact.pathway;
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Programme impact"
         title="Consolidated programme performance"
-        description="Outputs, participation and short-term outcomes from recorded programme data. Longer-term progression is reported only where evidence exists."
         actions={
           <Link to="/client/report-preview" search={{ report: "impact" }} className={btn.primary}>
             <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -164,7 +164,15 @@ function ClientImpactPage() {
           title="Pathway planning and follow-through"
           description="Plan generation is a programme output. It is not evidence that a student entered or completed the recommended pathway."
         />
-        <Table head={["Stage", "Count", "Denominator", "Percent"]} minWidth={520}>
+        <Table
+          head={[
+            { key: "stage", label: "Stage" },
+            { key: "count", label: "Count", align: "right" },
+            { key: "denominator", label: "Denominator", align: "right" },
+            { key: "percent", label: "Percent", align: "right" },
+          ]}
+          minWidth={520}
+        >
           {[
             { stage: "Eligible for pathway planning", count: pathway.eligible, denominator: pathway.eligible },
             { stage: "Plans generated", count: pathway.generated, denominator: pathway.eligible },
