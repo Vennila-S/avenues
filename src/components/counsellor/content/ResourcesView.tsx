@@ -1,55 +1,54 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRight, FileBarChart } from "lucide-react";
-import { PageHeader } from "@/components/common/PageHeader";
-import { Chip } from "@/components/counsellor/ui";
+import { useEffect, useMemo, useState } from "react";
+import { BookMarked } from "lucide-react";
 import { getContentRows, type ContentRow } from "@/lib/counsellor-content";
+import { LibraryPage } from "./LibraryChrome";
+import { LibraryKpiGrid } from "./LibraryKpiGrid";
 
 export function ResourcesView() {
   const [rows, setRows] = useState<ContentRow[]>([]);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     setRows(getContentRows("resource"));
   }, []);
 
-  return (
-    <div className="space-y-5">
-      <PageHeader
-        eyebrow="Guidance library"
-        title="Resources"
-        description="Research and guides for your practice — career landscape reports for counselling conversations."
-        actions={<Chip tone="ember">{rows.length} guides</Chip>}
-      />
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((row) =>
+      [row.title, row.description, row.category, row.editionLine].join(" ").toLowerCase().includes(q),
+    );
+  }, [rows, query]);
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {rows.map((row) => (
-          <article
-            key={row.id}
-            className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40"
-          >
-            <div className="flex aspect-[16/9] items-center justify-center bg-secondary brand-grain">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-primary">
-                <FileBarChart className="h-5 w-5" />
-              </span>
-            </div>
-            <div className="px-4 py-3.5">
-              {row.category ? <Chip tone="neutral">{row.category}</Chip> : null}
-              <h2 className="mt-2 font-heading text-[14px] font-semibold tracking-tight">{row.title}</h2>
-              <p className="mt-1.5 line-clamp-3 text-[11.5px] leading-relaxed text-muted-foreground">
-                {row.description}
-              </p>
-              {row.editionLine ? (
-                <p className="mt-2 text-[10.5px] font-medium text-foreground/70">{row.editionLine}</p>
-              ) : null}
-              <p className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-medium text-primary">
-                View guide
-                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
+  const items = filtered.map((row) => ({
+    id: row.id,
+    title: row.title || "Resource",
+    subtitle: row.editionLine || "—",
+    badge: row.category || "Resource",
+    mediaKey: row.title || row.id,
+    preview: row.description,
+    meta: [
+      { label: "Category", value: row.category },
+      { label: "Edition", value: row.editionLine },
+      { label: "Slug", value: row.slug },
+    ],
+    details: [{ label: "Description", value: row.description }],
+  }));
+
+  return (
+    <LibraryPage
+      eyebrow="Guidance library"
+      title="Resources"
+      description="Career landscape reports and prep guides — cover-style KPI cards matching CMC partner Resources."
+      total={rows.length}
+      shown={filtered.length}
+      search={query}
+      onSearch={setQuery}
+      searchPlaceholder="Search guides and resources…"
+    >
+      <LibraryKpiGrid items={items} icon={BookMarked} emptyTitle="No resources found" />
+    </LibraryPage>
   );
 }

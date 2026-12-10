@@ -173,14 +173,13 @@ export const WORKSPACE_NAV = {
         ],
       },
       {
-        label: "Explore & simulate",
+        label: "Explore",
         items: [
           { label: "Career library", icon: Compass, to: "/student/careers", rbacKey: "content_library" },
-          { label: "Career simulation", icon: Sparkles, to: "/student/simulation", rbacKey: "content_library" },
           { label: "College library", icon: Landmark, to: "/student/colleges", rbacKey: "content_library" },
           { label: "Entrance exams", icon: ListChecks, to: "/student/exams", rbacKey: "content_library" },
           { label: "Scholarships", icon: Banknote, to: "/student/scholarships", rbacKey: "content_library" },
-          { label: "Skills & resources", icon: BookOpen, to: "/student/resources", rbacKey: "content_library" },
+          { label: "Resources", icon: BookMarked, to: "/student/resources", rbacKey: "content_library" },
         ],
       },
     ],

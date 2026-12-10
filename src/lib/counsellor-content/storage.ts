@@ -1,7 +1,7 @@
 import { getSeedMockRows } from "./mockData";
 import type { ContentRow, CounsellorContentKind } from "./types";
 
-const PREFIX = "avenues_counsellor_content_v2:";
+const PREFIX = "avenues_counsellor_content_v3:";
 
 function key(kind: CounsellorContentKind) {
   return `${PREFIX}${kind}`;
