@@ -1,8 +1,8 @@
-import { StudentCollegesView } from "@/views/student/StudentExploreViews";
+import { CollegeCatalogHome } from "@/components/career-library";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "College Library · Student · Avenues" };
 
 export default function Page() {
-  return <StudentCollegesView />;
+  return <CollegeCatalogHome basePath="/student/colleges" />;
 }

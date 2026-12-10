@@ -277,6 +277,17 @@
     width: min(20rem, calc(100vw - 1.5rem));
   }
 
+  /* CMC-style Career Library cards */
+  .avenues-cl-card {
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+
+  .avenues-cl-card:hover {
+    border-color: #94c45f;
+    transform: translateY(-0.35rem);
+    box-shadow: 0 8px 25px -5px rgb(26 54 93 / 0.25), 0 15px 35px -10px rgb(26 54 93 / 0.2);
+  }
+
   .avenues-brand-logo {
     height: 44px !important;
     width: 68px !important;

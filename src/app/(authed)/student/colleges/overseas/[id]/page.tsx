@@ -1,0 +1,9 @@
+import { CollegeCatalogDetail } from "@/components/career-library";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Overseas University · Student · Avenues" };
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <CollegeCatalogDetail basePath="/student/colleges" scope="overseas" id={id} />;
+}
