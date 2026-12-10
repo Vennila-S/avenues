@@ -100,7 +100,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
           <p className={cn("px-1 pb-1 text-[11px] font-normal leading-snug", shellSidebarMuted)}>
             Only M&amp;E uploads student ID proofs and promotes records into the Programme Base.
           </p>
-          <button
+          {/* <button
             type="button"
             onClick={() => {
               resetAllDemoData();
@@ -110,7 +110,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
             className={shellSidebarAction}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
-          </button>
+          </button> */}
           <ShellAccount
             name={(user as { full_name?: string })?.full_name}
             email={(user as { email?: string })?.email}

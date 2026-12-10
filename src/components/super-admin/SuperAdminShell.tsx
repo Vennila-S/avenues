@@ -93,7 +93,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
         </nav>
 
         <div className="mt-4 space-y-1 border-t border-sidebar-border pt-3">
-          <button
+          {/* <button
             type="button"
             onClick={() => {
               resetAllDemoData();
@@ -103,7 +103,7 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
             className={shellSidebarAction}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo data
-          </button>
+          </button> */}
           <ShellAccount
             name={actorName || user?.full_name}
             email={user?.email}
