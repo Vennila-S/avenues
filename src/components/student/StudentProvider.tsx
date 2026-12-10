@@ -96,25 +96,26 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       (s: any) => s.student_ref === studentRef || String(s.student_email || "").toLowerCase() === studentEmail,
     );
 
+    // Pending counselling requests stay separate — never invent shadow Session rows from them.
     const requests = (store.CounsellingRequest || []).filter(
       (r: any) => r.student_ref === studentRef || String(r.student_email || "").toLowerCase() === studentEmail,
     );
 
-    // Strip confidential counsellor-only fields and merge Counsellor-updated CounsellingRequest statuses/schedules into sessions
-    const sanitizedSessions = rawSessions.map((s: any) => {
+    // Only real Session rows. Enrich from linked request when request_ref matches; do not invent session_ref === request_ref.
+    const sessions = rawSessions.map((s: any) => {
       const { confidential_note: _c1, confidential_notes: _c2, ...safe } = s;
-      const linkedReq = requests.find(
-        (r: any) =>
-          (safe.request_ref && r.request_ref === safe.request_ref) ||
-          (safe.focus && r.presenting_concern === safe.focus),
-      );
+      const linkedReq = safe.request_ref
+        ? requests.find((r: any) => r.request_ref === safe.request_ref)
+        : null;
       const reqStatus = linkedReq?.status;
       const mergedStatus =
         reqStatus === "closed"
           ? "cancelled"
           : reqStatus === "acknowledged" || reqStatus === "under_review"
             ? "requested"
-            : reqStatus || safe.status;
+            : reqStatus === "escalated"
+              ? "escalated"
+              : reqStatus || safe.status;
       const mergedDate = linkedReq?.appointment_date
         ? `${linkedReq.appointment_date}T${linkedReq.start_time || "10:30"}:00.000Z`
         : safe.scheduled_for;
@@ -124,46 +125,26 @@ export function StudentProvider({ children }: { children: ReactNode }) {
           : "in_person"
         : safe.mode;
       const mergedVenue =
-        linkedReq?.meeting_link || linkedReq?.venue || safe.venue_or_link || (mergedMode === "video" ? "https://meet.avenues.demo/ekh-session" : "District Career Cell");
+        linkedReq?.meeting_link ||
+        linkedReq?.venue ||
+        safe.venue_or_link ||
+        (mergedMode === "video" ? "https://meet.avenues.demo/ekh-session" : "District Career Cell");
       return {
         ...safe,
-        request_ref: safe.request_ref || linkedReq?.request_ref || safe.id?.toUpperCase(),
-        session_ref: safe.session_ref || linkedReq?.request_ref || safe.id?.toUpperCase(),
+        request_ref: safe.request_ref || "",
+        session_ref: safe.session_ref || safe.id,
         status: mergedStatus,
         scheduled_for: mergedDate,
         mode: mergedMode,
         venue_or_link: mergedVenue,
         permitted_summary: linkedReq?.session_summary || safe.permitted_summary || "",
         recommendations: linkedReq?.recommendations || safe.recommendations || "",
-        discussion_points: splitLines(linkedReq?.discussion_points || linkedReq?.session_summary || safe.discussion_points || safe.permitted_summary),
+        discussion_points: splitLines(
+          linkedReq?.discussion_points || linkedReq?.session_summary || safe.discussion_points || safe.permitted_summary,
+        ),
         next_steps: normalizeNextSteps(linkedReq?.next_steps || safe.next_steps),
       };
     });
-
-    const fromRequests = requests
-      .filter((r: any) => !sanitizedSessions.some((s: any) => s.request_ref === r.request_ref || s.focus === r.presenting_concern))
-      .map((r: any) => ({
-        id: `ses-req-${r.id}`,
-        session_ref: r.request_ref || r.id,
-        request_ref: r.request_ref,
-        student_id: r.student_id,
-        student_email: r.student_email,
-        student_ref: r.student_ref,
-        counsellor_name: r.counsellor_name || DEMO_COUNSELLOR_NAME,
-        counsellor_email: r.counsellor_email || DEMO_COUNSELLOR,
-        focus: r.presenting_concern || r.objective || "1-on-1 counselling session",
-        status: r.status === "closed" ? "cancelled" : r.status === "acknowledged" || r.status === "under_review" ? "requested" : r.status || "requested",
-        scheduled_for: `${r.appointment_date || r.request_date || new Date().toISOString().slice(0, 10)}T${r.start_time || "10:30"}:00.000Z`,
-        mode: r.mode === "online" || r.mode === "video" ? "video" : "in_person",
-        venue_or_link: r.meeting_link || r.venue || (r.mode === "online" || r.mode === "video" ? `https://meet.avenues.demo/${String(r.request_ref || "ekh").toLowerCase()}` : "District Career Cell"),
-        permitted_summary: r.session_summary || "",
-        discussion_points: splitLines(r.discussion_points || r.session_summary),
-        recommendations: r.recommendations || "",
-        next_steps: normalizeNextSteps(r.next_steps),
-        career_roadmap: [],
-      }));
-
-    const sessions = [...sanitizedSessions, ...fromRequests];
 
     const guidance = (store.GuidanceRecord || []).filter(
       (g: any) => g.student_ref === studentRef || String(g.student_email || "").toLowerCase() === studentEmail,

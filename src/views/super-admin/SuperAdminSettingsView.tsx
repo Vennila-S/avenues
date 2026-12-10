@@ -58,10 +58,9 @@ export default function SuperAdminSettingsView() {
             target.verification_note = `Unlocked for re-verification by Super Admin (${item.detail || "correction approved"})`;
           }
           syncAdminStudentsFromStudents(store);
-          const adminRow = (store._adminStudents || []).find((s: any) => s.ref === item.student_ref);
-          if (adminRow) {
-            adminRow.quality = {
-              ...(adminRow.quality || {}),
+          if (target) {
+            target.quality = {
+              ...(target.quality || {}),
               status: "reverification",
               reverification: true,
             };

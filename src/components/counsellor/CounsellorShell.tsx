@@ -37,7 +37,7 @@ import { fmtDateTime, isBeforeToday, scopedStudents } from "@/lib/counsellor";
 import { SyncProvider, useSync } from "@/components/counsellor/SyncStatus";
 import { StudentSearch } from "@/components/counsellor/StudentSearch";
 import { RestrictedBlock } from "@/components/client/ui";
-import { homePathFor, workspaceOf } from "@/lib/workspaces";
+import { WORKSPACE_NAV, homePathFor, workspaceOf } from "@/lib/workspaces";
 import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import {
@@ -52,34 +52,7 @@ import {
   shellSidebarMuted,
 } from "@/lib/shellStyles";
 
-const NAV = [
-  {
-    label: "Workspace",
-    items: [
-      { label: "Overview", to: "/counsellor", icon: LayoutDashboard, exact: true },
-      { label: "Assigned students", to: "/counsellor/students", icon: Users, rbacKey: "student_records_view" },
-      { label: "Profiling", to: "/counsellor/profiling", icon: Layers3, rbacKey: "assessments_manage" },
-      { label: "Sessions", to: "/counsellor/sessions", icon: CalendarClock, rbacKey: "counselling_notes" },
-      { label: "Group counselling", to: "/counsellor/groups", icon: Users, rbacKey: "counselling_notes" },
-      { label: "Individual counselling", to: "/counsellor/counselling", icon: ClipboardList, rbacKey: "counselling_notes" },
-      { label: "Pathway & stream guidance", to: "/counsellor/guidance", icon: Compass, rbacKey: "counselling_notes" },
-      { label: "Follow-ups & mentorship", to: "/counsellor/followups", icon: CalendarDays, rbacKey: "counselling_notes" },
-      { label: "Edit report", to: "/counsellor/edit-report", icon: Map, rbacKey: "assessments_manage" },
-    ],
-  },
-  {
-    label: "Libraries",
-    items: [
-      { label: "Exam Corner", to: "/counsellor/exam-corner", icon: FileCheck, rbacKey: "content_library" },
-      { label: "Scholarships", to: "/counsellor/scholarships", icon: GraduationCap, rbacKey: "content_library" },
-      { label: "Career Library", to: "/counsellor/career-library", icon: Library, rbacKey: "content_library" },
-      { label: "College Library", to: "/counsellor/college-library", icon: Building2, rbacKey: "content_library" },
-      { label: "Overseas College Library", to: "/counsellor/overseas-library", icon: Globe, rbacKey: "content_library" },
-      { label: "Resources", to: "/counsellor/resources", icon: BookMarked, rbacKey: "content_library" },
-    ],
-  },
-  { label: "Programme", items: [{ label: "Reports & monitoring", to: "/counsellor/reports", icon: BookOpen, rbacKey: "programme_settings" }] },
-];
+const NAV = WORKSPACE_NAV.counsellor.groups;
 
 const SYNC_COPY = {
   synced: { label: "Synced", tone: "text-emerald-700", ring: "bg-emerald-500" },
@@ -351,7 +324,7 @@ function Frame({ children }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [mobileNav, setMobileNav] = useState(false);
 
-  if (user && !["counsellor", "admin", "super_admin"].includes(workspaceOf(user))) {
+  if (user && workspaceOf(user) !== "counsellor") {
     return (
       <div className={cn(shellMain, "flex items-center justify-center px-4 py-12")}>
         <div className="w-full max-w-lg space-y-4">

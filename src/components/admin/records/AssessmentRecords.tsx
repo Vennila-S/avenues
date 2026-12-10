@@ -29,8 +29,8 @@ export function AssessmentRecords() {
         <tbody>
           {students.map((student) => (
             <tr key={student.id} className="hover:bg-secondary/40">
-              <td className="border-b border-border/60 px-3 py-2 text-[11px] font-medium">{student.ref}</td>
-              <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.name}</td>
+              <td className="border-b border-border/60 px-3 py-2 text-[11px] font-medium">{student.student_ref || student.ref}</td>
+              <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.full_name || student.name}</td>
               <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.institution}</td>
               <td className="border-b border-border/60 px-3 py-2 text-[11px]">{COHORT_LABEL[student.cohort] || "—"}</td>
               <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.assessment_status).replace(/_/g, " ")}</td>
@@ -38,7 +38,7 @@ export function AssessmentRecords() {
                 {student.assessment_completed_on ? formatDate(student.assessment_completed_on, "d MMM yyyy") : "—"}
               </td>
               <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.report_available ? "Generated" : "Not generated"}</td>
-              <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.profile || "Not recorded"}</td>
+              <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.profile || student.interest_cluster || "Not recorded"}</td>
             </tr>
           ))}
         </tbody>

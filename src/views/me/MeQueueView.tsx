@@ -18,31 +18,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 import { SCHOOLS } from "@/lib/mockData";
 import { registerStudentRecord, reviewStudentByME, updateStudentByME } from "@/lib/demoStoreOps";
+import { softArchiveStudent, restoreArchivedStudent } from "@/lib/admin-fns";
+import { AGE_BAND_LABEL, AGE_BANDS, ageGroupFromDob, REGISTRATION_LABEL } from "@/lib/studentFields";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
+import { getMockStore } from "@/lib/mockData";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 
 const STATUS_LABEL: Record<string, string> = {
+  ...REGISTRATION_LABEL,
   submitted: "Submitted (Pending)",
-  pending_verification: "Under review",
-  resubmitted: "Resubmitted",
   verified: "Verified (Prog. Base)",
   returned: "Returned",
-  rejected: "Rejected",
-  exception: "Exception",
 };
-
-function computeAgeGroup(dob?: string) {
-  if (!dob) return "unknown";
-  const year = Number(String(dob).slice(0, 4));
-  if (!Number.isFinite(year) || year < 1980) return "unknown";
-  const age = 2026 - year;
-  if (age <= 15) return "13_15";
-  if (age <= 18) return "16_18";
-  return "19_plus";
-}
 
 export default function MeQueueView() {
   const { students, counts, meAudit, masterData, search: globalSearch, refresh } = useMe();
@@ -111,6 +101,8 @@ export default function MeQueueView() {
   const canVerify = hasRbacPermission(role, "me_verification", "approve");
   const canEditDetails = hasRbacPermission(role, "student_records_correct", "edit");
   const canCreateStudent = hasRbacPermission(role, "student_records_create", "create");
+  const canArchive = hasRbacPermission(role, "student_records_delete", "delete");
+  const [showArchived, setShowArchived] = useState(false);
 
   function openRecord(row: any) {
     setSelected(row);
@@ -125,15 +117,39 @@ export default function MeQueueView() {
       phone: row.phone || "",
       date_of_birth: row.date_of_birth || "",
       gender: row.gender || "female",
-      school: row.school || "",
+      school: row.institution || row.school || "",
       grade: row.grade || "",
       stream: row.stream || "General",
     });
     setEligChecks({
       idMatch: true,
-      schoolMatch: Boolean(row.school),
+      schoolMatch: Boolean(row.institution || row.school),
       noDuplicate: !row.duplicate_of && row.registration_status !== "exception",
     });
+  }
+
+  async function handleArchiveSelected() {
+    if (!selected || !canArchive) return;
+    if (!window.confirm("Archive student. Hidden from lists; can restore.")) return;
+    try {
+      await softArchiveStudent({ data: { studentId: selected.id } });
+      setSelected(null);
+      refresh();
+      toast.success(`Archived ${selected.student_ref}. Hidden from active lists.`);
+    } catch (error: any) {
+      toast.error(error?.message || "Could not archive student.");
+    }
+  }
+
+  async function handleRestore(studentId: string, studentRef: string) {
+    if (!canArchive) return;
+    try {
+      await restoreArchivedStudent({ data: { studentId } });
+      refresh();
+      toast.success(`Restored ${studentRef} to active lists.`);
+    } catch (error: any) {
+      toast.error(error?.message || "Could not restore student.");
+    }
   }
 
   useEffect(() => {
@@ -144,9 +160,13 @@ export default function MeQueueView() {
   }, [searchParams.student, students]);
 
   const effectiveQuery = (query || globalSearch).trim().toLowerCase();
+  const archivedStudents = useMemo(
+    () => (getMockStore().Student || []).filter((s: any) => s.archived),
+    [students, showArchived],
+  );
   const districts = [...new Set(students.map((s) => s.district).filter(Boolean))].sort();
   const blocks = [...new Set(students.map((s) => s.block).filter(Boolean))].sort();
-  const schools = [...new Set(students.map((s) => s.school).filter(Boolean))].sort();
+  const schools = [...new Set(students.map((s: any) => s.institution || s.school).filter(Boolean))].sort();
   const categories = [...new Set(students.map((s) => s.institution_category).filter(Boolean))].sort();
   const grades = [...new Set(students.map((s) => s.grade).filter(Boolean))].sort();
 
@@ -163,14 +183,15 @@ export default function MeQueueView() {
       .filter((row) => {
         const dateVal = String(statusFilter === "verified" ? row.verified_on || row.registered_on : row.registered_on || "").slice(0, 10);
         const isDup = Boolean(row.duplicate_of) || emailCountMap[String(row.email || "").toLowerCase()] > 1 || row.registration_status === "exception";
-        const ageGrp = computeAgeGroup(row.date_of_birth);
-        const text = `${row.full_name} ${row.student_ref} ${row.id} ${row.school} ${row.district} ${row.block} ${row.email} ${row.phone || ""}`.toLowerCase();
+        const ageGrp = ageGroupFromDob(row.date_of_birth);
+        const institution = row.institution || row.school || "";
+        const text = `${row.full_name} ${row.student_ref} ${row.id} ${institution} ${row.district} ${row.block} ${row.email} ${row.phone || ""}`.toLowerCase();
 
         const qOk = !effectiveQuery || text.includes(effectiveQuery);
         const sOk = statusFilter === "all" || row.registration_status === statusFilter;
         const dOk = districtFilter === "all" || row.district === districtFilter;
         const bOk = blockFilter === "all" || row.block === blockFilter;
-        const scOk = schoolFilter === "all" || row.school === schoolFilter;
+        const scOk = schoolFilter === "all" || institution === schoolFilter;
         const cOk = categoryFilter === "all" || row.institution_category === categoryFilter;
         const gOk = gradeFilter === "all" || row.grade === gradeFilter;
         const genOk = genderFilter === "all" || String(row.gender || "").toLowerCase() === genderFilter;
@@ -402,7 +423,7 @@ export default function MeQueueView() {
       phone: s.phone || "—",
       district: s.district || "—",
       block: s.block || "—",
-      school: s.school || "—",
+      school: s.institution || s.school || "—",
       institution_category: String(s.institution_category || "").replaceAll("_", " ") || "—",
       grade: s.grade || "—",
       gender: s.gender || "—",
@@ -525,7 +546,7 @@ export default function MeQueueView() {
                 label: "Age Group",
                 value: ageGroupFilter,
                 onChange: (v) => { setAgeGroupFilter(v); setPage(1); },
-                options: [{ value: "13_15", label: "13–15 years" }, { value: "16_18", label: "16–18 years" }, { value: "19_plus", label: "19+ years" }],
+                options: AGE_BANDS.map((band) => ({ value: band, label: AGE_BAND_LABEL[band] || band })),
               },
               {
                 key: "duplicate",
@@ -559,6 +580,60 @@ export default function MeQueueView() {
             filteredCount={visible.length}
             totalCount={students.length}
           />
+
+          {canArchive ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/20 px-4 py-2.5 text-xs">
+              <span className="text-muted-foreground">
+                Soft-archive hides students from active lists. Restore anytime from the archived list.
+              </span>
+              <Button size="sm" variant={showArchived ? "default" : "outline"} onClick={() => setShowArchived((v) => !v)}>
+                {showArchived ? "Hide archived" : `Show archived (${archivedStudents.length})`}
+              </Button>
+            </div>
+          ) : null}
+
+          {canArchive && showArchived ? (
+            <div className="overflow-x-auto rounded-xl border border-dashed">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead>
+                  <tr className="border-b text-xs text-muted-foreground">
+                    <th className="py-2 pr-3">Archived student</th>
+                    <th className="py-2 pr-3">Institution</th>
+                    <th className="py-2 pr-3">Archived</th>
+                    <th className="py-2">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {archivedStudents.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-xs text-muted-foreground">
+                        No archived students.
+                      </td>
+                    </tr>
+                  ) : (
+                    archivedStudents.map((row: any) => (
+                      <tr key={row.id} className="border-b last:border-0">
+                        <td className="py-2.5 pr-3">
+                          <p className="font-medium">{row.full_name}</p>
+                          <p className="text-xs text-muted-foreground">{row.student_ref}</p>
+                        </td>
+                        <td className="text-xs">{row.institution || row.school || "—"}</td>
+                        <td className="text-xs text-muted-foreground">
+                          {row.archived_at ? formatDateTime(row.archived_at) : "—"}
+                          {row.archived_by ? ` · ${row.archived_by}` : ""}
+                        </td>
+                        <td>
+                          <Button size="sm" variant="outline" onClick={() => handleRestore(row.id, row.student_ref)}>
+                            <RefreshCw className="mr-1 h-3.5 w-3.5" /> Restore
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
 
           {selectedIds.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5 text-xs">
@@ -626,7 +701,7 @@ export default function MeQueueView() {
                         <p className="text-xs text-muted-foreground">{row.student_ref} · {row.email}</p>
                       </td>
                       <td>
-                        <p className="text-xs font-medium">{row.school}</p>
+                        <p className="text-xs font-medium">{row.institution || row.school}</p>
                         <p className="text-xs text-muted-foreground">{row.district} · {row.block}</p>
                       </td>
                       <td className="text-xs capitalize">{row.grade} · {row.gender || "—"}</td>
@@ -697,7 +772,7 @@ export default function MeQueueView() {
 
               <TabsContent value="verify" className="space-y-4">
                 <div className="grid gap-2 rounded-xl bg-secondary/40 p-4 text-xs sm:grid-cols-3">
-                  <p><span className="text-muted-foreground">Institution</span><br /><strong>{selected.school}</strong></p>
+                  <p><span className="text-muted-foreground">Institution</span><br /><strong>{selected.institution || selected.school}</strong></p>
                   <p><span className="text-muted-foreground">District / Block</span><br /><strong>{selected.district} · {selected.block}</strong></p>
                   <p><span className="text-muted-foreground">Class / Stream</span><br /><strong>{selected.grade} · {selected.stream || "General"}</strong></p>
                   <p><span className="text-muted-foreground">DOB / Gender</span><br /><strong className="capitalize">{selected.date_of_birth} · {selected.gender || "—"}</strong></p>
@@ -788,7 +863,7 @@ export default function MeQueueView() {
                       <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                         <p><span className="text-muted-foreground">Student:</span> <strong>{selected.full_name} ({selected.student_ref})</strong></p>
                         <p><span className="text-muted-foreground">DOB:</span> <strong>{selected.date_of_birth}</strong></p>
-                        <p><span className="text-muted-foreground">Institution:</span> {selected.school}</p>
+                        <p><span className="text-muted-foreground">Institution:</span> {selected.institution || selected.school}</p>
                         <p><span className="text-muted-foreground">Uploaded:</span> {previewDoc.uploaded_by} · {previewDoc.uploaded_at}</p>
                       </div>
                     </div>
@@ -804,7 +879,7 @@ export default function MeQueueView() {
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="checkbox" checked={eligChecks.schoolMatch} onChange={(e) => setEligChecks((p) => ({ ...p, schoolMatch: e.target.checked }))} />
-                    <span>Institution ({selected.school}) and class ({selected.grade}) confirmed eligible</span>
+                    <span>Institution ({selected.institution || selected.school}) and class ({selected.grade}) confirmed eligible</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="checkbox" checked={eligChecks.noDuplicate} onChange={(e) => setEligChecks((p) => ({ ...p, noDuplicate: e.target.checked }))} />
@@ -846,6 +921,11 @@ export default function MeQueueView() {
                   <Button variant="outline" onClick={() => handleDecision("returned")}>Return for correction</Button>
                   <Button variant="destructive" onClick={() => handleDecision("rejected")}><XCircle className="mr-1 h-3.5 w-3.5" /> Reject</Button>
                   <Button onClick={() => handleDecision("verified")}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Verify &amp; issue code</Button>
+                  {canArchive ? (
+                    <Button variant="outline" onClick={handleArchiveSelected}>
+                      Archive student
+                    </Button>
+                  ) : null}
                 </DialogFooter>
               </TabsContent>
 

@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { requestOneOnOneSession, updateStudentAppointment } from "@/lib/demoStoreOps";
+import { downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
 import { downloadSessionReportPdf } from "@/lib/studentAssessmentEngine";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf } from "@/lib/reportExports";
 import { hasRbacPermission } from "@/lib/rbac";
@@ -131,7 +132,11 @@ export default function StudentCounsellingView() {
 
   async function handleDownloadSession(item: any, kind: "individual" | "group") {
     try {
-      await downloadSessionReportPdf(student, item, kind, activeGuidance);
+      if (kind === "individual") {
+        await downloadIndividualCounsellingReport(student, item, activeGuidance);
+      } else {
+        await downloadSessionReportPdf(student, item, "group", activeGuidance);
+      }
       toast.success(`Downloaded ${kind === "group" ? "group" : "1-on-1"} session report PDF`);
     } catch {
       toast.error("Could not generate session PDF");

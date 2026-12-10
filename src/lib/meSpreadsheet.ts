@@ -1,7 +1,13 @@
-export const STUDENT_REG_SAMPLE_CSV = `student_name,email_address,institution,district_name,block_name,institution_category,class_grade,stream,gender,date_of_birth,mobile
-Kyrshanlang Marwein,kyrshan.marwein@student.demo,Mylliem Higher Secondary School,East Khasi Hills,Mylliem,government,Class XI,Science,male,2008-03-19,9863011223
-Banri Khongwir,student@demo.avenues.local,Government Girls Higher Secondary School Shillong,East Khasi Hills,Shillong Urban,government,Class X,General,female,2009-07-12,9810000001
-Nida Warjri,nida.warjri@student.demo,Mawphlang Secondary School,East Khasi Hills,Mawphlang,government_aided,Class X,General,female,2009-09-04,9863044556`;
+export const STUDENT_REG_SAMPLE_CSV = `student_name,email_address,institution,district_name,block_name,institution_category,class_grade,stream,gender,date_of_birth,mobile,paper_submit
+Kyrshanlang Marwein,kyrshan.marwein@student.demo,Mylliem Higher Secondary School,East Khasi Hills,Mylliem,government,Class XI,Science,male,2008-03-19,9863011223,no
+Banri Khongwir,student@demo.avenues.local,Government Girls Higher Secondary School Shillong,East Khasi Hills,Shillong Urban,government,Class X,General,female,2009-07-12,9810000001,yes
+Nida Warjri,nida.warjri@student.demo,Mawphlang Secondary School,East Khasi Hills,Mawphlang,government_aided,Class X,General,female,2009-09-04,9863044556,no`;
+
+/** Parse yes/no paper-submit flags from bulk student upload columns. */
+export function parsePaperSubmitFlag(value: unknown): boolean {
+  const flag = String(value ?? "no").trim().toLowerCase();
+  return ["yes", "y", "true", "1", "paper"].includes(flag);
+}
 
 export const STUDENT_REG_FIELDS = [
   { key: "full_name", label: "Full Name *" },
@@ -15,6 +21,7 @@ export const STUDENT_REG_FIELDS = [
   { key: "gender", label: "Gender" },
   { key: "date_of_birth", label: "Date of Birth" },
   { key: "phone", label: "Phone / Mobile" },
+  { key: "paper_submit", label: "Paper submit (yes/no)" },
 ] as const;
 
 export const STUDENT_REG_TEMPLATE_COLS = [
@@ -29,6 +36,7 @@ export const STUDENT_REG_TEMPLATE_COLS = [
   { key: "gender", label: "gender" },
   { key: "date_of_birth", label: "date_of_birth" },
   { key: "mobile", label: "mobile" },
+  { key: "paper_submit", label: "paper_submit" },
 ];
 
 export const STUDENT_REG_TEMPLATE_ROWS = [
@@ -44,6 +52,7 @@ export const STUDENT_REG_TEMPLATE_ROWS = [
     gender: "male",
     date_of_birth: "2008-03-19",
     mobile: "9863011223",
+    paper_submit: "no",
   },
 ];
 
@@ -62,6 +71,7 @@ export function autoDetectStudentColumns(headers: string[]) {
     gender: findCol(["gender", "sex"]),
     date_of_birth: findCol(["dob", "birth", "date_of_birth"]),
     phone: findCol(["phone", "mobile"]),
+    paper_submit: findCol(["paper_submit", "paper submit", "papersubmit", "submit_mode"]),
   };
 }
 

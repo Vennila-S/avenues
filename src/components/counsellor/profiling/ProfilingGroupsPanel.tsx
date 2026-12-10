@@ -171,7 +171,7 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
         {visible.length === 0 ? (
           <EmptyRow
             title="No profiling groups yet"
-            description="On the Profiles tab, select students who share a macro and the same district, block and institution, then save a named group."
+            description="On the Profiles tab, select students who share any one filter — macro, district, block, institution or cohort — then save a named group."
           />
         ) : (
           <>
