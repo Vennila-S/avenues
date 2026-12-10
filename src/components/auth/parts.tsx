@@ -9,6 +9,7 @@ import { returnToSearch } from "@/lib/authReturnTo";
 
 // Small pieces the auth pages share.
 
+/** @param {{ children?: import("react").ReactNode }} props */
 export function AuthError({ children }) {
   if (!children) return null;
   return (

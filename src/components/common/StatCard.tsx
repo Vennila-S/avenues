@@ -9,9 +9,9 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "em
 
   const body = (
     <>
-      <span className={cn("absolute inset-y-0 left-0 w-1.5", styles.bar)} aria-hidden="true" />
+      <span className={cn("absolute inset-y-0 left-0 w-2", styles.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-3">
-        <p className={cn("min-w-0 break-words text-[0.75rem] font-semibold uppercase tracking-[0.12em]", styles.label)}>
+        <p className={cn("min-w-0 break-words text-[0.65rem] font-semibold uppercase tracking-[0.11em] leading-snug", styles.label)}>
           {label}
         </p>
         {Icon && (
@@ -20,11 +20,11 @@ export function StatCard({ label, value, hint, icon: Icon, className, tone = "em
           </span>
         )}
       </div>
-      <p className="mt-2 break-words font-heading text-[1.1rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:mt-3 sm:text-[1.55rem]">
+      <p className="mt-2 break-words font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:mt-2.5 sm:text-[1.25rem]">
         {value}
       </p>
       {hint && (
-        <p className="mt-1.5 line-clamp-2 break-words text-[0.7rem] font-medium leading-snug text-foreground/65 sm:mt-2 sm:text-[0.8125rem]">
+        <p className="mt-1.5 line-clamp-2 break-words text-[0.65rem] font-medium leading-snug text-foreground/65 sm:text-[0.72rem]">
           {hint}
         </p>
       )}

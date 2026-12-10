@@ -37,15 +37,15 @@ export function KpiCards() {
               surface.card,
             )}
           >
-            <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
-            <p className={cn("pl-2 text-[9.5px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+            <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
+            <p className={cn("pl-2 text-[0.65rem] font-semibold uppercase leading-snug tracking-[0.11em]", surface.label)}>
               {card.label}
             </p>
-            <p className="mt-2.5 pl-2 font-heading text-[26px] font-semibold leading-none tracking-tight text-foreground tabular-nums">
+            <p className="mt-2 pl-2 font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.25rem]">
               {num(card.value)}
             </p>
-            <p className="mt-1.5 pl-2 text-[10.5px] font-medium leading-snug text-foreground/65">{card.sub}</p>
-            <span className="mt-auto flex items-center gap-1 pl-2 pt-3 text-[10.5px] font-semibold text-primary">
+            <p className="mt-1.5 pl-2 text-[0.65rem] font-medium leading-snug text-foreground/65 sm:text-[0.72rem]">{card.sub}</p>
+            <span className="mt-auto flex items-center gap-1 pl-2 pt-3 text-[0.72rem] font-semibold text-primary">
               View details
               <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </span>

@@ -297,16 +297,10 @@ export default function StudentAssessmentsView() {
         }}
         className="space-y-4"
       >
-        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
-          <TabsTrigger value="take" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-            Take assessment
-          </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
-            Attempt history ({assessments.length})
-          </TabsTrigger>
-          <TabsTrigger value="retakes" className="rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
-            Retakes ({retakeRequests.length})
-          </TabsTrigger>
+        <TabsList className="h-auto justify-start">
+          <TabsTrigger value="take">Take assessment</TabsTrigger>
+          <TabsTrigger value="history">Attempt history ({assessments.length})</TabsTrigger>
+          <TabsTrigger value="retakes">Retakes ({retakeRequests.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="take" className="space-y-4">
@@ -356,7 +350,7 @@ export default function StudentAssessmentsView() {
                 {canStartWithCode ? (
                   <form
                     onSubmit={handleBeginWithCode}
-                    className="flex flex-wrap items-end gap-3 rounded-2xl border border-orange-300/70 bg-gradient-to-br from-orange-50 via-card to-card p-4 shadow-[var(--surface-shadow)]"
+                    className="avenues-inset-card flex flex-wrap items-end gap-3 p-4"
                   >
                     <div className="w-full space-y-1.5 sm:w-48">
                       <Label htmlFor="assessment-language" className="flex items-center gap-1 text-xs font-semibold text-orange-950">

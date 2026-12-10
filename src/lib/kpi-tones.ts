@@ -1,49 +1,56 @@
 /**
- * Shared KPI / metric card surface tones used across all role dashboards.
- * Stronger borders, tinted fills, and accent bars improve scanability vs flat white cards.
+ * KPI / metric card tones (StatCard, KpiCard, KpiFigure, Metric, InsetTile).
+ * Peach gradient fill + burnt-orange border (brand reference card).
+ * Nested inset cards use white fill separately via .avenues-inset-card.
  */
+const PEACH_CARD =
+  "border-[#B35D2D]/55 bg-gradient-to-br from-[#FFE4C8] via-[#FFF1E1] to-[#FFF8F0] shadow-[var(--surface-shadow)]";
+const PEACH_ICON = "border-[#B35D2D]/40 bg-[#FFD8B1] text-[#4A2410]";
+const LABEL = "text-[#4A2410]";
+const RUST_BAR = "bg-[#B35D2D]";
+
 export const KPI_CARD_TONES = {
   neutral: {
-    card: "border-slate-400 bg-gradient-to-br from-slate-200 via-slate-100 to-slate-50 shadow-[var(--surface-shadow)]",
-    icon: "border-slate-400 bg-slate-200 text-slate-800",
-    bar: "bg-slate-600",
-    label: "text-slate-800",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: RUST_BAR,
+    label: LABEL,
   },
   ember: {
-    card: "border-orange-400 bg-gradient-to-br from-orange-200 via-orange-100 to-orange-50 shadow-[var(--surface-shadow)]",
-    icon: "border-orange-400 bg-orange-200 text-orange-950",
-    bar: "bg-primary",
-    label: "text-orange-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: RUST_BAR,
+    label: LABEL,
   },
   positive: {
-    card: "border-emerald-400 bg-gradient-to-br from-emerald-200 via-emerald-100 to-emerald-50 shadow-[var(--surface-shadow)]",
-    icon: "border-emerald-400 bg-emerald-200 text-emerald-950",
-    bar: "bg-emerald-600",
-    label: "text-emerald-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: RUST_BAR,
+    label: LABEL,
   },
   caution: {
-    card: "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50 shadow-[var(--surface-shadow)]",
-    icon: "border-amber-400 bg-amber-200 text-amber-950",
-    bar: "bg-amber-500",
-    label: "text-amber-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: "bg-amber-600",
+    label: LABEL,
   },
   critical: {
-    card: "border-rose-400 bg-gradient-to-br from-rose-200 via-rose-100 to-rose-50 shadow-[var(--surface-shadow)]",
-    icon: "border-rose-400 bg-rose-200 text-rose-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
     bar: "bg-rose-600",
-    label: "text-rose-950",
+    label: LABEL,
   },
   info: {
-    card: "border-sky-400 bg-gradient-to-br from-sky-200 via-sky-100 to-sky-50 shadow-[var(--surface-shadow)]",
-    icon: "border-sky-400 bg-sky-200 text-sky-950",
-    bar: "bg-sky-600",
-    label: "text-sky-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: RUST_BAR,
+    label: LABEL,
   },
   violet: {
-    card: "border-violet-400 bg-gradient-to-br from-violet-200 via-violet-100 to-violet-50 shadow-[var(--surface-shadow)]",
-    icon: "border-violet-400 bg-violet-200 text-violet-950",
-    bar: "bg-violet-600",
-    label: "text-violet-950",
+    card: PEACH_CARD,
+    icon: PEACH_ICON,
+    bar: RUST_BAR,
+    label: LABEL,
   },
 } as const;
 

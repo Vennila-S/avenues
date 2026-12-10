@@ -436,23 +436,35 @@ export default function SuperAdminMasterView() {
 
         <TabsContent value="institutions">
           <SectionCard title="Institutions master list" description="Schools and colleges enrolled under EKH-IYEP">
-            <form onSubmit={addInstitution} className="mb-4 grid gap-2 sm:grid-cols-[1fr_150px_140px_140px_auto]">
-              <Input placeholder="Institution name" required value={newInst.name} onChange={(e) => setNewInst({ ...newInst, name: e.target.value })} />
-              <select aria-label="District" className="h-10 rounded-md border border-input bg-background px-2 text-xs" value={newInst.district} onChange={(e) => setNewInst({ ...newInst, district: e.target.value })}>
-                {master.districts.map((d: any) => <option key={d.id} value={d.name}>{d.name}</option>)}
-              </select>
-              <Input placeholder="Block" value={newInst.block} onChange={(e) => setNewInst({ ...newInst, block: e.target.value })} />
-              <select aria-label="Category" className="h-10 rounded-md border border-input bg-background px-2 text-xs" value={newInst.category} onChange={(e) => setNewInst({ ...newInst, category: e.target.value })}>
-                {categories.length > 0
-                  ? categories.map((c: any) => <option key={c.code} value={c.code}>{c.label}</option>)
-                  : (
-                    <>
-                      <option value="government">Government</option>
-                      <option value="government_aided">Govt Aided</option>
-                      <option value="private">Private</option>
-                    </>
-                  )}
-              </select>
+            <form onSubmit={addInstitution} className="mb-4 grid items-end gap-2 sm:grid-cols-[1fr_150px_140px_140px_auto]">
+              <div className="space-y-1.5">
+                <Label htmlFor="new-inst-name">Institution name</Label>
+                <Input id="new-inst-name" placeholder="e.g. Shillong Science College" required value={newInst.name} onChange={(e) => setNewInst({ ...newInst, name: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-inst-district">District</Label>
+                <select id="new-inst-district" aria-label="District" className="h-10 w-full rounded-md border border-input bg-background px-2 text-xs" value={newInst.district} onChange={(e) => setNewInst({ ...newInst, district: e.target.value })}>
+                  {master.districts.map((d: any) => <option key={d.id} value={d.name}>{d.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-inst-block">Block</Label>
+                <Input id="new-inst-block" placeholder="e.g. Shillong Urban" value={newInst.block} onChange={(e) => setNewInst({ ...newInst, block: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-inst-category">Category</Label>
+                <select id="new-inst-category" aria-label="Category" className="h-10 w-full rounded-md border border-input bg-background px-2 text-xs" value={newInst.category} onChange={(e) => setNewInst({ ...newInst, category: e.target.value })}>
+                  {categories.length > 0
+                    ? categories.map((c: any) => <option key={c.code} value={c.code}>{c.label}</option>)
+                    : (
+                      <>
+                        <option value="government">Government</option>
+                        <option value="government_aided">Govt Aided</option>
+                        <option value="private">Private</option>
+                      </>
+                    )}
+                </select>
+              </div>
               <Button type="submit"><Plus className="mr-1 h-4 w-4" /> Add</Button>
             </form>
             <div className="grid gap-2.5 sm:grid-cols-2">

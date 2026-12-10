@@ -571,19 +571,11 @@ export default function StudentReportsView() {
       )}
 
       <Tabs defaultValue="assessment" className="space-y-4">
-        <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-secondary/50 p-1.5">
-          <TabsTrigger value="assessment" className="rounded-lg data-[state=active]:bg-sky-600 data-[state=active]:text-white">
-            Assessment ({assessments.length})
-          </TabsTrigger>
-          <TabsTrigger value="individual" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white">
-            1-on-1 session ({sessions.length})
-          </TabsTrigger>
-          <TabsTrigger value="group" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-            Group session ({groups.length})
-          </TabsTrigger>
-          <TabsTrigger value="mentorship" className="rounded-lg data-[state=active]:bg-amber-600 data-[state=active]:text-white">
-            Macro Profile ({mentorshipSessions.length})
-          </TabsTrigger>
+        <TabsList className="h-auto justify-start">
+          <TabsTrigger value="assessment">Assessment ({assessments.length})</TabsTrigger>
+          <TabsTrigger value="individual">1-on-1 session ({sessions.length})</TabsTrigger>
+          <TabsTrigger value="group">Group session ({groups.length})</TabsTrigger>
+          <TabsTrigger value="mentorship">Macro Profile ({mentorshipSessions.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="assessment" className="space-y-4">

@@ -37,7 +37,6 @@ import { getLiveCareers } from "@/lib/studentLiveCatalog";
 import { resolveStudentCareerReport } from "@/lib/careerReport";
 import { digitalLiteracyFromMacro } from "@/lib/reportLanguages";
 import { macroOutcomesOf } from "@/lib/macroProfiling";
-import { resolveKpiTone } from "@/lib/kpi-tones";
 import { cn } from "@/lib/utils";
 
 function dash(value?: string | number | null) {
@@ -52,7 +51,7 @@ function isMissing(value?: string | number | null) {
 
 const QUICK_LINKS = [
   { to: "/student/profile", title: "My profile & verification", desc: "Personal details & Registration Base status", icon: UserRound },
-  { to: "/student/assessments", title: "Take assessment & code", desc: "Enter assigned code for 106-question test", icon: Sparkles },
+  { to: "/student/assessments", title: "Take assessment", desc: "Start the 106-question psychometric test", icon: Sparkles },
   { to: "/student/reports", title: "Assessment & session reports", desc: "Full results history & PDFs", icon: FileText },
   { to: "/student/counselling", title: "Counselling & action plans", desc: "Sessions, recommendations & follow-ups", icon: CalendarClock },
   { to: "/student/careers", title: "Career library", desc: "Cluster → subcluster → role pathways", icon: Compass },
@@ -353,19 +352,18 @@ export default function StudentDashboardView() {
           {resultTiles.map((tile) => {
             const Icon = tile.icon;
             const missing = isMissing(tile.value);
-            const tone = resolveKpiTone(missing ? "caution" : tile.tone);
             return (
               <div
                 key={tile.key}
-                className={cn(
-                  "relative overflow-hidden rounded-2xl border p-3.5 pl-4 transition-shadow hover:shadow-[var(--surface-shadow)]",
-                  tone.card,
-                )}
+                className="avenues-inset-card relative overflow-hidden rounded-2xl p-3.5 pl-4 transition-shadow hover:shadow-[var(--surface-shadow)]"
               >
-                <span className={cn("absolute inset-y-0 left-0 w-1.5", tone.bar)} aria-hidden="true" />
+                <span
+                  className={cn("absolute inset-y-0 left-0 w-1.5", missing ? "bg-amber-600" : "bg-[#B35D2D]")}
+                  aria-hidden="true"
+                />
                 <div className="flex items-start justify-between gap-2">
-                  <p className={cn("text-[10px] font-semibold uppercase tracking-wider", tone.label)}>{tile.title}</p>
-                  <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border", tone.icon)}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]">{tile.title}</p>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#B35D2D]/40 bg-white text-[#4A2410]">
                     <Icon className="h-4 w-4" />
                   </span>
                 </div>
@@ -384,23 +382,22 @@ export default function StudentDashboardView() {
           tone="ember"
           title="Top 5 suggested suitable careers"
           description="Ranked from your psychometric & cluster scores"
-          className={cn(!hasAssessment || !topCareers.length ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
         >
           <div className="space-y-2">
             {hasAssessment && topCareers.length
               ? topCareers.map((career, idx) => (
                   <div
                     key={career.id}
-                    className="flex items-center gap-3 rounded-xl border border-orange-300 bg-gradient-to-r from-orange-100 to-orange-50 px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-xl avenues-inset-card px-3 py-2.5"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-200 text-xs font-bold text-orange-950">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/60 text-xs font-bold text-[#4A2410]">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{career.title}</p>
                       <p className="text-[11px] text-muted-foreground">Suitability {career.score}%</p>
                     </div>
-                    <Badge className="border-orange-300 bg-orange-100 text-orange-950">
+                    <Badge className="border-border bg-secondary/60 text-[#4A2410]">
                       {CAREER_STATUS_LABEL[career.status] || "Explored"}
                     </Badge>
                   </div>
@@ -408,9 +405,9 @@ export default function StudentDashboardView() {
               : [1, 2, 3, 4, 5].map((n) => (
                   <div
                     key={n}
-                    className="flex items-center gap-3 rounded-xl border border-amber-200/80 bg-amber-50/50 px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-xl avenues-inset-card px-3 py-2.5"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-xs font-bold text-amber-800">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/50 text-xs font-bold text-[#4A2410]">
                       {n}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -424,34 +421,19 @@ export default function StudentDashboardView() {
         </SectionCard>
 
         <SectionCard
-          tone="emerald"
+          tone="ember"
           title="Streams & subject mapping"
           description="Primary / secondary stream with strongest subjects"
-          className={cn(!hasAssessment ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <div
-              className={cn(
-                "rounded-xl border p-3.5 shadow-sm",
-                hasAssessment && (primaryStream?.title || student.stream)
-                  ? "border-emerald-400 bg-gradient-to-br from-emerald-200 via-emerald-100 to-emerald-50"
-                  : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
-              )}
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-950/70">Recommended primary stream</p>
+            <div className="rounded-xl avenues-inset-card p-3.5 shadow-sm">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]/70">Recommended primary stream</p>
               <p className="mt-1 font-heading text-base font-semibold">
                 {hasAssessment ? dash(primaryStream?.title || student.stream) : "—"}
               </p>
             </div>
-            <div
-              className={cn(
-                "rounded-xl border p-3.5 shadow-sm",
-                hasAssessment && secondaryStream?.title
-                  ? "border-sky-400 bg-gradient-to-br from-sky-200 via-sky-100 to-sky-50"
-                  : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
-              )}
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-950/70">Recommended secondary stream</p>
+            <div className="rounded-xl avenues-inset-card p-3.5 shadow-sm">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]/70">Recommended secondary stream</p>
               <p className="mt-1 font-heading text-base font-semibold">
                 {hasAssessment ? dash(secondaryStream?.title) : "—"}
               </p>
@@ -484,19 +466,11 @@ export default function StudentDashboardView() {
       <SectionCard
         title={outcomes.macro ? `Macro level profiling · ${outcomes.macro.shortLabel}` : "Macro level profiling"}
         description={outcomes.macro?.label || "—"}
-        className={cn(!outcomes.macro ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
       >
         <p className="text-sm text-muted-foreground">{dash(outcomes.macro?.blurb)}</p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <div
-            className={cn(
-              "rounded-xl border p-3.5 shadow-sm",
-              outcomes.vocationalTracks.length
-                ? "border-teal-400 bg-gradient-to-br from-teal-200 via-teal-100 to-teal-50"
-                : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
-            )}
-          >
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-950">
+          <div className="rounded-xl avenues-inset-card p-3.5 shadow-sm">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]">
               <Wrench className="h-3.5 w-3.5" /> Suggested vocational courses
             </p>
             <ul className="mt-2 space-y-1.5 text-sm text-foreground">
@@ -507,15 +481,8 @@ export default function StudentDashboardView() {
               ))}
             </ul>
           </div>
-          <div
-            className={cn(
-              "rounded-xl border p-3.5 shadow-sm",
-              outcomes.softSkills.length
-                ? "border-violet-400 bg-gradient-to-br from-violet-200 via-violet-100 to-violet-50"
-                : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
-            )}
-          >
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-violet-950">
+          <div className="rounded-xl avenues-inset-card p-3.5 shadow-sm">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]">
               <Briefcase className="h-3.5 w-3.5" /> Suggested soft skills
             </p>
             <ul className="mt-2 space-y-1.5 text-sm text-foreground">
@@ -526,15 +493,8 @@ export default function StudentDashboardView() {
               ))}
             </ul>
           </div>
-          <div
-            className={cn(
-              "rounded-xl border p-3.5 shadow-sm",
-              digitalLiteracy.length
-                ? "border-sky-400 bg-gradient-to-br from-sky-200 via-sky-100 to-sky-50"
-                : "border-amber-400 bg-gradient-to-br from-amber-200 via-amber-100 to-amber-50",
-            )}
-          >
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-950">
+          <div className="rounded-xl avenues-inset-card p-3.5 shadow-sm">
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#4A2410]">
               <MonitorSmartphone className="h-3.5 w-3.5" /> Suggested digital literacy
             </p>
             <ul className="mt-2 space-y-1.5 text-sm text-foreground">
@@ -552,7 +512,6 @@ export default function StudentDashboardView() {
         <SectionCard
           title="Upcoming group counselling"
           description="Profile-based on-ground / group sessions"
-          className={cn(!upcomingGroups[0] ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
           action={
             <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
               All sessions →
@@ -560,19 +519,19 @@ export default function StudentDashboardView() {
           }
         >
           {upcomingGroups[0] ? (
-            <div className="rounded-xl border border-violet-400 bg-gradient-to-br from-violet-200 via-violet-100 to-violet-50 p-3.5 text-xs shadow-sm">
+            <div className="rounded-xl avenues-inset-card p-3.5 text-xs shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-violet-950">
-                  <Users className="h-3.5 w-3.5 text-violet-700" />
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#4A2410]">
+                  <Users className="h-3.5 w-3.5 text-[#B35D2D]" />
                   {dash(upcomingGroups[0].name)}
                 </span>
                 <StatusPill value={upcomingGroups[0].status} />
               </div>
-              <p className="mt-1.5 text-violet-950/70">
+              <p className="mt-1.5 text-[#4A2410]/70">
                 {dash(upcomingGroups[0].scheduled_date)}
                 {upcomingGroups[0].venue ? ` · ${upcomingGroups[0].venue}` : ""}
               </p>
-              <p className="mt-1 text-violet-950/70">{dash(upcomingGroups[0].objective)}</p>
+              <p className="mt-1 text-[#4A2410]/70">{dash(upcomingGroups[0].objective)}</p>
             </div>
           ) : (
             <p className="py-2 text-sm text-muted-foreground">—</p>
@@ -582,7 +541,6 @@ export default function StudentDashboardView() {
         <SectionCard
           title="Upcoming 1-to-1 session"
           description={assignedCounsellor ? `With ${assignedCounsellor.name}` : "—"}
-          className={cn(!upcomingSessions[0] ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 via-card to-card" : "")}
           action={
             <Link to="/student/counselling" className="text-xs font-medium text-primary hover:underline">
               Book / manage →
@@ -590,15 +548,15 @@ export default function StudentDashboardView() {
           }
         >
           {upcomingSessions[0] ? (
-            <div className="rounded-xl border border-sky-400 bg-gradient-to-br from-sky-200 via-sky-100 to-sky-50 p-3.5 text-xs shadow-sm">
+            <div className="rounded-xl avenues-inset-card p-3.5 text-xs shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-sky-950">
+                <span className="font-semibold text-[#4A2410]">
                   {formatDate(upcomingSessions[0].scheduled_for, "d MMM yyyy, HH:mm")}
                 </span>
                 <StatusPill value={upcomingSessions[0].status} />
               </div>
-              <p className="mt-1.5 text-sky-950/70">{dash(upcomingSessions[0].focus)}</p>
-              <p className="mt-1 text-sky-950/70">
+              <p className="mt-1.5 text-[#4A2410]/70">{dash(upcomingSessions[0].focus)}</p>
+              <p className="mt-1 text-[#4A2410]/70">
                 Mode: {upcomingSessions[0].mode === "video" || upcomingSessions[0].mode === "online" ? "Online" : "In person"}
               </p>
             </div>

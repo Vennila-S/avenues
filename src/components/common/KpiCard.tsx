@@ -26,7 +26,7 @@ export function KpiCard({ tone = "ember", className, children, as: Comp = "div",
       )}
       {...props}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1.5", styles.bar)} aria-hidden="true" />
+      <span className={cn("absolute inset-y-0 left-0 w-2", styles.bar)} aria-hidden="true" />
       {children}
     </Comp>
   );
