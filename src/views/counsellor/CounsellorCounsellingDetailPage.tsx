@@ -200,8 +200,7 @@ function CounsellorCounsellingDetailPage() {
 
   const detailsCard = (
     <Panel
-      dense
-      className="h-full"
+      className="flex h-full min-h-0 flex-col"
       eyebrow={request.request_ref}
       title={request.student_name}
       action={
@@ -209,6 +208,7 @@ function CounsellorCounsellingDetailPage() {
           {statusLabel}
         </Chip>
       }
+      bodyClassName="flex flex-1 flex-col px-3 py-3.5 pl-4 sm:px-5 sm:py-4 sm:pl-6"
     >
       <dl className="grid gap-2 sm:grid-cols-2">
         <Detail label="Student ID" value={request.student_ref || "—"} />
@@ -236,7 +236,7 @@ function CounsellorCounsellingDetailPage() {
         />
       </dl>
 
-      <div className="mt-3 rounded-lg border border-border bg-secondary/30 px-3 py-2.5">
+      <div className="mt-3 rounded-lg border border-border bg-card px-3 py-2.5">
         <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Request note</p>
         <p className="mt-1 text-[12px] leading-relaxed text-foreground">
           {request.presenting_concern || request.objective || "No note recorded."}
@@ -244,7 +244,7 @@ function CounsellorCounsellingDetailPage() {
       </div>
 
       {awaitingAccept && (
-        <div className="mt-3 flex justify-end border-t border-border pt-3">
+        <div className="mt-auto flex justify-end border-t border-border pt-3">
           <Btn onClick={acceptRequest} disabled={saving}>
             <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Accept → Pending
           </Btn>
@@ -266,9 +266,9 @@ function CounsellorCounsellingDetailPage() {
       {awaitingAccept ? (
         <div className="mx-auto max-w-2xl">{detailsCard}</div>
       ) : (
-        <div className="grid items-stretch gap-3 lg:grid-cols-2">
-          {detailsCard}
-          <div className="flex h-full min-w-0">
+        <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
+          <div className="h-full min-h-0 min-w-0">{detailsCard}</div>
+          <div className="h-full min-h-0 min-w-0">
             <SessionRecord
               request={request}
               followups={followups}
