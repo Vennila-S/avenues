@@ -1,8 +1,8 @@
-import AdminUploadsPage from "@/views/admin/AdminUploadsPage";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Bulk Uploads · Super Admin · Avenues" };
 
+/** Bulk uploads removed from Super Admin ops nav. */
 export default function Page() {
-  return <AdminUploadsPage />;
+  redirect("/super-admin/ops/students");
 }

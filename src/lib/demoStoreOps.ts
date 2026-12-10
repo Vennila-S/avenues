@@ -336,6 +336,18 @@ export function reviewStudentByME(params: {
     student.duplicate_of = "";
   }
 
+  if (params.decision === "verified") {
+    const hasDocs =
+      Boolean(params.documentName?.trim()) ||
+      Boolean(student.id_document?.name) ||
+      (Array.isArray(student.documents) && student.documents.length > 0);
+    if (!hasDocs) {
+      throw new Error(
+        "Cannot verify into Programme Base without an ID document. Upload the document on the student review page first (bulk-registered students need one-by-one document upload).",
+      );
+    }
+  }
+
   student.registration_status = params.decision;
   student.verification_note = params.reason || (params.decision === "verified" ? "Verified by M&E against uploaded ID document." : "");
 
@@ -596,19 +608,9 @@ export function applyBulkDocumentAssignments(
       stu.verification_note = `ID proof (${fname}) attached in bulk batch; under M&E verification review.`;
       transitionedCount += 1;
     } else if (postAttachAction === "verified" && eligibleForReviewOrVerify) {
-      stu.registration_status = "verified";
-      stu.verified_on = stu.verified_on || today();
-      stu.duplicate_of = "";
-      stu.verification_note = `Verified in Programme Base via M&E bulk ID upload (${fname}).`;
-      const autoAssign = store._superAdmin?.assessmentModules?.[0]?.autoAssignVerified !== false;
-      if (autoAssign && (!stu.assessment_status || stu.assessment_status === "not_assigned")) {
-        stu.assessment_status = "assigned";
-        stu.journey_stage = "assessment_assigned";
-      }
-      if (!stu.test_code || stu.code_status === "not_issued") {
-        stu.test_code = generateUniqueTestCode(stu.student_ref);
-        stu.code_status = "available";
-      }
+      // Programme Base verify is one-by-one on the review page only (docs required + eligibility checks).
+      stu.registration_status = "pending_verification";
+      stu.verification_note = `ID proof (${fname}) attached; complete Verify on the student review page to move into Programme Base.`;
       transitionedCount += 1;
     }
 

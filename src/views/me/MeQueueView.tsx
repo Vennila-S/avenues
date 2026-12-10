@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Download, Eye, FileCheck2, FilePlus2, FileSpreadsheet, FileText, FileUp, History, Pencil, RefreshCw, ShieldAlert, UserPlus, XCircle } from "lucide-react";
+import { FileCheck2, FileUp, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { Link, useSearch } from "@/lib/router";
+import { Link, useNavigate, useSearch } from "@/lib/router";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
+import { DownloadFormatMenu } from "@/components/common/DownloadFormatMenu";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,17 +14,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { DISTRICTS, GRADES, STREAMS } from "@/lib/avenues";
 import { SCHOOLS } from "@/lib/mockData";
-import { registerStudentRecord, reviewStudentByME, updateStudentByME } from "@/lib/demoStoreOps";
-import { softArchiveStudent, restoreArchivedStudent } from "@/lib/admin-fns";
+import { registerStudentRecord, reviewStudentByME } from "@/lib/demoStoreOps";
+import { restoreArchivedStudent } from "@/lib/admin-fns";
 import { AGE_BAND_LABEL, AGE_BANDS, ageGroupFromDob, REGISTRATION_LABEL } from "@/lib/studentFields";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { useAuth } from "@/lib/AuthContext";
-import { formatDateTime } from "@/lib/format";
 import { getMockStore } from "@/lib/mockData";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 
@@ -35,17 +33,18 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function MeQueueView() {
-  const { students, counts, meAudit, masterData, search: globalSearch, refresh } = useMe();
+  const { students, counts, masterData, search: globalSearch, refresh } = useMe();
   const { user } = useAuth();
   const searchParams = useSearch();
+  const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [districtFilter, setDistrictFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(searchParams.status || "all");
+  const [districtFilter, setDistrictFilter] = useState(searchParams.district || "all");
   const [blockFilter, setBlockFilter] = useState("all");
   const [schoolFilter, setSchoolFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [gradeFilter, setGradeFilter] = useState("all");
+  const [gradeFilter, setGradeFilter] = useState(searchParams.grade || "all");
   const [genderFilter, setGenderFilter] = useState("all");
   const [ageGroupFilter, setAgeGroupFilter] = useState("all");
   const [duplicateFilter, setDuplicateFilter] = useState("all");
@@ -56,24 +55,6 @@ export default function MeQueueView() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  const [selected, setSelected] = useState<any | null>(null);
-  const [docName, setDocName] = useState("");
-  const [docType, setDocType] = useState("School ID Card");
-  const [replaceDocId, setReplaceDocId] = useState("");
-  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
-  const [eligChecks, setEligChecks] = useState({ idMatch: true, schoolMatch: true, noDuplicate: true });
-  const [reason, setReason] = useState("");
-  const [editReason, setEditReason] = useState("");
-  const [editForm, setEditForm] = useState({
-    full_name: "",
-    phone: "",
-    date_of_birth: "",
-    gender: "female",
-    school: "",
-    grade: "",
-    stream: "",
-  });
 
   const activeSchools = (masterData?.institutions || []).filter((i: any) => i.active !== false);
   const schoolOptions = activeSchools.length ? activeSchools : SCHOOLS;
@@ -99,46 +80,12 @@ export default function MeQueueView() {
 
   const role = workspaceOf(user);
   const canVerify = hasRbacPermission(role, "me_verification", "approve");
-  const canEditDetails = hasRbacPermission(role, "student_records_correct", "edit");
   const canCreateStudent = hasRbacPermission(role, "student_records_create", "create");
   const canArchive = hasRbacPermission(role, "student_records_delete", "delete");
   const [showArchived, setShowArchived] = useState(false);
 
   function openRecord(row: any) {
-    setSelected(row);
-    setDocName(row.id_document?.name || "");
-    setDocType(row.id_document?.type || "School ID Card");
-    setReplaceDocId("");
-    setReason(row.verification_note || "");
-    setPreviewDoc(null);
-    setEditReason("");
-    setEditForm({
-      full_name: row.full_name || "",
-      phone: row.phone || "",
-      date_of_birth: row.date_of_birth || "",
-      gender: row.gender || "female",
-      school: row.institution || row.school || "",
-      grade: row.grade || "",
-      stream: row.stream || "General",
-    });
-    setEligChecks({
-      idMatch: true,
-      schoolMatch: Boolean(row.institution || row.school),
-      noDuplicate: !row.duplicate_of && row.registration_status !== "exception",
-    });
-  }
-
-  async function handleArchiveSelected() {
-    if (!selected || !canArchive) return;
-    if (!window.confirm("Archive student. Hidden from lists; can restore.")) return;
-    try {
-      await softArchiveStudent({ data: { studentId: selected.id } });
-      setSelected(null);
-      refresh();
-      toast.success(`Archived ${selected.student_ref}. Hidden from active lists.`);
-    } catch (error: any) {
-      toast.error(error?.message || "Could not archive student.");
-    }
+    navigate({ to: `/me/queue/${encodeURIComponent(row.student_ref || row.id)}` });
   }
 
   async function handleRestore(studentId: string, studentRef: string) {
@@ -232,11 +179,6 @@ export default function MeQueueView() {
   const paged = visible.slice((page - 1) * pageSize, page * pageSize);
   const allPagedSelected = paged.length > 0 && paged.every((r) => selectedIds.includes(r.id));
 
-  const studentHistory = useMemo(
-    () => (selected ? meAudit.filter((m) => m.student_ref === selected.student_ref) : []),
-    [meAudit, selected],
-  );
-
   function clearAllFilters() {
     setQuery("");
     setStatusFilter("all");
@@ -253,114 +195,39 @@ export default function MeQueueView() {
     setPage(1);
   }
 
-  function handleDecision(decision: "verified" | "pending_verification" | "returned" | "rejected" | "exception") {
-    if (!selected) return;
-    if (!canVerify) {
-      toast.error("Verification action is disabled for M&E in Super Admin RBAC Permissions.");
-      return;
-    }
-    if (decision === "verified") {
-      if (!docName.trim() && !(selected.documents?.length || selected.id_document)) {
-        toast.error("Upload or attach the student's identification document before verifying.");
-        return;
-      }
-      if (!eligChecks.idMatch || !eligChecks.schoolMatch || !eligChecks.noDuplicate) {
-        toast.error("Confirm all 3 eligibility checks before verifying into Programme Base.");
-        return;
-      }
-    }
-    if ((decision === "returned" || decision === "rejected" || decision === "exception") && !reason.trim()) {
-      toast.error("Please add mandatory remarks explaining the return, rejection or exception.");
-      return;
-    }
-    const updated = reviewStudentByME({
-      studentId: selected.id,
-      decision,
-      documentName: docName.trim() || undefined,
-      documentType: docType,
-      replaceDocId: replaceDocId || undefined,
-      reason: reason.trim(),
-      reviewerName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
-    });
-    refresh();
-    setSelected(null);
-    toast.success(
-      decision === "verified"
-        ? `Verified! ${updated.full_name} added to Programme Base · Code ${updated.test_code} issued.`
-        : decision === "returned"
-          ? "Record returned to student for correction."
-          : decision === "rejected"
-            ? "Registration permanently rejected with remarks."
-            : decision === "exception"
-              ? "Exception flagged on record."
-              : "Marked under M&E review.",
-    );
-  }
-
-  function handleAttachAdditionalDoc() {
-    if (!selected || !docName.trim()) {
-      toast.error("Choose or attach a document filename first.");
-      return;
-    }
-    const updated = reviewStudentByME({
-      studentId: selected.id,
-      decision: selected.registration_status || "pending_verification",
-      documentName: docName.trim(),
-      documentType: docType,
-      replaceDocId: replaceDocId || undefined,
-      reason: replaceDocId ? `Replaced document (${docType})` : `Attached additional ${docType}`,
-      reviewerName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
-    });
-    setSelected({ ...updated });
-    setReplaceDocId("");
-    refresh();
-    toast.success(replaceDocId ? "Replaced student document" : "Document uploaded to student record");
-  }
-
-  function handleSaveStudentEdit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selected) return;
-    if (!canEditDetails) {
-      toast.error("Editing student details is disabled for M&E in Super Admin RBAC Permissions.");
-      return;
-    }
-    if (!editReason.trim()) {
-      toast.error("Enter a brief reason for updating student details.");
-      return;
-    }
-    const updated = updateStudentByME({
-      studentId: selected.id,
-      patch: editForm,
-      reason: editReason.trim(),
-      actorName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
-    });
-    setSelected({ ...updated });
-    setEditReason("");
-    refresh();
-    toast.success("Student registration details updated & logged in history.");
-  }
-
   function handleBulkReview(decision: "pending_verification" | "verified") {
     if (!canVerify) {
       toast.error("Verification action is disabled for M&E in Super Admin RBAC.");
       return;
     }
     let processed = 0;
+    let skipped = 0;
     selectedIds.forEach((id) => {
       const stu = students.find((s) => s.id === id);
       if (!stu) return;
-      if (decision === "verified" && !stu.id_document && !stu.documents?.length) return;
-      reviewStudentByME({
-        studentId: id,
-        decision,
-        reason: decision === "verified" ? "Bulk verified by M&E (ID proof already on file)" : "Marked under M&E review in bulk",
-        reviewerName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
-      });
-      processed += 1;
+      if (decision === "verified" && !stu.id_document && !stu.documents?.length) {
+        skipped += 1;
+        return;
+      }
+      try {
+        reviewStudentByME({
+          studentId: id,
+          decision,
+          reason: decision === "verified" ? "Bulk verified by M&E (ID proof already on file)" : "Marked under M&E review in bulk",
+          reviewerName: (user as { full_name?: string })?.full_name || "M&E Coordinator",
+        });
+        processed += 1;
+      } catch {
+        skipped += 1;
+      }
     });
     setSelectedIds([]);
     refresh();
-    toast.success(`Updated ${processed} selected student record(s).`);
+    toast.success(
+      skipped
+        ? `Updated ${processed} record(s). ${skipped} skipped (ID document required for Programme Base).`
+        : `Updated ${processed} selected student record(s).`,
+    );
   }
 
   function handleRegisterOnBehalf(e: React.FormEvent) {
@@ -415,7 +282,7 @@ export default function MeQueueView() {
     { key: "verification_note", label: "M&E Remarks" },
   ];
 
-  function handleExportFiltered(kind: "csv" | "excel" | "pdf") {
+  function handleExport(kind: "csv" | "excel" | "pdf") {
     const rows = visible.map((s) => ({
       student_ref: s.student_ref,
       full_name: s.full_name,
@@ -448,23 +315,23 @@ export default function MeQueueView() {
       ["Search Query", query || "None"],
       ["Exported Records", String(rows.length)],
     ];
-    const slug = `avenues-me-students-${statusFilter === "all" ? "filtered" : statusFilter}`;
+    const slug = `avenues-me-students-${statusFilter === "all" ? "all" : statusFilter}`;
     if (kind === "csv") {
       downloadTableCsv(slug, exportColumns, rows, meta);
-      toast.success(`Downloaded ${rows.length} filtered student(s) as CSV.`);
+      toast.success(`Downloaded ${rows.length} student(s) as CSV.`);
     } else if (kind === "excel") {
-      downloadTableExcel(slug, "M&E Filtered Student Report", exportColumns, rows, meta);
-      toast.success(`Downloaded ${rows.length} filtered student(s) as Excel (.xls).`);
+      downloadTableExcel(slug, "M&E Student Report", exportColumns, rows, meta);
+      toast.success(`Downloaded ${rows.length} student(s) as Excel.`);
     } else {
       downloadTablePdf(
         slug,
         "M&E Student Registration & Verification Report",
-        "Filtered export from M&E Registration Queue reflecting exact active filters",
+        "Export from M&E Registration Queue",
         exportColumns.slice(0, 10),
         rows,
         meta,
       );
-      toast.success(`Downloaded ${rows.length} filtered student(s) as PDF.`);
+      toast.success(`Downloaded ${rows.length} student(s) as PDF.`);
     }
   }
 
@@ -473,18 +340,10 @@ export default function MeQueueView() {
       <PageHeader
         eyebrow="M&E · Registration queue, documents & edits"
         title="Student registrations & verification"
-        description={`Registration Base: ${counts.registrationBase} submitted · Programme Base: ${counts.programmeBase} M&E verified. Only M&E uploads/replaces ID proofs and issues assessment codes.`}
+        description={`Registration Base: ${counts.registrationBase} submitted · Programme Base: ${counts.programmeBase} M&E verified. Upload ID docs one-by-one on Review, then verify into Programme Base for assessment access.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("csv")}>
-              <Download className="mr-1.5 h-3.5 w-3.5" /> Filtered CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("excel")}>
-              <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Filtered Excel (.xls)
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExportFiltered("pdf")}>
-              <FileText className="mr-1.5 h-3.5 w-3.5" /> Filtered PDF
-            </Button>
+            <DownloadFormatMenu onDownload={handleExport} />
             {canCreateStudent ? (
               <>
                 <Button asChild variant="outline" size="sm">
@@ -732,8 +591,10 @@ export default function MeQueueView() {
                         </Badge>
                       </td>
                       <td className="text-right">
-                        <Button size="sm" variant="outline" onClick={() => openRecord(row)}>
-                          Review &amp; edit
+                        <Button asChild size="sm" variant="outline">
+                          <Link to={`/me/queue/${encodeURIComponent(row.student_ref || row.id)}`}>
+                            Review &amp; edit
+                          </Link>
                         </Button>
                       </td>
                     </tr>
@@ -749,240 +610,6 @@ export default function MeQueueView() {
           <PaginationBar page={page} pageSize={pageSize} total={visible.length} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
-
-      {/* Review, Multi-Document Management, Student Edit & Verification Dialog */}
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>M&amp;E review, documents &amp; details management</DialogTitle>
-            <DialogDescription>
-              {selected?.full_name} · {selected?.student_ref} · Base:{" "}
-              {selected?.registration_status === "verified" ? "Programme Base" : "Registration Base"}
-            </DialogDescription>
-          </DialogHeader>
-
-          {selected && (
-            <Tabs defaultValue="verify" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="verify">Verification &amp; Documents</TabsTrigger>
-                <TabsTrigger value="edit" disabled={!canEditDetails}>
-                  <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit Student Details
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="verify" className="space-y-4">
-                <div className="grid gap-2 rounded-xl bg-secondary/40 p-4 text-xs sm:grid-cols-3">
-                  <p><span className="text-muted-foreground">Institution</span><br /><strong>{selected.institution || selected.school}</strong></p>
-                  <p><span className="text-muted-foreground">District / Block</span><br /><strong>{selected.district} · {selected.block}</strong></p>
-                  <p><span className="text-muted-foreground">Class / Stream</span><br /><strong>{selected.grade} · {selected.stream || "General"}</strong></p>
-                  <p><span className="text-muted-foreground">DOB / Gender</span><br /><strong className="capitalize">{selected.date_of_birth} · {selected.gender || "—"}</strong></p>
-                  <p><span className="text-muted-foreground">Phone / Email</span><br /><strong>{selected.phone || "—"} · {selected.email}</strong></p>
-                  <p><span className="text-muted-foreground">Assessment Code</span><br /><strong className="font-mono text-primary">{selected.test_code || "Issued upon verification"}</strong></p>
-                </div>
-
-                {/* Multi-document upload, replace & history */}
-                <div className="space-y-3 rounded-xl border p-4 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Label htmlFor="me-id-doc" className="text-xs font-semibold">
-                      Student ID documents (M&amp;E multi-upload &amp; replace)
-                    </Label>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDocName(`${selected.student_ref.toLowerCase()}-${docType.toLowerCase().replace(/\W+/g, "-")}.pdf`)}
-                    >
-                      <FilePlus2 className="mr-1.5 h-3.5 w-3.5" /> Attach sample file
-                    </Button>
-                  </div>
-
-                  <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                    <select
-                      aria-label="Identification document type"
-                      value={docType}
-                      onChange={(e) => setDocType(e.target.value)}
-                      className="h-9 rounded-md border border-input bg-background px-2.5 text-xs"
-                    >
-                      <option value="School ID Card">School ID Card</option>
-                      <option value="Aadhaar / Govt ID">Aadhaar / Govt ID</option>
-                      <option value="Birth Certificate">Birth Certificate</option>
-                      <option value="Institution Bonafide Letter">Institution Bonafide Letter</option>
-                      <option value="Student Photo">Student Photo</option>
-                    </select>
-                    <Input
-                      id="me-id-doc"
-                      type="file"
-                      accept=".pdf,.png,.jpg,.jpeg"
-                      onChange={(e) => setDocName(e.target.files?.[0]?.name || "")}
-                      className="h-9"
-                    />
-                    <Button type="button" size="sm" variant="secondary" onClick={handleAttachAdditionalDoc}>
-                      {replaceDocId ? "Replace selected" : "Upload doc"}
-                    </Button>
-                  </div>
-
-                  {(selected.documents?.length > 0 || selected.id_document) && (
-                    <div className="space-y-1.5 border-t border-border/60 pt-2.5">
-                      <p className="font-semibold text-muted-foreground">Uploaded documents ({selected.documents?.length || 1})</p>
-                      {(selected.documents?.length ? selected.documents : [selected.id_document]).map((doc: any, i: number) => (
-                        <div key={doc.id || i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/30 px-2.5 py-1.5">
-                          <div>
-                            <span className="font-semibold">{doc.type}:</span> <span className="font-mono">{doc.name}</span>
-                            <span className="ml-2 text-muted-foreground">by {doc.uploaded_by} · {doc.uploaded_at}</span>
-                          </div>
-                          <div className="flex gap-1.5">
-                            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setPreviewDoc(previewDoc?.name === doc.name ? null : doc)}>
-                              <Eye className="mr-1 h-3 w-3" /> Preview
-                            </Button>
-                            {doc.id && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 px-2 text-xs"
-                                onClick={() => {
-                                  setReplaceDocId(doc.id);
-                                  setDocType(doc.type);
-                                  toast.info(`Select a new file above to replace ${doc.name}`);
-                                }}
-                              >
-                                <RefreshCw className="mr-1 h-3 w-3" /> Replace
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {previewDoc && (
-                    <div className="rounded-xl border border-primary/30 bg-card p-4 shadow-sm">
-                      <div className="flex items-center justify-between border-b border-border pb-2">
-                        <span className="font-semibold text-primary">Document Preview · {previewDoc.type}</span>
-                        <Badge variant="outline" className="font-mono text-[10px]">{previewDoc.name}</Badge>
-                      </div>
-                      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                        <p><span className="text-muted-foreground">Student:</span> <strong>{selected.full_name} ({selected.student_ref})</strong></p>
-                        <p><span className="text-muted-foreground">DOB:</span> <strong>{selected.date_of_birth}</strong></p>
-                        <p><span className="text-muted-foreground">Institution:</span> {selected.institution || selected.school}</p>
-                        <p><span className="text-muted-foreground">Uploaded:</span> {previewDoc.uploaded_by} · {previewDoc.uploaded_at}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Eligibility Checklist */}
-                <div className="space-y-2 rounded-xl border p-4 text-xs">
-                  <p className="font-semibold">Eligibility verification checklist</p>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={eligChecks.idMatch} onChange={(e) => setEligChecks((p) => ({ ...p, idMatch: e.target.checked }))} />
-                    <span>Student name and Date of Birth match attached identification document</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={eligChecks.schoolMatch} onChange={(e) => setEligChecks((p) => ({ ...p, schoolMatch: e.target.checked }))} />
-                    <span>Institution ({selected.institution || selected.school}) and class ({selected.grade}) confirmed eligible</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={eligChecks.noDuplicate} onChange={(e) => setEligChecks((p) => ({ ...p, noDuplicate: e.target.checked }))} />
-                    <span>No unresolved duplicate registration exists</span>
-                  </label>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="me-reason">Verification remarks (mandatory for return, rejection or exception)</Label>
-                  <Textarea
-                    id="me-reason"
-                    rows={2}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder="Specify what needs correction if returning, or rejection reason"
-                  />
-                </div>
-
-                <div className="rounded-xl border bg-secondary/20 p-3.5 text-xs">
-                  <p className="flex items-center gap-1.5 font-semibold">
-                    <History className="h-3.5 w-3.5 text-primary" /> Record verification history ({studentHistory.length})
-                  </p>
-                  {studentHistory.length === 0 ? (
-                    <p className="mt-1 text-muted-foreground">Registered on {selected.registered_on} — no prior M&amp;E review actions.</p>
-                  ) : (
-                    <ul className="mt-2 space-y-1.5">
-                      {studentHistory.map((h) => (
-                        <li key={h.id} className="rounded-md bg-card px-2.5 py-1.5">
-                          <span className="font-semibold">{h.action}</span> · {h.by} ({formatDateTime(h.at)}) — {h.detail}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <DialogFooter className="flex-wrap gap-2">
-                  <Button variant="outline" onClick={() => handleDecision("pending_verification")}>Under review</Button>
-                  <Button variant="outline" onClick={() => handleDecision("exception")}><ShieldAlert className="mr-1 h-3.5 w-3.5" /> Exception</Button>
-                  <Button variant="outline" onClick={() => handleDecision("returned")}>Return for correction</Button>
-                  <Button variant="destructive" onClick={() => handleDecision("rejected")}><XCircle className="mr-1 h-3.5 w-3.5" /> Reject</Button>
-                  <Button onClick={() => handleDecision("verified")}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Verify &amp; issue code</Button>
-                  {canArchive ? (
-                    <Button variant="outline" onClick={handleArchiveSelected}>
-                      Archive student
-                    </Button>
-                  ) : null}
-                </DialogFooter>
-              </TabsContent>
-
-              <TabsContent value="edit">
-                <form onSubmit={handleSaveStudentEdit} className="grid gap-3 text-xs sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-name">Full name</Label>
-                    <Input id="me-ed-name" required value={editForm.full_name} onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-phone">Phone</Label>
-                    <Input id="me-ed-phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-dob">Date of birth</Label>
-                    <Input id="me-ed-dob" type="date" value={editForm.date_of_birth} onChange={(e) => setEditForm({ ...editForm, date_of_birth: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-gender">Gender</Label>
-                    <select id="me-ed-gender" className="h-10 w-full rounded-md border border-input bg-background px-3 text-xs" value={editForm.gender} onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}>
-                      <option value="female">Female</option>
-                      <option value="male">Male</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1 sm:col-span-2">
-                    <Label htmlFor="me-ed-school">Institution</Label>
-                    <select id="me-ed-school" className="h-10 w-full rounded-md border border-input bg-background px-3 text-xs" value={editForm.school} onChange={(e) => setEditForm({ ...editForm, school: e.target.value })}>
-                      {schoolOptions.map((s: any) => <option key={s.name} value={s.name}>{s.name}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-grade">Class</Label>
-                    <select id="me-ed-grade" className="h-10 w-full rounded-md border border-input bg-background px-3 text-xs" value={editForm.grade} onChange={(e) => setEditForm({ ...editForm, grade: e.target.value })}>
-                      {classOptions.map((g: string) => <option key={g} value={g}>{g}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="me-ed-stream">Stream</Label>
-                    <select id="me-ed-stream" className="h-10 w-full rounded-md border border-input bg-background px-3 text-xs" value={editForm.stream} onChange={(e) => setEditForm({ ...editForm, stream: e.target.value })}>
-                      {STREAMS.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1 sm:col-span-2">
-                    <Label htmlFor="me-ed-reason">Correction reason (logged in audit history)</Label>
-                    <Input id="me-ed-reason" required placeholder="e.g. Updated spelling per school bonafide letter" value={editReason} onChange={(e) => setEditReason(e.target.value)} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Button type="submit">Save M&amp;E student correction</Button>
-                  </div>
-                </form>
-              </TabsContent>
-            </Tabs>
-          )}
-        </DialogContent>
-      </Dialog>
-
       {/* Register Student on Behalf Modal */}
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent className="sm:max-w-lg">
