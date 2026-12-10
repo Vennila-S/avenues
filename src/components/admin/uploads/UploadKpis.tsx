@@ -1,4 +1,6 @@
 import { num } from "@/lib/admin-model";
+import { cn } from "@/lib/utils";
+import { resolveKpiTone } from "@/lib/kpi-tones";
 
 export function UploadKpis({ batches = [] }) {
   const processed = batches.filter((batch) => batch.status === "processed").length;
@@ -11,24 +13,35 @@ export function UploadKpis({ batches = [] }) {
   const duplicates = batches.reduce((total, batch) => total + batch.duplicates, 0);
 
   const cards = [
-    { label: "Total upload batches", value: batches.length },
-    { label: "Successfully processed", value: processed },
-    { label: "Batches with validation errors", value: withErrors },
-    { label: "Pending review", value: pending },
-    { label: "Failed imports", value: failed },
-    { label: "Total records uploaded", value: totalRecords },
-    { label: "Valid records imported", value: imported },
-    { label: "Invalid / duplicate records", value: rejected + duplicates },
+    { label: "Total upload batches", value: batches.length, tone: "neutral" },
+    { label: "Successfully processed", value: processed, tone: "positive" },
+    { label: "Batches with validation errors", value: withErrors, tone: withErrors > 0 ? "caution" : "neutral" },
+    { label: "Pending review", value: pending, tone: pending > 0 ? "info" : "neutral" },
+    { label: "Failed imports", value: failed, tone: failed > 0 ? "critical" : "neutral" },
+    { label: "Total records uploaded", value: totalRecords, tone: "ember" },
+    { label: "Valid records imported", value: imported, tone: "positive" },
+    { label: "Invalid / duplicate records", value: rejected + duplicates, tone: rejected + duplicates > 0 ? "caution" : "neutral" },
   ];
 
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map((card) => (
-        <div key={card.label} className="avenues-surface px-3.5 py-3.5">
-          <p className="text-[9px] font-semibold uppercase leading-snug tracking-[0.15em] text-muted-foreground">{card.label}</p>
-          <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tracking-tight tabular-nums">{num(card.value)}</p>
-        </div>
-      ))}
+    <div className="avenues-grid-kpi">
+      {cards.map((card) => {
+        const surface = resolveKpiTone(card.tone);
+        return (
+          <div
+            key={card.label}
+            className={cn("relative overflow-hidden rounded-[1.05rem] border px-3.5 py-3.5", surface.card)}
+          >
+            <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
+            <p className={cn("pl-2 text-[9px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+              {card.label}
+            </p>
+            <p className="mt-1.5 pl-2 font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums">
+              {num(card.value)}
+            </p>
+          </div>
+        );
+      })}
     </div>
   );
 }

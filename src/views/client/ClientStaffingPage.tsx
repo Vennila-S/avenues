@@ -5,6 +5,7 @@ import { useClient } from "@/components/client/ClientProvider";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
 const TONE = { Available: "positive", Balanced: "info", "At capacity": "caution" };
@@ -69,21 +70,22 @@ function ClientStaffingPage() {
 
       <FreshnessStrip note="Staffing is derived from the counsellor assigned to each verified student, group session and counselling request." />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="avenues-grid-figures">
         {[
-          { label: "Personnel deployed", value: staffing.personnel },
-          { label: "Active counsellors", value: staffing.active },
-          { label: "Available capacity", value: staffing.available },
-          { label: "Institution vacancies", value: staffing.vacancies },
-          { label: "Institutions covered", value: `${staffing.institutionsCovered}/${staffing.institutionsTotal}` },
-          { label: "Assigned students", value: staffing.assignedStudents },
+          { label: "Personnel deployed", value: staffing.personnel, tone: "ember" },
+          { label: "Active counsellors", value: staffing.active, tone: "positive" },
+          { label: "Available capacity", value: staffing.available, tone: "info" },
+          { label: "Institution vacancies", value: staffing.vacancies, tone: staffing.vacancies > 0 ? "caution" : "neutral" },
+          { label: "Institutions covered", value: `${staffing.institutionsCovered}/${staffing.institutionsTotal}`, tone: "violet" },
+          { label: "Assigned students", value: staffing.assignedStudents, tone: "info" },
         ].map((figure) => (
-          <div key={figure.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-            <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tabular-nums">
-              {typeof figure.value === "number" ? num(figure.value) : figure.value}
-            </p>
-          </div>
+          <KpiFigure
+            key={figure.label}
+            tone={figure.tone}
+            label={figure.label}
+            value={typeof figure.value === "number" ? num(figure.value) : figure.value}
+            size="lg"
+          />
         ))}
       </div>
 

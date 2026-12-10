@@ -7,6 +7,7 @@ import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { BarList } from "@/components/client/charts";
 import { Card, CardHead, Chip, Note, PageTitle, ProgressRow, Table, Td, btn } from "@/components/client/ui";
 import { num, pct, prettyDateTime } from "@/lib/client-model";
+import { KpiFigure } from "@/components/common/KpiFigure";
 
 function OutcomeColumn({ title, rows, tone, note }) {
   return (
@@ -61,13 +62,16 @@ function ClientImpactPage() {
         </span>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="avenues-grid-kpi">
         {model.kpis.slice(0, 4).map((kpi) => (
-          <div key={kpi.key} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{kpi.label}</p>
-            <p className="mt-1.5 font-heading text-[23px] font-semibold leading-none tabular-nums">{num(kpi.value)}</p>
-            {kpi.percent != null && <p className="mt-1 text-[10px] text-muted-foreground">{kpi.percent}% of {num(kpi.denominator)}</p>}
-          </div>
+          <KpiFigure
+            key={kpi.key}
+            tone={kpi.tone}
+            label={kpi.label}
+            value={num(kpi.value)}
+            hint={kpi.percent != null ? `${kpi.percent}% of ${num(kpi.denominator)}` : undefined}
+            size="lg"
+          />
         ))}
       </div>
 

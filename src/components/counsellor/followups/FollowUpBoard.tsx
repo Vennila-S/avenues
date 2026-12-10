@@ -5,6 +5,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { Btn, Chip, EmptyRow, Field, Panel, Segmented, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import {
   addDaysISO,
   cohortShort,
@@ -177,18 +178,15 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="avenues-grid-kpi-dense">
         {[
-          { label: "Open follow-ups", value: counts.open },
-          { label: "Due today", value: counts.due },
-          { label: "Overdue", value: counts.overdue },
-          { label: "Awaiting response", value: counts.awaiting },
-          { label: "Closed", value: counts.closed },
+          { label: "Open follow-ups", value: counts.open, tone: "info" },
+          { label: "Due today", value: counts.due, tone: "caution" },
+          { label: "Overdue", value: counts.overdue, tone: counts.overdue > 0 ? "critical" : "neutral" },
+          { label: "Awaiting response", value: counts.awaiting, tone: "violet" },
+          { label: "Closed", value: counts.closed, tone: "positive" },
         ].map((item) => (
-          <div key={item.label} className="avenues-surface px-4 py-3.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{item.label}</p>
-            <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{item.value}</p>
-          </div>
+          <KpiFigure key={item.label} tone={item.tone} label={item.label} value={item.value} size="lg" />
         ))}
       </div>
 

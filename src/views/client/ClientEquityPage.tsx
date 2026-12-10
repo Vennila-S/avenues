@@ -5,6 +5,7 @@ import { useClient } from "@/components/client/ClientProvider";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
 function ClientEquityPage() {
@@ -56,18 +57,15 @@ function ClientEquityPage() {
 
       <FreshnessStrip note="Accessibility arrangements are counted from the support recorded against each verified student; nothing identifiable is exposed." />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="avenues-grid-kpi-dense">
         {[
-          { label: "Preferred languages", value: languageRows.length },
-          { label: "Support required", value: equity.accessibility.required },
-          { label: "Support arranged", value: equity.accessibility.arranged },
-          { label: "Outstanding support", value: equity.accessibility.outstanding },
-          { label: "Coverage gaps flagged", value: equity.gaps.length },
+          { label: "Preferred languages", value: languageRows.length, tone: "info" },
+          { label: "Support required", value: equity.accessibility.required, tone: "violet" },
+          { label: "Support arranged", value: equity.accessibility.arranged, tone: "positive" },
+          { label: "Outstanding support", value: equity.accessibility.outstanding, tone: equity.accessibility.outstanding > 0 ? "caution" : "neutral" },
+          { label: "Coverage gaps flagged", value: equity.gaps.length, tone: equity.gaps.length > 0 ? "critical" : "neutral" },
         ].map((figure) => (
-          <div key={figure.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-            <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tabular-nums">{num(figure.value)}</p>
-          </div>
+          <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={num(figure.value)} size="lg" />
         ))}
       </div>
 

@@ -6,6 +6,7 @@ import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 import { cn } from "@/lib/utils";
 
@@ -65,21 +66,22 @@ function ClientHelpdeskPage() {
 
       <FreshnessStrip note="Helpdesk records are counted by the date the ticket was received, inside the selected reporting period." />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="avenues-grid-figures">
         {[
-          { label: "Tickets received", value: helpdesk.received },
-          { label: "Acknowledged", value: helpdesk.acknowledged },
-          { label: "Resolved", value: helpdesk.resolved },
-          { label: "Pending", value: helpdesk.pending },
-          { label: "Overdue", value: helpdesk.overdue },
-          { label: "Resolution rate", value: `${helpdesk.resolutionRate}%` },
+          { label: "Tickets received", value: helpdesk.received, tone: "ember" },
+          { label: "Acknowledged", value: helpdesk.acknowledged, tone: "info" },
+          { label: "Resolved", value: helpdesk.resolved, tone: "positive" },
+          { label: "Pending", value: helpdesk.pending, tone: helpdesk.pending > 0 ? "caution" : "neutral" },
+          { label: "Overdue", value: helpdesk.overdue, tone: helpdesk.overdue > 0 ? "critical" : "neutral" },
+          { label: "Resolution rate", value: `${helpdesk.resolutionRate}%`, tone: "violet" },
         ].map((figure) => (
-          <div key={figure.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-            <p className="mt-1.5 font-heading text-[22px] font-semibold leading-none tabular-nums">
-              {typeof figure.value === "number" ? num(figure.value) : figure.value}
-            </p>
-          </div>
+          <KpiFigure
+            key={figure.label}
+            tone={figure.tone}
+            label={figure.label}
+            value={typeof figure.value === "number" ? num(figure.value) : figure.value}
+            size="lg"
+          />
         ))}
       </div>
 

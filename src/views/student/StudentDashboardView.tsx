@@ -29,6 +29,7 @@ import { useStudent } from "@/components/student/StudentProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { SectionCard } from "@/components/common/SectionCard";
+import { InsetNavCard } from "@/components/common/InsetNavCard";
 import { StatusPill } from "@/components/common/StatusPill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -296,11 +297,11 @@ export default function StudentDashboardView() {
             </span>
           </div>
           <Progress value={progressPct} className="h-2.5" />
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="avenues-grid-nav mt-3">
             {journeySteps.map((step, i) => (
               <div
                 key={step.label}
-                className={`rounded-xl border px-2.5 py-2 text-[11px] ${step.done ? "border-emerald-200 bg-emerald-50/80" : "border-border bg-background/70"}`}
+                className={`avenues-inset-card px-2.5 py-2 text-[11px] ${step.done ? "border-emerald-300 bg-gradient-to-br from-emerald-50 to-card" : ""}`}
               >
                 <p className="flex items-start gap-1 font-medium">
                   {step.done ? (
@@ -317,7 +318,7 @@ export default function StudentDashboardView() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="avenues-grid-3">
         <StatCard
           tone={hasAssessment ? "emerald" : canStartWithCode ? "amber" : "default"}
           label="Assessment status"
@@ -366,11 +367,11 @@ export default function StudentDashboardView() {
               </Link>
             }
           >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="avenues-grid-nav">
               {resultTiles.map((tile) => {
                 const Icon = tile.icon;
                 return (
-                  <div key={tile.key} className="rounded-2xl border border-border bg-background/80 p-3.5 transition-shadow hover:shadow-sm">
+                  <div key={tile.key} className="avenues-inset-card p-3.5 transition-shadow hover:shadow-[var(--surface-shadow)]">
                     <div className="flex items-center gap-2">
                       <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" />
@@ -568,25 +569,17 @@ export default function StudentDashboardView() {
       )}
 
       <SectionCard title="Explore your workspace" description="Libraries and tools for deeper planning">
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          {QUICK_LINKS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="group flex items-start gap-2.5 rounded-xl border border-border/80 bg-background/50 p-3 transition-colors hover:border-primary/40 hover:bg-card"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold group-hover:text-primary">{item.title}</p>
-                  <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{item.desc}</p>
-                </div>
-              </Link>
-            );
-          })}
+        <div className="avenues-grid-nav">
+          {QUICK_LINKS.map((item, index) => (
+            <InsetNavCard
+              key={item.to}
+              to={item.to}
+              title={item.title}
+              description={item.desc}
+              icon={item.icon}
+              index={index}
+            />
+          ))}
         </div>
       </SectionCard>
     </div>

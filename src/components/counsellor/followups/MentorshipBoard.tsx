@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CalendarPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Chip, EmptyRow, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { addDaysISO, cohortShort, fmtDate, isBeforeToday, labelFor, toneFor } from "@/lib/counsellor";
 
 export function MentorshipBoard({ events, students, onChanged }) {
@@ -79,17 +80,14 @@ export function MentorshipBoard({ events, students, onChanged }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="avenues-grid-kpi">
         {[
-          { label: "Events planned", value: counts.planned },
-          { label: "Events completed", value: counts.completed },
-          { label: "Upcoming activities", value: counts.upcoming },
-          { label: "Students attended", value: counts.attended },
+          { label: "Events planned", value: counts.planned, tone: "info" },
+          { label: "Events completed", value: counts.completed, tone: "positive" },
+          { label: "Upcoming activities", value: counts.upcoming, tone: "ember" },
+          { label: "Students attended", value: counts.attended, tone: "violet" },
         ].map((item) => (
-          <div key={item.label} className="avenues-surface px-4 py-3.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{item.label}</p>
-            <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{item.value}</p>
-          </div>
+          <KpiFigure key={item.label} tone={item.tone} label={item.label} value={item.value} size="lg" />
         ))}
       </div>
 

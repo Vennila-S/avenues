@@ -1,16 +1,17 @@
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
+import { resolveKpiTone } from "@/lib/kpi-tones";
 import { Info, Loader2, Lock } from "lucide-react";
 import { num } from "@/lib/client-model";
 
 const TONE = {
-  neutral: "border-border bg-secondary/60 text-muted-foreground",
-  ember: "border-primary/25 bg-primary/10 text-primary",
-  positive: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  caution: "border-amber-200 bg-amber-50 text-amber-800",
-  critical: "border-rose-200 bg-rose-50 text-rose-700",
-  info: "border-sky-200 bg-sky-50 text-sky-700",
-  violet: "border-violet-200 bg-violet-50 text-violet-700",
+  neutral: "border-slate-300 bg-slate-100 text-slate-800",
+  ember: "border-orange-300 bg-orange-100 text-orange-900",
+  positive: "border-emerald-300 bg-emerald-100 text-emerald-900",
+  caution: "border-amber-300 bg-amber-100 text-amber-950",
+  critical: "border-rose-300 bg-rose-100 text-rose-900",
+  info: "border-sky-300 bg-sky-100 text-sky-900",
+  violet: "border-violet-300 bg-violet-100 text-violet-900",
 };
 
 const FILL = {
@@ -25,7 +26,8 @@ const FILL = {
 
 export function Card({ className, children }) {
   return (
-    <section className={cn("avenues-surface overflow-hidden", className)}>
+    <section className={cn("avenues-surface avenues-inset-canvas relative min-w-0 overflow-hidden", className)}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-primary/80" aria-hidden="true" />
       {children}
     </section>
   );
@@ -33,13 +35,21 @@ export function Card({ className, children }) {
 
 export function CardHead({ eyebrow, title, description, action, className }) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-border/70 bg-secondary/15 px-4 py-3.5", className)}>
-      <div className="min-w-0">
-        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>}
-        {title && <h2 className="mt-0.5 font-heading text-[14.5px] font-semibold tracking-tight">{title}</h2>}
-        {description && <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>}
+    <div className={cn("avenues-card-head pl-5 sm:pl-6", className)}>
+      <div className="min-w-0 flex-1">
+        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>}
+        {title && (
+          <h2 className="mt-0.5 break-words font-heading text-[14.5px] font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+        )}
+        {description && (
+          <p className="mt-1 max-w-2xl break-words text-[11.5px] font-medium leading-relaxed text-foreground/68">
+            {description}
+          </p>
+        )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
   );
 }
@@ -87,27 +97,39 @@ export function Delta({ delta }) {
 }
 
 export function Kpi({ kpi, to, onOpen }) {
+  const surface = resolveKpiTone(kpi.tone);
   return (
-    <article className="avenues-surface flex h-full flex-col p-4 transition-all duration-200 hover:border-primary/35 hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]">
+    <article
+      className={cn(
+        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border p-3.5 pl-4 transition-all duration-200 sm:p-4",
+        "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+        surface.card,
+      )}
+    >
+      <span className={cn("absolute inset-y-0 left-0 w-1.5", surface.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[9.5px] font-semibold uppercase leading-snug tracking-[0.15em] text-muted-foreground">{kpi.label}</p>
-        <InfoDot text={kpi.hint} />
+        <p className={cn("min-w-0 break-words text-[9.5px] font-semibold uppercase leading-snug tracking-[0.14em]", surface.label)}>
+          {kpi.label}
+        </p>
+        <InfoDot text={kpi.hint} className="shrink-0" />
       </div>
-      <p className="mt-2.5 font-heading text-[27px] font-semibold leading-none tracking-tight tabular-nums">{num(kpi.value)}</p>
+      <p className="mt-2.5 break-words font-heading text-[22px] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[27px]">
+        {num(kpi.value)}
+      </p>
       {kpi.percent != null ? (
-        <div className="mt-1.5">
-          <p className="text-[11px] text-muted-foreground">
+        <div className="mt-1.5 min-w-0">
+          <p className="break-words text-[11px] font-medium text-foreground/65">
             <span className="font-semibold text-foreground">{kpi.percent}%</span> of {num(kpi.denominator)}
           </p>
           <Bar value={kpi.percent} tone={kpi.tone} className="mt-2" />
         </div>
       ) : (
-        <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{kpi.hint}</p>
+        <p className="mt-1.5 break-words text-[11px] font-medium leading-snug text-foreground/65">{kpi.hint}</p>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <Delta delta={kpi.delta} />
         {to && (
-          <Link to={to} onClick={onOpen} className="text-[10.5px] font-semibold text-primary hover:underline">
+          <Link to={to} onClick={onOpen} className="shrink-0 text-[10.5px] font-semibold text-primary hover:underline">
             View details
           </Link>
         )}
@@ -134,11 +156,11 @@ export function ProgressRow({ label, value, denominator, percent, note, tone = "
 
 export function Note({ title, children, tone = "neutral", icon: Icon }) {
   return (
-    <div className={cn("flex gap-2.5 rounded-lg border px-3.5 py-3", TONE[tone] || TONE.neutral)}>
+    <div className={cn("flex gap-2.5 rounded-xl border px-3.5 py-3 shadow-[var(--surface-shadow-sm)]", TONE[tone] || TONE.neutral)}>
       {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
       <div className="min-w-0">
         {title && <p className="text-[11.5px] font-semibold">{title}</p>}
-        <div className={cn("text-[11.5px] leading-relaxed", title && "mt-0.5")}>{children}</div>
+        <div className={cn("text-[11.5px] font-medium leading-relaxed", title && "mt-0.5")}>{children}</div>
       </div>
     </div>
   );
@@ -154,7 +176,7 @@ export function Table({ head, children, className, minWidth = 620 }) {
               <th
                 key={typeof cell === "string" ? cell : cell.key}
                 className={cn(
-                  "whitespace-nowrap border-b border-border px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground",
+                  "whitespace-nowrap border-b border-border bg-secondary/40 px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-foreground/70",
                   cell?.align === "right" && "text-right",
                 )}
               >
@@ -179,9 +201,11 @@ export function Td({ children, className, align }) {
 
 export function Empty({ title, description, action }) {
   return (
-    <div className="rounded-[1.05rem] border border-dashed border-border/90 bg-secondary/15 px-4 py-10 text-center">
-      <p className="font-heading text-[13px] font-semibold tracking-tight">{title}</p>
-      {description && <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>}
+    <div className="rounded-[1.05rem] border border-dashed border-border bg-secondary/40 px-4 py-10 text-center">
+      <p className="font-heading text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
+      {description && (
+        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] font-medium leading-relaxed text-foreground/68">{description}</p>
+      )}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
@@ -213,16 +237,22 @@ export function RestrictedBlock({ title = "This information is restricted", mess
 
 export function PageTitle({ eyebrow, title, description, actions }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-border/70 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
+    <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
       <div className="min-w-0 flex-1">
-        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.26em] text-primary">{eyebrow}</p>}
-        <h1 className="mt-1.5 break-words font-heading text-[22px] font-semibold tracking-tight sm:text-[26px]">{title}</h1>
+        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>}
+        <h1 className="mt-1.5 break-words font-heading text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
+          {title}
+        </h1>
         {description && (
-          <p className="mt-2 max-w-3xl break-words text-[12.5px] leading-relaxed text-muted-foreground">{description}</p>
+          <p className="mt-2 max-w-3xl break-words text-[12.5px] font-medium leading-relaxed text-foreground/70">
+            {description}
+          </p>
         )}
       </div>
       {actions && (
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">{actions}</div>
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          {actions}
+        </div>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ChevronDown, ClipboardCheck, Download, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Chip, Field, Panel, inputCls, textareaCls } from "@/components/counsellor/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { useSync } from "@/components/counsellor/SyncStatus";
 import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
 import { exportGroupSessionSummary, type ExportFormat } from "@/lib/counsellorReportExports";
@@ -286,23 +287,11 @@ export function GroupSession({ group, students, participants, requests, onSaved 
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-2.5 sm:grid-cols-4">
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Participants</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{members.length}</p>
-        </div>
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Present</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-emerald-700">{counts.present}</p>
-        </div>
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Absent / excused</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums">{counts.absent + counts.excused}</p>
-        </div>
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Not confirmed</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-amber-700">{counts.unconfirmed}</p>
-        </div>
+      <div className="avenues-grid-kpi">
+        <KpiFigure tone="ember" label="Participants" value={members.length} size="lg" />
+        <KpiFigure tone="positive" label="Present" value={counts.present} size="lg" />
+        <KpiFigure tone="neutral" label="Absent / excused" value={counts.absent + counts.excused} size="lg" />
+        <KpiFigure tone={counts.unconfirmed > 0 ? "caution" : "neutral"} label="Not confirmed" value={counts.unconfirmed} size="lg" />
       </div>
 
       <Panel

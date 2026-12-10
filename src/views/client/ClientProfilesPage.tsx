@@ -4,6 +4,7 @@ import { useClient } from "@/components/client/ClientProvider";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { CombinedPanel, GroupingPanel } from "@/components/client/ProfilePanels";
 import { Card, CardHead, Note, PageTitle } from "@/components/client/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
 function ClientProfilesPage() {
@@ -11,11 +12,11 @@ function ClientProfilesPage() {
   const { profiles } = model;
 
   const figures = [
-    { label: "Students categorised", value: num(profiles.assessed) },
-    { label: "Profile categories in use", value: num(profiles.grouping.categories) },
-    { label: "Mixed / multiple interests", value: `${profiles.combined.mixedPercent}%` },
-    { label: "Groups formed", value: num(profiles.grouping.groupsFormed) },
-    { label: "Eligible students unassigned", value: num(profiles.grouping.unassigned) },
+    { label: "Students categorised", value: num(profiles.assessed), tone: "positive" },
+    { label: "Profile categories in use", value: num(profiles.grouping.categories), tone: "violet" },
+    { label: "Mixed / multiple interests", value: `${profiles.combined.mixedPercent}%`, tone: "info" },
+    { label: "Groups formed", value: num(profiles.grouping.groupsFormed), tone: "ember" },
+    { label: "Eligible students unassigned", value: num(profiles.grouping.unassigned), tone: profiles.grouping.unassigned > 0 ? "caution" : "neutral" },
   ];
 
   return (
@@ -27,12 +28,9 @@ function ClientProfilesPage() {
         actions={<ExportButtons annexureKey="interest_distribution" reportName="Psychometric Profile Categorisation Report" />}
       />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="avenues-grid-kpi-dense">
         {figures.map((figure) => (
-          <div key={figure.label} className="rounded-xl border border-border bg-card px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase leading-tight tracking-[0.13em] text-muted-foreground">{figure.label}</p>
-            <p className="mt-1.5 font-heading text-[21px] font-semibold leading-none tabular-nums">{figure.value}</p>
-          </div>
+          <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={figure.value} />
         ))}
       </div>
 

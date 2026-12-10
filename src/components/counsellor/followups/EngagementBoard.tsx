@@ -1,5 +1,6 @@
 import { Link } from "@/lib/router";
 import { Chip, EmptyRow, Panel } from "@/components/counsellor/ui";
+import { KpiFigure } from "@/components/common/KpiFigure";
 import { cohortShort, fmtDate, labelFor, toneFor } from "@/lib/counsellor";
 
 export function EngagementBoard({ students }) {
@@ -8,21 +9,15 @@ export function EngagementBoard({ students }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Report not opened</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-amber-700">{notOpened.length}</p>
-        </div>
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Dormant engagement</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-rose-700">{dormant.length}</p>
-        </div>
-        <div className="avenues-surface px-4 py-3.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Active students</p>
-          <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-emerald-700">
-            {students.filter((student) => student.engagement_status === "active").length}
-          </p>
-        </div>
+      <div className="avenues-grid-3">
+        <KpiFigure tone="caution" label="Report not opened" value={notOpened.length} size="lg" />
+        <KpiFigure tone="critical" label="Dormant engagement" value={dormant.length} size="lg" />
+        <KpiFigure
+          tone="positive"
+          label="Active students"
+          value={students.filter((student) => student.engagement_status === "active").length}
+          size="lg"
+        />
       </div>
 
       <Panel

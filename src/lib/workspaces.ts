@@ -307,3 +307,37 @@ export function navGroupsFor(user: any) {
   const mine = workspaceOf(user);
   return (WORKSPACE_NAV[mine]?.groups || []).map((group) => ({ ...group, items: [...group.items] }));
 }
+
+/** Whether a sidebar nav item matches the current pathname (same rules as shells). */
+export function isNavItemActive(pathname: string, item: { to?: string; exact?: boolean }) {
+  if (!item?.to) return false;
+  if (item.exact) return pathname === item.to;
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
+}
+
+type NavGroupLike = { items?: Array<{ label: string; to?: string; exact?: boolean }> };
+
+/**
+ * Resolve the active sidebar label for the current path.
+ * Pass a workspace key (`"student"`) or the same nav groups the sidebar renders.
+ * Prefers the longest matching path so nested routes pick the specific item.
+ */
+export function activeNavLabel(
+  pathname: string,
+  workspaceOrGroups: WorkspaceKey | string | NavGroupLike[],
+  fallback = "Workspace",
+) {
+  const groups: NavGroupLike[] = Array.isArray(workspaceOrGroups)
+    ? workspaceOrGroups
+    : WORKSPACE_NAV[workspaceOrGroups as WorkspaceKey]?.groups || [];
+  let best: { label: string; to: string } | null = null;
+  for (const group of groups) {
+    for (const item of group.items || []) {
+      if (!item?.to || !isNavItemActive(pathname, item)) continue;
+      if (!best || item.to.length > best.to.length) {
+        best = { label: item.label, to: item.to };
+      }
+    }
+  }
+  return best?.label || fallback;
+}
