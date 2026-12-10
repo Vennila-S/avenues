@@ -287,8 +287,9 @@ export default function StudentDashboardView() {
         }
       />
 
-      <div className="avenues-grid-3">
+      <div className="avenues-grid-kpi">
         <StatCard
+          to="/student/assessments"
           tone={hasAssessment ? "emerald" : "amber"}
           label="Assessment status"
           value={dash(assessmentLabel)}
@@ -302,6 +303,7 @@ export default function StudentDashboardView() {
           icon={KeyRound}
         />
         <StatCard
+          to="/student/counselling"
           tone={nextOneOnOne ? "sky" : "amber"}
           label="Upcoming 1-on-1 session"
           value={oneOnOneLabel}
@@ -315,6 +317,7 @@ export default function StudentDashboardView() {
           icon={CalendarClock}
         />
         <StatCard
+          to="/student/counselling"
           tone={upcomingGroups.length > 0 ? "violet" : "amber"}
           label="Upcoming group sessions"
           value={groupCountLabel}
@@ -322,6 +325,7 @@ export default function StudentDashboardView() {
           icon={Users}
         />
         <StatCard
+          to="/student/counselling"
           tone={assignedCounsellor ? "ember" : "amber"}
           label="Career coach"
           value={assignedCounsellor ? dash(assignedCounsellor.name) : "—"}

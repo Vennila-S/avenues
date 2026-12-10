@@ -17,9 +17,9 @@ export function KpiCards() {
     { label: "Records reviewed", value: summary.reviewed, sub: "Students with a recorded review or correction", to: "/admin/students", search: { quality: "corrected" }, tone: "violet" },
     { label: "Pending data corrections", value: summary.pendingCorrections, sub: "Missing, incorrect, returned or review-flagged records", to: "/admin/students", search: { quality: "needs_correction" }, tone: "caution" },
     { label: "Corrections completed", value: summary.correctionsCompleted, sub: "Correction groups recorded in the history", to: "/admin/students", search: { quality: "corrected" }, tone: "positive" },
-    { label: "Bulk uploads processed", value: summary.uploads, sub: `${summary.uploadsWithErrors} batch(es) with validation errors`, to: "/admin/uploads", search: {}, tone: summary.uploadsWithErrors ? "caution" : "ember" },
-    { label: "Registration Base", value: summary.registrationBase, sub: "All submitted registrations", to: "/admin/registration", search: {}, tone: "info" },
-    { label: "Programme Base", value: summary.programmeBase, sub: `${pct(summary.programmeBase, summary.registrationBase)}% of the Registration Base`, to: "/admin/registration", search: {}, tone: "positive" },
+    { label: "Bulk uploads processed", value: summary.uploads, sub: `${summary.uploadsWithErrors} batch(es) with validation errors`, to: "/admin/students", search: {}, tone: summary.uploadsWithErrors ? "caution" : "ember" },
+    { label: "Registration Base", value: summary.registrationBase, sub: "All submitted registrations", to: "/admin/verify", search: {}, tone: "info" },
+    { label: "Programme Base", value: summary.programmeBase, sub: `${pct(summary.programmeBase, summary.registrationBase)}% of the Registration Base`, to: "/admin/verify", search: {}, tone: "positive" },
     { label: "Permitted reports generated", value: summary.reportsGenerated, sub: `Data period ${period}`, to: "/admin/reports", search: {}, tone: "neutral" },
   ];
 

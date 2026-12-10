@@ -1,14 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
+import { DownloadFormatMenu } from "@/components/common/DownloadFormatMenu";
 import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 
@@ -237,20 +236,8 @@ export default function MeCoverageView() {
       <PageHeader
         eyebrow="M&E · Coverage, analytics & reports"
         title="M&E reports & coverage downloads"
-        description={`Registration Base (${counts.registrationBase}) vs Programme Base (${counts.programmeBase}) — generate filtered PDF, Excel and CSV reports directly from live records.`}
-        actions={
-          <div className="flex flex-wrap gap-1.5">
-            <Button variant="outline" size="sm" onClick={() => handleExport("csv")}>
-              <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExport("excel")}>
-              <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button size="sm" onClick={() => handleExport("pdf")}>
-              <FileText className="mr-1.5 h-3.5 w-3.5" /> PDF
-            </Button>
-          </div>
-        }
+        description={`Registration Base (${counts.registrationBase}) vs Programme Base (${counts.programmeBase}) — download PDF, Excel or CSV reports from live records.`}
+        actions={<DownloadFormatMenu onDownload={handleExport} />}
       />
 
       <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
@@ -274,7 +261,7 @@ export default function MeCoverageView() {
 
       <SectionCard
         title={`${currentDef.label} (${reportDataset.rows.length})`}
-        description="Exports strictly reflect the active filters applied below"
+        description="Exports reflect the active filters applied below"
       >
         <div className="space-y-4">
           <FilterBar
@@ -402,7 +389,7 @@ export default function MeCoverageView() {
         </div>
       </SectionCard>
 
-      <SectionCard title="Institution coverage progress" description="Quick visual progress for filtered institutions">
+      <SectionCard title="Institution coverage progress" description="Quick visual progress by institution">
         <div className="grid gap-3 md:grid-cols-2">
           {instGrouped.map(([name, val]) => {
             const pct = val.reg ? Math.round((val.prog / val.reg) * 100) : 0;

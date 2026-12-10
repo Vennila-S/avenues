@@ -1,11 +1,8 @@
-import AdminRegistrationPage from "@/views/admin/AdminRegistrationPage";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Verification progress · Admin",
-};
-
+/** Verification progress removed from Admin ops nav — use Verification queue. */
 export default function Page() {
-  return <AdminRegistrationPage />;
+  redirect("/admin/verify");
 }

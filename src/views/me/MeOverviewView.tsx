@@ -203,18 +203,18 @@ export default function MeOverviewView() {
 
       {/* 8 M&E KPIs distinguishing Registration Base, Programme Base, Verification Rate, Resubmissions & Retakes */}
       <div className="avenues-grid-kpi">
-        <StatCard tone="info" label="Registration Base" value={regBase} hint="All submitted registrations (incl. pending & returned)" icon={Users} />
-        <StatCard tone="positive" label="Programme Base" value={progBase} hint="Verified by M&E with ID document" icon={CheckCircle2} />
-        <StatCard tone="violet" label="Verification rate" value={`${verificationRate}%`} hint={`${progBase} of ${regBase} verified`} icon={Percent} />
-        <StatCard tone="caution" label="Pending verification" value={pendingCount} hint={`${resubmittedCount} resubmitted awaiting re-check`} icon={ClipboardCheck} />
-        <StatCard tone="amber" label="Awaiting resubmission" value={returnedCount} hint="Returned to students for correction" icon={RefreshCw} />
-        <StatCard tone="sky" label="Resubmitted by students" value={resubmittedCount} hint="Ready for second M&E review" icon={FileUp} />
-        <StatCard tone="ember" label="Retake requests pending" value={retakePending} hint={`${retakeApproved} approved retake(s)`} icon={Sparkles} />
-        <StatCard tone="critical" label="Exceptions & rejected" value={exceptionsCount} hint="Duplicate or final rejected records" icon={ShieldAlert} />
+        <StatCard to="/me/queue" tone="info" label="Registration Base" value={regBase} hint="All submitted registrations (incl. pending & returned)" icon={Users} />
+        <StatCard to="/me/queue?status=verified" tone="positive" label="Programme Base" value={progBase} hint="Verified by M&E with ID document" icon={CheckCircle2} />
+        <StatCard to="/me/coverage" tone="violet" label="Verification rate" value={`${verificationRate}%`} hint={`${progBase} of ${regBase} verified`} icon={Percent} />
+        <StatCard to="/me/queue?status=submitted" tone="caution" label="Pending verification" value={pendingCount} hint={`${resubmittedCount} resubmitted awaiting re-check`} icon={ClipboardCheck} />
+        <StatCard to="/me/queue?status=returned" tone="amber" label="Awaiting resubmission" value={returnedCount} hint="Returned to students for correction" icon={RefreshCw} />
+        <StatCard to="/me/queue?status=resubmitted" tone="sky" label="Resubmitted by students" value={resubmittedCount} hint="Ready for second M&E review" icon={FileUp} />
+        <StatCard to="/me/retakes" tone="ember" label="Retake requests pending" value={retakePending} hint={`${retakeApproved} approved retake(s)`} icon={Sparkles} />
+        <StatCard to="/me/queue?status=exception" tone="critical" label="Exceptions & rejected" value={exceptionsCount} hint="Duplicate or final rejected records" icon={ShieldAlert} />
       </div>
 
       {/* Charts: Institution Comparison + Monthly Trend */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="avenues-grid-2">
         <SectionCard
           title="Registration Base vs Programme Base by institution"
           description="Updates dynamically with dashboard filters"
@@ -235,7 +235,11 @@ export default function MeOverviewView() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Registration vs verification monthly trend" description="Uses registered_on vs verified_on dates">
+        <SectionCard
+          title="Registration vs verification monthly trend"
+          description="Uses registered_on vs verified_on dates"
+          action={<Link to="/me/coverage" className="text-xs font-medium text-primary hover:underline">Open reports →</Link>}
+        >
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
@@ -253,38 +257,46 @@ export default function MeOverviewView() {
       </div>
 
       {/* District-wise & Class-wise Statistics */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title="District-wise participation" description="Filtered district breakdown">
+      <div className="avenues-grid-2">
+        <SectionCard
+          title="District-wise participation"
+          description="District breakdown"
+          action={<Link to="/me/coverage" className="text-xs font-medium text-primary hover:underline">Coverage →</Link>}
+        >
           <div className="space-y-2.5 text-xs">
             {districtStats.map(([name, val]) => {
               const rate = val.reg ? Math.round((val.prog / val.reg) * 100) : 0;
               return (
-                <div key={name} className="avenues-inset-card p-3">
-                  <div className="mb-1 flex items-center justify-between">
+                <Link key={name} to="/me/queue" search={{ district: name }} className="avenues-inset-card block p-3 transition hover:shadow-[var(--surface-shadow)]">
+                  <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-semibold">{name}</span>
                     <span className="text-muted-foreground">Reg: <strong className="text-foreground">{val.reg}</strong> · Prog: <strong className="text-emerald-700">{val.prog}</strong> ({rate}%)</span>
                   </div>
                   <Progress value={rate} className="h-1.5" />
-                </div>
+                </Link>
               );
             })}
           </div>
         </SectionCard>
 
-        <SectionCard title="Class-wise coverage" description={`${Object.keys(institutionMap).length} institutions across ${classStats.length} classes`}>
+        <SectionCard
+          title="Class-wise coverage"
+          description={`${Object.keys(institutionMap).length} institutions across ${classStats.length} classes`}
+          action={<Link to="/me/coverage" className="text-xs font-medium text-primary hover:underline">Coverage →</Link>}
+        >
           <div className="grid gap-2 sm:grid-cols-2 text-xs">
             {classStats.map(([cls, val]) => (
-              <div key={cls} className="avenues-inset-card flex items-center justify-between p-3">
+              <Link key={cls} to="/me/queue" search={{ grade: cls }} className="avenues-inset-card flex items-center justify-between p-3 transition hover:shadow-[var(--surface-shadow)]">
                 <span className="font-semibold">{cls}</span>
                 <span className="text-muted-foreground"><strong className="text-foreground">{val.reg}</strong> reg · <strong className="text-emerald-700">{val.prog}</strong> ver</span>
-              </div>
+              </Link>
             ))}
           </div>
         </SectionCard>
       </div>
 
       {/* Pending queue preview & Recent M&E activity */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="avenues-grid-2">
         <SectionCard
           title="Next records awaiting verification"
           description="Open any record to upload/preview ID proof and verify into Programme Base"
@@ -305,7 +317,7 @@ export default function MeOverviewView() {
                       {s.registration_status.replaceAll("_", " ")}
                     </Badge>
                     <Button asChild size="sm" variant="outline">
-                      <Link to={`/me/queue?student=${encodeURIComponent(s.student_ref)}`}>
+                      <Link to={`/me/queue/${encodeURIComponent(s.student_ref)}`}>
                         Review <ArrowRight className="ml-1 h-3 w-3" />
                       </Link>
                     </Button>
@@ -338,12 +350,12 @@ export default function MeOverviewView() {
 
       <div className="avenues-grid-nav">
         {[
-          { to: "/me/queue", title: "Registration queue", desc: "Register on behalf, multi-doc ID proof, edit & verify", icon: ClipboardCheck },
-          { to: "/me/bulk-registration", title: "Bulk student registration", desc: "Upload CSV/Excel student rosters into Registration Base", icon: Users },
-          { to: "/me/uploads", title: "Bulk ID docs & quality", desc: "Bulk upload ID proofs, match students & resolve duplicates", icon: FileUp },
+          { to: "/me/queue", title: "Registration queue", desc: "Register on behalf, upload ID one-by-one, edit & verify", icon: ClipboardCheck },
+          { to: "/me/bulk-registration", title: "Bulk student registration", desc: "Upload CSV/Excel rosters into Registration Base (docs added later)", icon: Users },
           { to: "/me/retakes", title: "Retake approvals", desc: "Review & approve student assessment retake requests", icon: Sparkles },
-          { to: "/me/coverage", title: "Coverage & reports", desc: "Filtered PDF, Excel & CSV reports", icon: Database },
+          { to: "/me/coverage", title: "Coverage & reports", desc: "PDF, Excel & CSV reports", icon: Database },
           { to: "/me/activity", title: "Review history", desc: "Audit trail of M&E verification actions", icon: FileClock },
+          { to: "/me/assessments", title: "Student Assessment", desc: "Paper / student submit for Programme Base students", icon: Sparkles },
         ].map((card, index) => (
           <InsetNavCard
             key={card.to}

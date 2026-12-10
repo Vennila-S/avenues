@@ -204,10 +204,10 @@ export default function SuperAdminDashboardView() {
 
       {/* Top Executive KPIs (NO Readiness Score) */}
       <div className="avenues-grid-kpi">
-        <StatCard tone="positive" label="Registration / Prog. Base" value={`${regBase} / ${progBase}`} hint={`${pendingVer} pending verification`} icon={CheckCircle2} />
-        <StatCard tone="info" label="Assessments done / pending" value={`${completedAssessments} / ${pendingAssessments}`} hint={`${filteredRetakes.length} retake request(s)`} icon={GraduationCap} />
-        <StatCard tone={awaitingCoachCount > 0 ? "caution" : "violet"} label="Counsellor assignment" value={`${assignedCounsellorCount} assigned`} hint={`${awaitingCoachCount} assessed awaiting assignment`} icon={Sparkles} />
-        <StatCard tone="ember" label="Active accounts & audit" value={`${activeAccounts} / ${accounts.length}`} hint={`${auditTrail.length} audit events · ${pendingApprovals.length} pending approvals`} icon={Activity} />
+        <StatCard to="/super-admin/ops/students" tone="positive" label="Registration / Prog. Base" value={`${regBase} / ${progBase}`} hint={`${pendingVer} pending verification`} icon={CheckCircle2} />
+        <StatCard to="/super-admin/ops/records" tone="info" label="Assessments done / pending" value={`${completedAssessments} / ${pendingAssessments}`} hint={`${filteredRetakes.length} retake request(s)`} icon={GraduationCap} />
+        <StatCard to="/super-admin/assignments" tone={awaitingCoachCount > 0 ? "caution" : "violet"} label="Counsellor assignment" value={`${assignedCounsellorCount} assigned`} hint={`${awaitingCoachCount} assessed awaiting assignment`} icon={Sparkles} />
+        <StatCard to="/super-admin/audit" tone="ember" label="Active accounts & audit" value={`${activeAccounts} / ${accounts.length}`} hint={`${auditTrail.length} audit events · ${pendingApprovals.length} pending approvals`} icon={Activity} />
       </div>
 
       {/* Executive Visualizations */}

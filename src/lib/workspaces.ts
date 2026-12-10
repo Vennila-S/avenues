@@ -14,7 +14,6 @@ import {
   FileClock,
   FileDown,
   FileText,
-  FileUp,
   FolderOpen,
   Globe,
   Globe2,
@@ -31,8 +30,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UploadCloud,
-  UserPlus,
   UserRound,
   Users,
   type LucideIcon,
@@ -98,7 +95,7 @@ export function navFor(user: any) {
 
 /** Shared Admin operations — same labels in Admin and Super Admin (path prefix differs). */
 export type AdminOpsNavItem = {
-  key: "dashboard" | "students" | "uploads" | "registration" | "records" | "reports" | "content_library";
+  key: "dashboard" | "students" | "records" | "reports" | "content_library";
   label: string;
   icon: LucideIcon;
   /** Path segment after workspace root (`/admin` or `/super-admin/ops`). Empty = workspace root. */
@@ -133,8 +130,6 @@ export const ADMIN_DELEGATED_NAV: RbacNavItem[] = [
 export const ADMIN_OPS_NAV: AdminOpsNavItem[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, segment: "", exact: true },
   { key: "students", label: "Student records", icon: Users, segment: "students", rbacKey: "student_records_view" },
-  { key: "uploads", label: "Bulk uploads", icon: UploadCloud, segment: "uploads", rbacKey: "bulk_import" },
-  { key: "registration", label: "Verification progress", icon: ClipboardCheck, segment: "registration", rbacKey: "me_verification" },
   { key: "records", label: "Permitted records", icon: FolderOpen, segment: "records", rbacKey: "student_records_view" },
   { key: "reports", label: "Reports & downloads", icon: FileText, segment: "reports", rbacKey: "programme_settings" },
   {
@@ -192,8 +187,6 @@ export const WORKSPACE_NAV = {
         items: [
           { label: "Dashboard", icon: LayoutDashboard, to: "/me", exact: true },
           { label: "Registration queue", icon: ClipboardCheck, to: "/me/queue", rbacKey: "me_verification" },
-          { label: "Bulk student registration", icon: UserPlus, to: "/me/bulk-registration", rbacKey: "bulk_import", minMode: "import" as const },
-          { label: "Bulk ID docs & quality", icon: FileUp, to: "/me/uploads", rbacKey: "me_verification", minMode: "upload" as const },
           { label: "Retake approvals", icon: Sparkles, to: "/me/retakes", rbacKey: "retake_manage" },
           { label: "Coverage & reports", icon: Database, to: "/me/coverage", rbacKey: "programme_settings" },
           { label: "Review history", icon: FileClock, to: "/me/activity", rbacKey: "me_verification" },
