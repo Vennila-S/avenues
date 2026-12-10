@@ -70,8 +70,8 @@ export default function AdminContentLibraryPage() {
 
   return (
     <AdminRbacGate resourceKey="content_library" title="Content library uploads">
-    <div className="space-y-4">
-      <PageHeader title="Counsellor content uploads" />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Admin workspace" title="Counsellor content uploads" />
 
       <Segmented
         options={KINDS.map((k) => ({ key: k, label: CONTENT_KIND_META[k].title }))}

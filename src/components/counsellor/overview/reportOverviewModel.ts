@@ -136,10 +136,10 @@ export function buildStudentReportOverview(caseload: any[] = []): StudentReportO
     if (macroProfile) bumpCount(macro, macroProfile.key, macroProfile.label);
     else bumpCount(macro, "unassigned", "Not profiled");
 
-    const topCluster = report.clusterScores?.[0];
-    if (topCluster) {
-      bumpCount(cluster, topCluster.key, topCluster.label || topCluster.key, topCluster.score);
-    }
+    // Average suitability across every cluster so all 21 bars fill on the overview.
+    (report.clusterScores || []).forEach((item) => {
+      bumpScore(cluster, item.key, item.label || item.key, item.score);
+    });
 
     (report.subjectScores || []).forEach((item) => {
       bumpScore(subject, item.subject, item.subject, item.score);
@@ -159,17 +159,16 @@ export function buildStudentReportOverview(caseload: any[] = []): StudentReportO
       bumpCount(personality, dims.personality.type, dims.personality.type);
     }
 
-    const topInterest = dims?.interest?.[0];
-    if (topInterest) bumpCount(interest, topInterest.key || topInterest.label, topInterest.label, topInterest.score);
-
-    const topLearning = dims?.learning?.[0];
-    if (topLearning) bumpCount(learning, topLearning.key || topLearning.label, topLearning.label, topLearning.score);
-
-    const topMotivation = dims?.motivation?.[0];
-    if (topMotivation) {
-      bumpCount(motivation, topMotivation.key || topMotivation.label, topMotivation.label, topMotivation.score);
-    }
-
+    // Score averages for every RIASEC / VARK / motivation / aptitude type (not only the top pick).
+    (dims?.interest || []).forEach((item) => {
+      bumpScore(interest, item.key || item.label, item.label, item.score);
+    });
+    (dims?.learning || []).forEach((item) => {
+      bumpScore(learning, item.key || item.label, item.label, item.score);
+    });
+    (dims?.motivation || []).forEach((item) => {
+      bumpScore(motivation, item.key || item.label, item.label, item.score);
+    });
     (dims?.aptitude || []).forEach((item) => {
       bumpScore(aptitude, item.key || item.label, item.label, item.score);
     });
@@ -189,6 +188,7 @@ export function buildStudentReportOverview(caseload: any[] = []): StudentReportO
       cluster,
       completedCount,
       CAREER_CLUSTERS.map((row) => ({ key: row.key, name: row.label })),
+      { mode: "score" },
     ),
     subject: toSharesComplete(
       subject,
@@ -202,10 +202,10 @@ export function buildStudentReportOverview(caseload: any[] = []): StudentReportO
       REPORT_STREAM_OPTIONS.map((row) => ({ key: row.key, name: row.name })),
       { includeExtras: true },
     ),
-    interest: toSharesComplete(interest, completedCount, REPORT_RIASEC),
+    interest: toSharesComplete(interest, completedCount, REPORT_RIASEC, { mode: "score" }),
     personality: toSharesComplete(personality, completedCount, REPORT_MBTI_TYPES),
-    learning: toSharesComplete(learning, completedCount, REPORT_LEARNING_STYLES),
-    motivation: toSharesComplete(motivation, completedCount, REPORT_MOTIVATIONS),
+    learning: toSharesComplete(learning, completedCount, REPORT_LEARNING_STYLES, { mode: "score" }),
+    motivation: toSharesComplete(motivation, completedCount, REPORT_MOTIVATIONS, { mode: "score" }),
     aptitude: toSharesComplete(aptitude, completedCount, REPORT_APTITUDES, { mode: "score" }),
   };
 }

@@ -11,7 +11,8 @@ import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { ReportLibrary } from "@/components/admin/reports/ReportLibrary";
 import { ReportPreview } from "@/components/admin/reports/ReportPreview";
 import { ReportHistory } from "@/components/admin/reports/ReportHistory";
-import { PageTitle, downloadBtn } from "@/components/client/ui";
+import { downloadBtn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
 import { filtersSummary, num } from "@/lib/admin-model";
 import { downloadCsv, downloadExcel } from "@/lib/client-export";
@@ -99,8 +100,8 @@ function AdminReportsPage() {
 
   return (
     <AdminRbacGate resourceKey="programme_settings" title="Reports & downloads">
-      <div className="space-y-3">
-        <PageTitle title="Reports & downloads" />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Reports & downloads" />
 
         <AdminFilterBar />
 

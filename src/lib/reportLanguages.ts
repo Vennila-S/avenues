@@ -1,9 +1,9 @@
 /** Report PDF language choices for Meghalaya demo (CMC-style multi-lang download). */
 export const REPORT_PDF_LANGUAGES = [
   { code: "en", label: "English" },
-  { code: "hi", label: "Hindi" },
   { code: "kha", label: "Khasi" },
   { code: "grt", label: "Garo" },
+  { code: "hi", label: "Hindi" },
 ] as const;
 
 export type ReportPdfLangCode = (typeof REPORT_PDF_LANGUAGES)[number]["code"];

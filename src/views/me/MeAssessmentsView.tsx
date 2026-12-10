@@ -25,7 +25,8 @@ import {
 } from "@/lib/meAssessmentPapers";
 import { gradeBandFromGrade } from "@/lib/careerReport";
 import { downloadStudentAssessmentPdf } from "@/lib/studentAssessmentEngine";
-import { getAvailableQuestionLanguages } from "@/lib/questionBank";
+import { CORE_QUESTION_LANGUAGES, getAllConfiguredLanguages } from "@/lib/questionBank";
+import { REPORT_PDF_LANGUAGES, normalizeReportLang, type ReportPdfLangCode } from "@/lib/reportLanguages";
 import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { formatDate } from "@/lib/format";
@@ -66,10 +67,11 @@ export default function MeAssessmentsView() {
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [dlGrade, setDlGrade] = useState<string>(ASSESSMENT_CLASS_OPTIONS[0]);
   const [dlLanguage, setDlLanguage] = useState("English");
-  const [languages, setLanguages] = useState<string[]>(["English"]);
+  const [languages, setLanguages] = useState<string[]>([...CORE_QUESTION_LANGUAGES]);
+  const [pdfLang, setPdfLang] = useState<ReportPdfLangCode>("en");
 
   useEffect(() => {
-    const langs = getAvailableQuestionLanguages();
+    const langs = getAllConfiguredLanguages();
     setLanguages(langs);
     if (!langs.includes(dlLanguage)) setDlLanguage(langs[0] || "English");
   }, [dlLanguage]);
@@ -362,20 +364,35 @@ export default function MeAssessmentsView() {
                           </Button>
                         )}
                         {completed && canExport && latest && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={async () => {
-                              try {
-                                await downloadStudentAssessmentPdf(s, latest);
-                                toast.success("Assessment report downloaded");
-                              } catch (err: any) {
-                                toast.error(err?.message || "Could not download report");
-                              }
-                            }}
-                          >
-                            <FileText className="mr-1 h-3.5 w-3.5" /> Report
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <select
+                              aria-label="Report PDF language"
+                              className="h-8 rounded-md border bg-background px-1.5 text-[11px]"
+                              value={pdfLang}
+                              onChange={(e) => setPdfLang(normalizeReportLang(e.target.value))}
+                            >
+                              {REPORT_PDF_LANGUAGES.map((lang) => (
+                                <option key={lang.code} value={lang.code}>
+                                  {lang.label}
+                                </option>
+                              ))}
+                            </select>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={async () => {
+                                try {
+                                  await downloadStudentAssessmentPdf(s, latest, undefined, { lang: pdfLang });
+                                  const label = REPORT_PDF_LANGUAGES.find((l) => l.code === pdfLang)?.label || "English";
+                                  toast.success(`${label} assessment report downloaded`);
+                                } catch (err: any) {
+                                  toast.error(err?.message || "Could not download report");
+                                }
+                              }}
+                            >
+                              <FileText className="mr-1 h-3.5 w-3.5" /> Report
+                            </Button>
+                          </div>
                         )}
                       </div>
                     </td>

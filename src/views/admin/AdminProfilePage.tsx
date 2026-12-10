@@ -2,7 +2,8 @@
 
 import { ShieldCheck } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminProvider";
-import { Card, CardHead, PageTitle } from "@/components/client/ui";
+import { Card, CardHead } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 
 const CAN = [
   "Review assigned student records and correct permitted information",
@@ -30,8 +31,8 @@ function AdminProfilePage() {
   const { dataset } = useAdmin();
 
   return (
-    <div className="space-y-4">
-      <PageTitle title="Profile and permissions" />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Admin workspace" title="Profile and permissions" />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>

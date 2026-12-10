@@ -3,7 +3,8 @@
 import { useClient } from "@/components/client/ClientProvider";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { CombinedPanel, GroupingPanel } from "@/components/client/ProfilePanels";
-import { Card, CardHead, Note, PageTitle } from "@/components/client/ui";
+import { Card, CardHead, Note } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -20,11 +21,10 @@ function ClientProfilesPage() {
   ];
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Profile & career insights"
         title="Psychometric and aptitude profile insights"
-        description="Aggregate profile categorisation across the verified Programme Base. Individual results, raw responses and confidential classifications remain restricted."
         actions={<ExportButtons annexureKey="interest_distribution" reportName="Psychometric Profile Categorisation Report" />}
       />
 

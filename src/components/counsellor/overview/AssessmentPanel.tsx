@@ -1,6 +1,8 @@
 import { Link } from "@/lib/router";
 import { ArrowRight } from "lucide-react";
 import { Panel, Chip } from "@/components/counsellor/ui";
+import { InsetList, insetListRowClass } from "@/components/common/InsetList";
+import { cn } from "@/lib/utils";
 
 /** Compact exceptions strip — counts live in the KPI row, not repeated here. */
 export function AssessmentPanel({ assessment }) {
@@ -15,12 +17,12 @@ export function AssessmentPanel({ assessment }) {
       action={
         <Link
           to="/counsellor/students"
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           Caseload <ArrowRight className="h-3 w-3" aria-hidden="true" />
         </Link>
       }
-      bodyClassName="space-y-2 px-3 py-2.5"
+      bodyClassName="space-y-2.5 px-3 py-2.5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Chip tone={exceptionCount ? "caution" : "positive"}>{exceptionCount} overdue start</Chip>
@@ -28,22 +30,24 @@ export function AssessmentPanel({ assessment }) {
       </div>
 
       {exceptionCount === 0 ? (
-        <p className="text-[11px] text-muted-foreground">No assessment sitting unstarted beyond its window.</p>
+        <p className="text-[11.5px] leading-snug text-muted-foreground">
+          No assessment sitting unstarted beyond its window.
+        </p>
       ) : (
-        <ul className="space-y-1">
+        <InsetList>
           {assessment.exceptions.slice(0, 4).map((student) => (
             <li key={student.id}>
               <Link
                 to="/counsellor/students/$studentRef"
                 params={{ studentRef: student.student_ref || student.id }}
-                className="flex items-center justify-between gap-2 text-[11.5px] hover:text-primary"
+                className={cn(insetListRowClass, "justify-between")}
               >
-                <span className="truncate">{student.full_name}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">assigned</span>
+                <span className="truncate text-[12px] font-semibold text-[#4A2410]">{student.full_name}</span>
+                <span className="shrink-0 text-[10px] font-medium text-[#B35D2D]">assigned →</span>
               </Link>
             </li>
           ))}
-        </ul>
+        </InsetList>
       )}
 
       {unopened > 0 && (

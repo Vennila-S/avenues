@@ -5,6 +5,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreOps";
 import { Btn, Chip, EmptyRow, Field, Panel, Segmented, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import {
   addDaysISO,
@@ -261,17 +262,17 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
         {visible.length === 0 ? (
           <EmptyRow title="No follow-ups are currently due" description="Nothing is waiting in this view. Closed follow-ups stay on the student's record." />
         ) : (
-          <ul className="divide-y divide-border/70">
+          <InsetList className="max-h-[32rem] overflow-y-auto">
             {visible.map((followup) => {
               const status = displayStatus(followup);
               const isOpen = openId === followup.id;
               return (
-                <li key={followup.id} className="py-2.5 first:pt-0">
+                <InsetListItem key={followup.id}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11.5px] font-medium">
+                      <p className="text-[12px] font-semibold text-[#4A2410]">
                         {followup.student_name}
-                        <span className="ml-1.5 text-[9.5px] text-muted-foreground">{followup.student_ref}</span>
+                        <span className="ml-1.5 text-[9.5px] font-medium text-muted-foreground">{followup.student_ref}</span>
                       </p>
                       <p className="truncate text-[10.5px] text-muted-foreground">{followup.objective || "Follow-up"}</p>
                       <p className="mt-0.5 text-[9.5px] text-muted-foreground">
@@ -287,7 +288,7 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
                           type="button"
                           onClick={() => expand(followup)}
                           aria-expanded={isOpen}
-                          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[10.5px] font-medium hover:border-primary/50 hover:text-primary"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#B35D2D]/40 bg-[#FFF8F0] px-2 py-1 text-[10.5px] font-semibold text-[#4A2410] hover:border-[#B35D2D]"
                         >
                           Record outcome
                           <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -297,7 +298,7 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
                   </div>
 
                   {isOpen && (
-                    <div className="mt-2 grid gap-2 rounded-lg border border-border bg-secondary/30 p-2.5 sm:grid-cols-2">
+                    <div className="mt-2 grid gap-2 rounded-xl border border-[#B35D2D]/30 bg-[#FFF1E1]/60 p-2.5 sm:grid-cols-2">
                       <Field label="Student progress">
                         <textarea value={draft.progress} onChange={(event) => setDraft({ ...draft, progress: event.target.value })} className={textareaCls} />
                       </Field>
@@ -365,10 +366,10 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
                       </div>
                     </div>
                   )}
-                </li>
+                </InsetListItem>
               );
             })}
-          </ul>
+          </InsetList>
         )}
       </Panel>
     </div>

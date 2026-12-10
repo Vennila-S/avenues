@@ -5,7 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { num, prettyDateTime } from "@/lib/client-model";
 
 const CAN = [
@@ -54,11 +55,10 @@ function ClientProfilePage() {
   ];
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Client profile & access"
         title="Account, scope and permissions"
-        description="Your access to the EKH-IYEP monitoring workspace, the information scope you can view and the actions reserved for other roles."
         actions={<Chip tone="positive">Read-only access</Chip>}
       />
 

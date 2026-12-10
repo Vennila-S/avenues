@@ -421,10 +421,38 @@
       linear-gradient(180deg, rgba(255, 241, 225, 0.55) 0%, rgba(255, 248, 240, 0.85) 100%);
   }
 
-  /* Nested tiles inside SectionCard / Panel / Card bodies — white fill, orange border */
+  /* Nested tiles inside SectionCard / Panel / Card bodies — solid white fill so items separate from peach */
   .avenues-inset-card {
     @apply rounded-xl border border-[#B35D2D]/55 bg-white text-foreground;
+    background-color: #ffffff !important;
     box-shadow: var(--surface-shadow-sm);
+  }
+
+  /* Coverage / table percentage pills — mustard → terracotta heat */
+  .avenues-pct-badge {
+    @apply inline-flex min-w-[2.75rem] justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white;
+  }
+  .avenues-pct-badge-high {
+    background: #c9a227;
+  }
+  .avenues-pct-badge-mid {
+    background: #e57a1f;
+  }
+  .avenues-pct-badge-low {
+    background: #b35d2d;
+  }
+  .avenues-pct-badge-warn {
+    background: #8c7b6b;
+  }
+  .avenues-pct-badge-empty {
+    @apply bg-secondary text-muted-foreground;
+    background: #efe6da;
+    color: #6b5e54;
+  }
+
+  /* Empty list state inside peach boxes (dashed white/cream well) */
+  .avenues-empty-inset {
+    @apply rounded-xl border border-dashed border-[#B35D2D]/35 bg-white/80 px-4 py-10 text-center;
   }
 
   /* Shared tab / segmented track — same peach family as KPI cards */

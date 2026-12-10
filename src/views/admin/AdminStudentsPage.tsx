@@ -8,7 +8,7 @@ import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { StudentTable } from "@/components/admin/students/StudentTable";
 import { StudentDrawer } from "@/components/admin/students/StudentDrawer";
 import { ExportStudents } from "@/components/admin/students/ExportStudents";
-import { PageTitle } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { activeFilterChips, num } from "@/lib/admin-model";
 
 function AdminStudentsPage() {
@@ -35,8 +35,8 @@ function AdminStudentsPage() {
 
   return (
     <AdminRbacGate resourceKey="student_records_view" title="Student records">
-      <div className="space-y-3">
-        <PageTitle title="Student records" actions={<ExportStudents />} />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title="Student records" actions={<ExportStudents />} />
 
         <AdminFilterBar />
 

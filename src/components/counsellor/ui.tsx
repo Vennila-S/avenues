@@ -52,19 +52,9 @@ export function Panel({
       {(title || action) && (
         <div className="avenues-card-head flex-col items-stretch gap-2.5 pl-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:pl-6">
           <div className="min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[11rem]">
-            {eyebrow && (
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#B35D2D]">{eyebrow}</p>
-            )}
-            {title && (
-              <h2 className="mt-0.5 break-words font-heading text-[15px] font-semibold tracking-tight text-[#4A2410]">
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p className="mt-1 max-w-xl break-words text-[11.5px] font-medium leading-relaxed text-foreground/68">
-                {description}
-              </p>
-            )}
+            {eyebrow && <p className="type-label text-primary">{eyebrow}</p>}
+            {title && <h2 className="type-section mt-0.5 break-words text-[#4A2410]">{title}</h2>}
+            {description && <p className="type-muted mt-0.5 break-words">{description}</p>}
           </div>
           {action && <div className="min-w-0 w-full shrink sm:w-auto sm:max-w-[55%]">{action}</div>}
         </div>
@@ -81,7 +71,7 @@ export function Metric({ label, value, hint, icon: Icon, tone = "ember", progres
   return (
     <div
       className={cn(
-        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border px-3.5 py-3.5 pl-4 transition-shadow duration-200 sm:px-4",
+        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border px-3.5 py-3.5 pl-4 transition-shadow duration-200 sm:px-4 sm:pl-[1.125rem]",
         "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
         surface.card,
       )}
@@ -191,8 +181,8 @@ export function SubsessionBar({
 
 export function EmptyRow({ title, description = undefined, action = undefined }) {
   return (
-    <div className="rounded-[1.05rem] border border-dashed border-border bg-secondary/40 px-4 py-10 text-center">
-      <p className="font-heading text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
+    <div className="avenues-empty-inset">
+      <p className="font-heading text-[13px] font-semibold tracking-tight text-[#4A2410]">{title}</p>
       {description && (
         <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] font-medium leading-relaxed text-foreground/68">{description}</p>
       )}

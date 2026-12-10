@@ -1,22 +1,12 @@
 ﻿"use client";
 
 import { useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "@/lib/router";
+import { Link, useLocation } from "@/lib/router";
 import {
   Bell,
-  Building2,
-  ClipboardCheck,
-  FileDown,
-  Globe2,
-  HeartHandshake,
-  LayoutDashboard,
-  MapPinned,
   Menu,
   RefreshCw,
-  Search,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { Emblem } from "@/components/brand/Emblem";
@@ -27,8 +17,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useClient } from "@/components/client/ClientProvider";
 import { WORKSPACE_NAV, activeNavLabel } from "@/lib/workspaces";
 import { FilterBar } from "@/components/client/FilterBar";
-import { Chip, LoadingBlock, RestrictedBlock } from "@/components/client/ui";
-import { prettyDateTime } from "@/lib/client-model";
+import { LoadingBlock, RestrictedBlock } from "@/components/client/ui";
 import { cn } from "@/lib/utils";
 import {
   shellAside,
@@ -41,9 +30,7 @@ import {
   shellNavGroupLabel,
   shellNavLink,
   shellAsideInner,
-  shellSidebarCard,
   shellSidebarLogo,
-  shellSidebarMuted,
 } from "@/lib/shellStyles";
 
 // Nav limited to AVENUES PDF Client role (§6): live dashboards, Reg/Prog Base,
@@ -105,16 +92,6 @@ function SidebarBody({ pathname, onNavigate }) {
       </div>
 
       <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
-        <div className={cn("mt-4", shellSidebarCard)}>
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground">Client portal</p>
-          <p className="mt-1 text-[13px] font-medium leading-snug text-sidebar-foreground">
-            {(model.scope.districts || []).join(", ") || "East Khasi Hills District"}
-          </p>
-          <div className="mt-2 flex items-center gap-1.5">
-            <Chip tone="positive">Read-only access</Chip>
-          </div>
-        </div>
-
         <nav className="avenues-scroll mt-4 flex-1 overflow-y-auto px-2 pb-4">
           <ul className="space-y-1">
             {NAV.filter((item) => !item.view || canView(model.permissions, item.view)).map((item) => {
@@ -145,80 +122,13 @@ function SidebarBody({ pathname, onNavigate }) {
   );
 }
 
-function SearchBox() {
-  const { model, update } = useClient();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-
-  const results = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (term.length < 2) return [];
-    const rows = [];
-    model.options.institutions
-      .filter((name) => name.toLowerCase().includes(term))
-      .slice(0, 5)
-      .forEach((name) => rows.push({ kind: "Institution", value: name, filter: { institution: name } }));
-    model.options.blocks
-      .filter((name) => name.toLowerCase().includes(term))
-      .slice(0, 3)
-      .forEach((name) => rows.push({ kind: "Block", value: name, filter: { block: name } }));
-    model.options.districts
-      .filter((name) => name.toLowerCase().includes(term))
-      .slice(0, 2)
-      .forEach((name) => rows.push({ kind: "District", value: name, filter: { district: name } }));
-    return rows.slice(0, 7);
-  }, [query, model]);
-
-  const pick = (row) => {
-    update(row.filter);
-    setQuery("");
-    setOpen(false);
-    navigate({ to: "/client/coverage" });
-  };
-
-  return (
-    <div className="relative w-full max-w-[300px]">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <input
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="Search permitted records…"
-        aria-label="Search permitted programme records"
-        className="h-9 w-full rounded-xl border border-border bg-card pl-8 pr-2 text-sm font-normal text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
-      />
-      {open && results.length > 0 && (
-        <div className="absolute left-0 right-0 top-9 z-50 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-card shadow-xl">
-          {results.map((row) => (
-            <button
-              key={`${row.kind}-${row.value}`}
-              type="button"
-              onMouseDown={() => pick(row)}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[11.5px] hover:bg-secondary"
-            >
-              <span className="min-w-0 truncate">{row.value}</span>
-              <span className="shrink-0 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{row.kind}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function TopBar({ pathname, onMenu }) {
-  const { model, refresh, status } = useClient();
+  const { model } = useClient();
   const [panel, setPanel] = useState(null);
 
   const navTitle = activeNavLabel(pathname, "client", "");
   const page = PAGES[pathname] || { title: "Client portal", crumb: "Programme" };
   const pageTitle = navTitle || page.title;
-  const districtLabel = (model.scope.districts || []).join(", ") || "East Khasi Hills District";
 
   const alerts = useMemo(() => {
     const rows = [
@@ -274,33 +184,8 @@ function TopBar({ pathname, onMenu }) {
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <Building2 className="h-3 w-3" aria-hidden="true" />
-            {districtLabel}
-            <span className="text-border">|</span>
-            <span className="text-primary">{page.crumb}</span>
-          </p>
+          <p className="text-[9.5px] font-medium uppercase tracking-[0.18em] text-primary">{page.crumb}</p>
           <h1 className="mt-0.5 truncate font-heading text-[15px] font-medium tracking-tight">{pageTitle}</h1>
-        </div>
-
-        <div className="hidden md:block">
-          <SearchBox />
-        </div>
-
-        <div className="hidden items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 xl:flex">
-          <span className={cn("h-1.5 w-1.5 rounded-full", status === "refreshing" ? "animate-pulse bg-amber-500" : "bg-emerald-500")} />
-          <span className="text-[10px] text-muted-foreground">
-            Data last updated <span className="font-medium text-foreground">{prettyDateTime(model.meta.generatedAt)}</span>
-          </span>
-          <button
-            type="button"
-            onClick={refresh}
-            className="ml-1 rounded p-0.5 text-muted-foreground hover:text-primary"
-            aria-label="Refresh programme data"
-            title="Refresh programme data"
-          >
-            <RefreshCw className={cn("h-3 w-3", status === "refreshing" && "animate-spin")} aria-hidden="true" />
-          </button>
         </div>
 
         <div className="flex items-center gap-2">

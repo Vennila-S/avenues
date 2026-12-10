@@ -84,8 +84,8 @@ function CounsellorReportsPage() {
   );
 
   return (
-    <div className="space-y-3">
-      <PageHeader title="Reports" />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Counsellor workspace" title="Reports" />
 
       <OfflineNotice />
 

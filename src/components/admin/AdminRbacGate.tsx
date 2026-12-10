@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Link } from "@/lib/router";
-import { PageTitle, RestrictedBlock, btn } from "@/components/client/ui";
+import { RestrictedBlock, btn } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { useAuth } from "@/lib/AuthContext";
 import { hasRbacPermission, type RbacActionMode } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
@@ -21,8 +22,8 @@ export function AdminRbacGate({ resourceKey, mode = "view", title, children }: A
 
   if (!allowed) {
     return (
-      <div className="space-y-4">
-        <PageTitle title={title} />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Admin workspace" title={title} />
         <RestrictedBlock
           title="This action is restricted. Please contact your Super Admin for the required access."
           message="Only options granted in Super Admin → Roles & permissions are visible and accessible in the Admin workspace. Governance tools (accounts, master data, programme settings) stay with Super Admin."

@@ -49,8 +49,8 @@ export function CounsellorGuidancePage() {
   );
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Pathway & stream guidance" />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Counsellor workspace" title="Pathway & stream guidance" />
 
       <OfflineNotice />
 

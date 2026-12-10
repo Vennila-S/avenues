@@ -351,7 +351,7 @@ function RoleSpecificFormFields({
             <div className="space-y-1">
               <Label>Preferred Guidance Language</Label>
               <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs" value={draft.preferred_language} onChange={(e) => set({ preferred_language: e.target.value })}>
-                {["English", "Khasi", "Garo", "Jaintia", "Hindi", "Bengali", "Assamese"].map((l) => (
+                {["English", "Khasi", "Garo", "Hindi", "Jaintia", "Bengali", "Assamese"].map((l) => (
                   <option key={l} value={l}>{l}</option>
                 ))}
               </select>
@@ -512,8 +512,8 @@ function RoleSpecificFormFields({
                 required
                 value={draft.languages}
                 onChange={(val) => set({ languages: val })}
-                options={["English", "Khasi", "Garo", "Jaintia", "Hindi", "Bengali", "Assamese"]}
-                placeholder="e.g. English, Khasi, Garo"
+                options={["English", "Khasi", "Garo", "Hindi", "Jaintia", "Bengali", "Assamese"]}
+                placeholder="e.g. English, Khasi, Garo, Hindi"
                 multiAppend
               />
             </div>

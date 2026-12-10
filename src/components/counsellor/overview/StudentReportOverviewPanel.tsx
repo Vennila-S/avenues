@@ -21,21 +21,10 @@ import {
 } from "@/components/counsellor/overview/reportOverviewModel";
 import { cn } from "@/lib/utils";
 
-/** Same brand chart tokens as client dashboards (globals.css --chart-1…5). */
-const CHART_COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-5))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--ember))",
-  "hsl(var(--chart-1) / 0.75)",
-  "hsl(var(--chart-4) / 0.75)",
-  "hsl(var(--chart-3) / 0.8)",
-  "hsl(var(--chart-5) / 0.8)",
-  "hsl(var(--chart-2) / 0.7)",
-  "hsl(var(--primary) / 0.65)",
-];
+import { AVENUES_CHART } from "@/lib/avenuesChartTheme";
+
+/** Warm theme series only — no green accents on this overview. */
+const CHART_COLORS = ["#B35D2D", "#E57A1F", "#C9A227", "#8C7B6B", "#D4B896", "#9A5B3C", "#5B7C99", "#A67C52"];
 
 type ChartCardProps = {
   title: string;
@@ -66,18 +55,18 @@ function ChartCard({
   const legendMax = variant === "pie" ? 12 : 16;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-teal-200/70 bg-gradient-to-b from-white via-white to-teal-50/40 shadow-[0_10px_28px_-18px_rgba(15,118,110,0.55)] ring-1 ring-teal-900/5">
-      <div className="flex items-start justify-between gap-2 border-b border-teal-100/80 bg-teal-50/50 px-3.5 py-2.5">
+    <div className="overflow-hidden rounded-xl border border-[#B35D2D]/65 bg-white shadow-[var(--surface-shadow-sm)]">
+      <div className="flex items-start justify-between gap-2 border-b border-[#B35D2D]/25 bg-[#FFF1E1]/80 px-3.5 py-2.5">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-800/70">{title}</p>
-          <p className="mt-0.5 text-[12px] font-medium text-slate-700">{subtitle}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4A2410]/70">{title}</p>
+          <p className="mt-0.5 text-[12px] font-medium text-[#4A2410]">{subtitle}</p>
         </div>
         <div className="shrink-0 text-right">
-          <span className="inline-flex rounded-md bg-teal-700 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white">
+          <span className="inline-flex min-w-0 items-center justify-center rounded-md bg-[#B35D2D] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white">
             {taxonomyCount} types
           </span>
           {lead ? (
-            <p className="mt-1 max-w-[9.5rem] truncate text-[10px] text-teal-900/80">
+            <p className="mt-1 max-w-[9.5rem] truncate text-[10px] text-[#4A2410]/80">
               Lead · {lead.name}{" "}
               <span className="font-semibold tabular-nums">
                 {mode === "score" ? `${lead.avgScore ?? lead.pct}%` : `${lead.pct}%`}
@@ -96,18 +85,16 @@ function ChartCard({
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={chartData.filter((row) => row.value > 0)}
+                data={mode === "score" ? chartData : chartData.filter((row) => row.value > 0)}
                 dataKey="value"
                 nameKey="name"
                 innerRadius={48}
                 outerRadius={78}
                 paddingAngle={2}
               >
-                {chartData
-                  .filter((row) => row.value > 0)
-                  .map((entry, index) => (
-                    <Cell key={entry.key} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                  ))}
+                {(mode === "score" ? chartData : chartData.filter((row) => row.value > 0)).map((entry, index) => (
+                  <Cell key={entry.key} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                ))}
               </Pie>
               <Tooltip
                 formatter={(value: number, _name, item) => [
@@ -132,7 +119,7 @@ function ChartCard({
                 bottom: variant === "hbar" ? 4 : 28,
               }}
             >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d9ebe8" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={AVENUES_CHART.grid} />
               {variant === "hbar" ? (
                 <>
                   <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
@@ -183,22 +170,22 @@ function ChartCard({
       {chartData.length > 0 && (
         <ul
           className={cn(
-            "grid gap-x-3 gap-y-1 border-t border-teal-100/80 bg-white/70 px-3 py-2.5",
+            "grid gap-x-3 gap-y-1 border-t border-[#B35D2D]/15 bg-[#FFF8F0]/50 px-3 py-2.5",
             chartData.length > 8 ? "max-h-40 overflow-y-auto sm:grid-cols-2" : "sm:grid-cols-2",
           )}
         >
           {chartData.slice(0, Math.max(legendMax, chartData.length)).map((row, index) => (
-            <li key={row.key} className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-slate-600">
+            <li key={row.key} className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
               <span
-                className="h-2 w-2 shrink-0 rounded-full ring-1 ring-black/5"
+                className="h-2 w-2 shrink-0 rounded-full ring-1 ring-[#B35D2D]/20"
                 style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{row.name}</span>
+              <span className="min-w-0 flex-1 truncate font-medium text-[#4A2410]">{row.name}</span>
               {mode === "score" ? (
-                <span className="shrink-0 tabular-nums text-slate-500">{row.avgScore ?? row.pct}% avg</span>
+                <span className="shrink-0 tabular-nums">{row.avgScore ?? row.pct}% avg</span>
               ) : (
-                <span className="shrink-0 tabular-nums text-slate-500">
+                <span className="shrink-0 tabular-nums">
                   {row.count} · {row.pct}%
                 </span>
               )}
@@ -248,8 +235,9 @@ export function StudentReportOverviewPanel({
             />
             <ChartCard
               title="Cluster"
-              subtitle="Student share across all 21 career clusters"
+              subtitle="Average suitability across all 21 career clusters"
               data={model.cluster}
+              mode="score"
               variant="hbar"
               taxonomyCount={model.cluster.length}
             />
@@ -270,8 +258,9 @@ export function StudentReportOverviewPanel({
             />
             <ChartCard
               title="Interest"
-              subtitle="Top RIASEC interest share · all 6 types"
+              subtitle="Average RIASEC score · all 6 types"
               data={model.interest}
+              mode="score"
               variant="bar"
               taxonomyCount={model.interest.length}
             />
@@ -284,15 +273,17 @@ export function StudentReportOverviewPanel({
             />
             <ChartCard
               title="Learning style"
-              subtitle="VARK preferred style share · all 4 types"
+              subtitle="Average VARK score · all 4 types"
               data={model.learning}
+              mode="score"
               variant="pie"
               taxonomyCount={model.learning.length}
             />
             <ChartCard
               title="Motivation"
-              subtitle="Top motivation driver share · all 8 types"
+              subtitle="Average motivation driver score · all 8 types"
               data={model.motivation}
+              mode="score"
               variant="bar"
               taxonomyCount={model.motivation.length}
             />

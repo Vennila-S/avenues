@@ -45,7 +45,7 @@ function CounsellorSessionSchedulePage() {
 
   if (!search.fromGroup) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Link to="/counsellor/sessions" className="text-[11px] font-medium text-muted-foreground hover:text-foreground">
           ← Sessions
         </Link>
@@ -88,7 +88,7 @@ function CounsellorSessionSchedulePage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/counsellor/sessions/$sessionId"
@@ -103,7 +103,7 @@ function CounsellorSessionSchedulePage() {
         </p>
       </div>
 
-      <PageHeader title={search.edit === "1" ? "Edit session" : "Schedule session"} />
+      <PageHeader eyebrow="Counsellor workspace" title={search.edit === "1" ? "Edit session" : "Schedule session"} />
 
       <OfflineNotice label="You are currently offline. The session can be saved as a draft on this device." />
 

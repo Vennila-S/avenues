@@ -29,7 +29,7 @@ export function StudentTable({ students }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[980px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-border bg-secondary/40">
+          <tr className="border-b border-[#B35D2D]/20 bg-[#FFF1E1]/70">
             <th className={TH}>Student</th>
             <th className={TH}>Institution</th>
             <th className={TH}>Profile</th>
@@ -42,16 +42,16 @@ export function StudentTable({ students }) {
             <th className={TH} aria-label="Open" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-border/70">
+        <tbody className="divide-y divide-[#B35D2D]/15 bg-white">
           {students.map((student) => {
             const macro = effectiveMacroOf(student);
             return (
-              <tr key={student.id} className="group transition-colors hover:bg-secondary/30">
+              <tr key={student.id} className="group bg-white transition-colors hover:bg-[#FFF8F0]">
                 <td className="px-2.5 py-2">
                   <Link
                     to="/counsellor/students/$studentRef"
                     params={{ studentRef: student.student_ref || student.id }}
-                    className="block text-[11.5px] font-medium hover:text-primary"
+                    className="block text-[11.5px] font-semibold text-[#4A2410] hover:text-primary"
                   >
                     {student.full_name}
                   </Link>

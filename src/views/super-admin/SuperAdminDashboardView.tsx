@@ -101,14 +101,14 @@ export default function SuperAdminDashboardView() {
   const auditTrail = sa.auditTrail || [];
 
   const profileChartData = useMemo(() => {
-    const map: Record<string, { profile: string; count: number }> = {};
+    // Always show all 5 macro profiles (0 when none assessed yet).
+    const rows = MACRO_PROFILES.map((m) => ({ key: m.key, profile: m.label, count: 0 }));
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
     assessedStudents.forEach((s) => {
       const macro = effectiveMacroOf(s);
-      const k = macro ? macro.label : "Unassigned";
-      if (!map[k]) map[k] = { profile: k, count: 0 };
-      map[k].count += 1;
+      if (macro && byKey[macro.key]) byKey[macro.key].count += 1;
     });
-    return Object.values(map).sort((a, b) => b.count - a.count);
+    return rows;
   }, [assessedStudents]);
 
   const trendChartData = useMemo(() => {
@@ -213,12 +213,12 @@ export default function SuperAdminDashboardView() {
       {/* Executive Visualizations */}
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="Students by macro profile" description="Assessed Programme Base breakdown across the five macro profiles">
-          <div className="h-[250px] w-full">
+          <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={profileChartData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e7e1d7" />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="profile" width={175} tick={{ fontSize: 11 }} interval={0} />
+                <YAxis type="category" dataKey="profile" width={190} tick={{ fontSize: 10 }} interval={0} />
                 <Tooltip />
                 <Bar dataKey="count" name="Students" fill="#E57A1F" radius={[0, 4, 4, 0]} />
               </BarChart>

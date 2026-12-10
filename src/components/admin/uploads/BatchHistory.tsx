@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { BATCH_LABEL, BATCH_TONE } from "@/components/admin/bits";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { Card, CardHead, Chip, Empty, btn, downloadBtn } from "@/components/client/ui";
 import { downloadCsv } from "@/lib/client-export";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -78,65 +79,67 @@ export function BatchHistory({ batches = [] }) {
           />
         </div>
       ) : (
-        <ul className="divide-y divide-border/60">
-          {batches.map((batch) => {
-            const errors = parseErrors(batch.error_summary);
-            return (
-              <li key={batch.id} className="px-4 py-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-medium">
-                      {batch.batch_id} · {batch.file_name}
-                    </p>
-                    <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">
-                      {batch.uploaded_by} · {batch.uploaded_at ? formatDate(batch.uploaded_at, "d MMM yyyy") : "—"} · {batch.total}{" "}
-                      records · {batch.imported} imported · {batch.failed} failed · {batch.duplicates} duplicate warnings
-                    </p>
+        <div className="space-y-2 px-3 py-3 sm:px-4">
+          <InsetList>
+            {batches.map((batch) => {
+              const errors = parseErrors(batch.error_summary);
+              return (
+                <InsetListItem key={batch.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[12px] font-semibold text-[#4A2410]">
+                        {batch.batch_id} · {batch.file_name}
+                      </p>
+                      <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">
+                        {batch.uploaded_by} · {batch.uploaded_at ? formatDate(batch.uploaded_at, "d MMM yyyy") : "—"} · {batch.total}{" "}
+                        records · {batch.imported} imported · {batch.failed} failed · {batch.duplicates} duplicate warnings
+                      </p>
+                    </div>
+                    <Chip tone={BATCH_TONE[batch.status]}>{BATCH_LABEL[batch.status]}</Chip>
                   </div>
-                  <Chip tone={BATCH_TONE[batch.status]}>{BATCH_LABEL[batch.status]}</Chip>
-                </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpenId(openId === batch.id ? null : batch.id)}
-                    className="rounded-full border border-border px-2.5 py-1 text-[10.5px] font-medium hover:text-primary"
-                  >
-                    {openId === batch.id ? "Hide batch" : "View batch"}
-                  </button>
-                  <button type="button" onClick={() => downloadErrors(batch)} className={downloadBtn.csv}>
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" /> Error report
-                  </button>
-                  <button type="button" onClick={() => downloadSummary(batch)} className={downloadBtn.excel}>
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" /> Import summary
-                  </button>
-                </div>
-
-                {openId === batch.id && (
-                  <div className="mt-2 rounded-md border border-border bg-secondary/30 px-2.5 py-2">
-                    <p className="text-[10.5px] leading-snug text-muted-foreground">{batch.notes}</p>
-                    {errors.length === 0 ? (
-                      <p className="mt-1 text-[10.5px] text-muted-foreground">No rejected rows are recorded for this batch.</p>
-                    ) : (
-                      <ul className="mt-1.5 max-h-[200px] space-y-1 overflow-y-auto">
-                        {errors.slice(0, 40).map((row, index) => (
-                          <li key={`${row.row}-${index}`} className="text-[10.5px]">
-                            <span className="font-medium">Row {row.row}</span> · {row.field} · {row.value || "blank"} — {row.message}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <button type="button" onClick={() => downloadErrors(batch)} className={`${btn.ghost} mt-1.5`}>
-                      Download the full error report
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(openId === batch.id ? null : batch.id)}
+                      className="rounded-lg border border-[#B35D2D]/40 bg-[#FFF8F0] px-2.5 py-1 text-[10.5px] font-semibold text-[#4A2410] hover:border-[#B35D2D]"
+                    >
+                      {openId === batch.id ? "Hide batch" : "View batch"}
+                    </button>
+                    <button type="button" onClick={() => downloadErrors(batch)} className={downloadBtn.csv}>
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" /> Error report
+                    </button>
+                    <button type="button" onClick={() => downloadSummary(batch)} className={downloadBtn.excel}>
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" /> Import summary
                     </button>
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+
+                  {openId === batch.id && (
+                    <div className="mt-2 rounded-xl border border-[#B35D2D]/25 bg-[#FFF8F0] px-2.5 py-2">
+                      <p className="text-[10.5px] leading-snug text-muted-foreground">{batch.notes}</p>
+                      {errors.length === 0 ? (
+                        <p className="mt-1 text-[10.5px] text-muted-foreground">No rejected rows are recorded for this batch.</p>
+                      ) : (
+                        <ul className="mt-1.5 max-h-[200px] space-y-1 overflow-y-auto">
+                          {errors.slice(0, 40).map((row, index) => (
+                            <li key={`${row.row}-${index}`} className="text-[10.5px]">
+                              <span className="font-medium">Row {row.row}</span> · {row.field} · {row.value || "blank"} — {row.message}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <button type="button" onClick={() => downloadErrors(batch)} className={`${btn.ghost} mt-1.5`}>
+                        Download the full error report
+                      </button>
+                    </div>
+                  )}
+                </InsetListItem>
+              );
+            })}
+          </InsetList>
+        </div>
       )}
-      <p className="border-t border-border/70 px-4 py-2 text-[10px] leading-snug text-muted-foreground">
+      <p className="border-t border-[#B35D2D]/20 px-4 py-2 text-[10px] leading-snug text-muted-foreground">
         Original uploads are retained for the programme retention period. Imported records are never overwritten by a later
         batch; conflicting references are skipped and reported.
       </p>

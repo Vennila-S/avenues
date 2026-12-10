@@ -17,6 +17,7 @@ import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { KpiCard } from "@/components/common/KpiCard";
 import { Loading } from "@/components/common/Loading";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Btn, Chip, EmptyRow, Field, Panel, Segmented, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { getMockStore, persistMockStore, reloadMockStoreFromStorage } from "@/lib/mockData";
 import { resolveKpiTone, type KpiCardTone } from "@/lib/kpi-tones";
@@ -676,10 +677,11 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
   /* Admin: counsellor picker */
   if (isAdmin && !selectedEmail) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-6">
         <Header
           title="Macro Mentorship"
           subtitle="Pick a counsellor to create or assign profiling groups, then track sessions."
+          eyebrow="Admin workspace"
         />
         <div className="avenues-grid-kpi">
           {counsellors.length === 0 ? (
@@ -763,7 +765,7 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
     counsellors.find((c) => emailsMatch(c.email, activeEmail))?.full_name || activeEmail || "Counsellor";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <Header
         title={isAdmin ? counsellorLabel : "Macro Mentorship"}
         subtitle={
@@ -771,6 +773,7 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
             ? "Only admin creates/assigns groups → Request. Counsellor accepts → Pending for both."
             : "Only admin can create or assign groups. Accept Requests below → Pending, then complete."
         }
+        eyebrow={isAdmin ? "Admin workspace · Macro Mentorship" : "Counsellor workspace"}
         back={
           isAdmin ? (
             <button
@@ -821,17 +824,15 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
           {assignedStudents.length === 0 ? (
             <EmptyRow title="No students" description="No students assigned to this counsellor." />
           ) : (
-            <ul className="max-h-64 space-y-1.5 overflow-y-auto">
-              {assignedStudents.map((s, index) => (
-                <KpiCard
+            <ul className="max-h-64 space-y-2.5 overflow-y-auto">
+              {assignedStudents.map((s) => (
+                <li
                   key={s.id}
-                  as="li"
-                  tone={KPI_TONE_CYCLE[index % KPI_TONE_CYCLE.length]}
-                  className="flex items-center justify-between gap-2 !py-2 text-[12px]"
+                  className="avenues-inset-card flex items-center justify-between gap-2 bg-white px-3 py-2.5 text-[12px]"
                 >
-                  <span className="truncate font-medium text-foreground">{s.full_name}</span>
-                  <span className="shrink-0 text-[10.5px] font-medium text-foreground/65">{s.student_ref}</span>
-                </KpiCard>
+                  <span className="truncate font-semibold text-[#4A2410]">{s.full_name}</span>
+                  <span className="shrink-0 text-[10.5px] font-medium text-muted-foreground">{s.student_ref}</span>
+                </li>
               ))}
             </ul>
           )}
@@ -856,19 +857,19 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
                   {isAdmin ? "None yet." : "No groups assigned by admin yet."}
                 </p>
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="space-y-2.5">
                   {assignedGroups.map((g) => (
-                    <KpiCard key={g.id} as="li" tone="positive" className="!py-2.5 text-[12px]">
+                    <li key={g.id} className="avenues-inset-card bg-white px-3 py-2.5 text-[12px]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-foreground">{g.name}</span>
+                        <span className="font-semibold text-[#4A2410]">{g.name}</span>
                         <Chip tone="positive">{(g.member_refs || []).length} students</Chip>
                       </div>
                       {g.macro_profile_key ? (
-                        <p className="mt-0.5 text-[10.5px] font-medium text-foreground/65">
+                        <p className="mt-0.5 text-[10.5px] font-medium text-muted-foreground">
                           {MACRO_PROFILE_BY_KEY[g.macro_profile_key as MacroProfileKey]?.label || g.macro_profile_key}
                         </p>
                       ) : null}
-                    </KpiCard>
+                    </li>
                   ))}
                 </ul>
               )}
@@ -881,24 +882,22 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
                 {otherGroups.length === 0 ? (
                   <p className="text-[12px] text-muted-foreground">No other profiling groups.</p>
                 ) : (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2.5">
                     {otherGroups.map((g) => (
-                      <KpiCard
+                      <li
                         key={g.id}
-                        as="li"
-                        tone="neutral"
-                        className="flex items-center justify-between gap-2 !py-2.5 text-[12px]"
+                        className="avenues-inset-card flex items-center justify-between gap-2 bg-white px-3 py-2.5 text-[12px]"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">{g.name}</p>
-                          <p className="text-[10.5px] font-medium text-foreground/65">
+                          <p className="truncate font-semibold text-[#4A2410]">{g.name}</p>
+                          <p className="text-[10.5px] font-medium text-muted-foreground">
                             {(g.member_refs || []).length} students · by {g.created_by_role || "counsellor"}
                           </p>
                         </div>
                         <Btn className="shrink-0" onClick={() => void assignGroup(g.id)}>
                           Assign
                         </Btn>
-                      </KpiCard>
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -950,21 +949,26 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
 
 function Header({
   title,
+  subtitle,
+  eyebrow,
   back = null,
   actions = null,
 }: {
   title: string;
   subtitle?: string;
+  eyebrow?: string;
   back?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-2.5">
-      <div className="min-w-0">
-        {back}
-        <h1 className="font-heading text-[20px] font-semibold tracking-tight">{title}</h1>
-      </div>
-      {actions}
+    <div className="space-y-3">
+      {back}
+      <PageHeader
+        eyebrow={eyebrow}
+        title={title}
+        description={subtitle}
+        actions={actions}
+      />
     </div>
   );
 }
@@ -1019,7 +1023,7 @@ function SessionsList({
           }
         />
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2.5">
           {sessions.map((s) => {
             const domain = String(s.domain || "").trim();
             const groupName = String(s.group_name || "Group").trim();
@@ -1028,18 +1032,16 @@ function SessionsList({
                 ? `${groupName} · ${domain}`
                 : groupName;
             return (
-              <KpiCard
+              <li
                 key={s.id}
-                as="li"
-                tone={statusTone(s.status)}
-                className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                className="avenues-inset-card flex flex-col gap-2 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="text-[13px] font-semibold text-foreground">{title}</p>
+                    <p className="text-[13px] font-semibold text-[#4A2410]">{title}</p>
                     <Chip tone={statusTone(s.status)}>{statusLabel(s.status)}</Chip>
                   </div>
-                  <p className="mt-0.5 text-[11px] font-medium text-foreground/65">
+                  <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                     {(s.member_refs || []).length} students
                     {showCounsellor && s.counsellor_name ? ` · ${s.counsellor_name}` : ""}
                     {s.session_date ? ` · ${s.session_date}` : ""}
@@ -1062,7 +1064,7 @@ function SessionsList({
                     </Btn>
                   )}
                 </div>
-              </KpiCard>
+              </li>
             );
           })}
         </ul>

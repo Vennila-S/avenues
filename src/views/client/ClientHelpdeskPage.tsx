@@ -5,7 +5,8 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
-import { Card, CardHead, Chip, Empty, PageTitle, ProgressRow, RestrictedBlock, Segmented, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Segmented, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -43,11 +44,10 @@ function ClientHelpdeskPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Counselling, Career Cell & mentorship"
         title="Career Cell and helpdesk monitoring"
-        description="Ticket counts and permitted operational status only. Case descriptions, complaints and counselling notes are never exposed to the client role."
         actions={
           <DataDownload
             name="Career Cell helpdesk summary"

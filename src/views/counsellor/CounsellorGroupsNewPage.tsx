@@ -74,7 +74,7 @@ function CounsellorGroupsNewPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to={fromSessions ? "/counsellor/sessions" : "/counsellor/groups"}
@@ -87,7 +87,7 @@ function CounsellorGroupsNewPage() {
         </p>
       </div>
 
-      <PageHeader title="New group session" />
+      <PageHeader eyebrow="Counsellor workspace" title="New group session" />
 
       <OfflineNotice label="You are currently offline. The group can be saved as a draft on this device." />
 

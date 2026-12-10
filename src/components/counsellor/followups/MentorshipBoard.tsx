@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CalendarPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Chip, EmptyRow, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { addDaysISO, cohortShort, fmtDate, isBeforeToday, labelFor, toneFor } from "@/lib/counsellor";
 
@@ -79,7 +80,7 @@ export function MentorshipBoard({ events, students, onChanged }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <div className="avenues-grid-kpi">
         {[
           { label: "Events planned", value: counts.planned, tone: "info" },
@@ -94,7 +95,7 @@ export function MentorshipBoard({ events, students, onChanged }) {
       <button
         type="button"
         onClick={() => setAdding((value) => !value)}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-card px-4 py-2.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#B35D2D]/40 bg-[#FFF8F0] px-4 py-2.5 text-[11.5px] font-medium text-[#4A2410] transition-colors hover:border-[#B35D2D] hover:text-[#B35D2D]"
       >
         <span className="inline-flex items-center gap-1.5">
           <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Schedule a mentorship activity
@@ -167,16 +168,16 @@ export function MentorshipBoard({ events, students, onChanged }) {
         </Panel>
       )}
 
-      <Panel eyebrow="Mentorship" title="Activities and participation">
+      <Panel title="Activities and participation" description="Mentorship events with participation and feedback">
         {events.length === 0 ? (
           <EmptyRow title="No mentorship activities yet" description="Schedule an activity with an institution to begin tracking participation and feedback." />
         ) : (
-          <ul className="divide-y divide-border/70">
+          <InsetList className="max-h-[28rem] overflow-y-auto">
             {events.map((event) => (
-              <li key={event.id} className="py-2.5 first:pt-0">
+              <InsetListItem key={event.id}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-medium">{event.title}</p>
+                    <p className="text-[12px] font-semibold text-[#4A2410]">{event.title}</p>
                     <p className="text-[10.5px] text-muted-foreground">
                       {event.institution} · {fmtDate(event.event_date)} · {event.mentor_name || "Mentor to be assigned"}
                     </p>
@@ -204,7 +205,7 @@ export function MentorshipBoard({ events, students, onChanged }) {
                             follow_up_needed: Boolean(event.follow_up_needed),
                           });
                         }}
-                        className="rounded-md border border-border px-2 py-1 text-[10.5px] font-medium hover:border-primary/50 hover:text-primary"
+                        className="rounded-lg border border-[#B35D2D]/40 bg-[#FFF8F0] px-2 py-1 text-[10.5px] font-semibold text-[#4A2410] hover:border-[#B35D2D]"
                       >
                         Record participation
                       </button>
@@ -213,13 +214,13 @@ export function MentorshipBoard({ events, students, onChanged }) {
                 </div>
 
                 {event.feedback_summary && event.status === "completed" && (
-                  <p className="mt-1 rounded-md bg-secondary/40 px-2 py-1 text-[10.5px] leading-relaxed text-muted-foreground">
+                  <p className="mt-2 rounded-lg border border-[#B35D2D]/20 bg-[#FFF8F0] px-2 py-1.5 text-[10.5px] leading-relaxed text-muted-foreground">
                     Feedback: {event.feedback_summary}
                   </p>
                 )}
 
                 {editing === event.id && (
-                  <div className="mt-2 grid gap-2 rounded-lg border border-border bg-secondary/30 p-2.5 sm:grid-cols-2">
+                  <div className="mt-2 grid gap-2 rounded-xl border border-[#B35D2D]/30 bg-[#FFF1E1]/60 p-2.5 sm:grid-cols-2">
                     <Field label="Students attended">
                       <input
                         type="number"
@@ -259,9 +260,9 @@ export function MentorshipBoard({ events, students, onChanged }) {
                     </div>
                   </div>
                 )}
-              </li>
+              </InsetListItem>
             ))}
-          </ul>
+          </InsetList>
         )}
       </Panel>
     </div>

@@ -4,7 +4,8 @@ import { useClient } from "@/components/client/ClientProvider";
 import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { TrendChart } from "@/components/client/charts";
-import { Card, CardHead, Chip, Empty, Note, PageTitle, ProgressRow, Table, Td } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, ProgressRow, Table, Td } from "@/components/client/ui";
+import { PageHeader } from "@/components/common/PageHeader";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, prettyDay } from "@/lib/client-model";
 
@@ -21,11 +22,10 @@ function ClientCounsellingPage() {
   const { counselling } = model;
 
   return (
-    <div className="space-y-4">
-      <PageTitle
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Counselling & engagement"
         title="Counselling delivery and student engagement"
-        description="Group and individual counselling are monitored through aggregate operational information. Case notes, confidential records and safeguarding detail are never exposed."
         actions={<ExportButtons annexureKey="group_sessions" reportName="Group Counselling Summary" />}
       />
 

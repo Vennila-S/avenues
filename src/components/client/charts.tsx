@@ -13,17 +13,12 @@ import {
   YAxis,
 } from "recharts";
 import { num } from "@/lib/client-model";
+import { AVENUES_CHART } from "@/lib/avenuesChartTheme";
 
-export const PALETTE = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-  "hsl(var(--ember))",
-];
+/** Warm theme series — terracotta / amber / gold / tan (shared across roles). */
+export const PALETTE = [...AVENUES_CHART.series];
 
-const AXIS = { fontSize: 10, fill: "hsl(var(--muted-foreground))" };
+const AXIS = { fontSize: 10, fill: AVENUES_CHART.axis };
 
 function TipBox({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -54,7 +49,7 @@ export function TrendChart({ data, series, height = 200 }) {
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={AVENUES_CHART.grid} vertical={false} />
           <XAxis dataKey="label" tick={AXIS} axisLine={false} tickLine={false} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip content={<TipBox />} cursor={{ stroke: "hsl(var(--border))" }} />
@@ -80,7 +75,7 @@ export function BarsChart({ data, dataKey = "value", height = 200, color }) {
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 6, bottom: 0, left: -18 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={AVENUES_CHART.grid} vertical={false} />
           <XAxis dataKey="label" tick={AXIS} axisLine={false} tickLine={false} interval={0} />
           <YAxis tick={AXIS} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip content={<TipBox />} cursor={{ fill: "hsl(var(--secondary))" }} />

@@ -623,6 +623,8 @@ export type StudentCareerReport = {
   clusterScores: { key: CareerClusterKey; label: string; score: number }[];
   pathways: ReportPathway[];
   dimensions: ReportDimensions;
+  /** assessment = real attempt; demo = seed profile (safe to refresh). */
+  source?: "demo" | "assessment";
 };
 
 const MBTI_TYPES = [
@@ -654,6 +656,34 @@ export function buildDemoReportDimensions(seed = 0): ReportDimensions {
   const tf = persona.type.includes("T") ? { left: 61, right: 39 } : { left: 33, right: 67 };
   const jp = persona.type.includes("J") ? { left: 60, right: 40 } : { left: 29, right: 71 };
 
+  // Rotate winners by seed so cohort overview charts fill every taxonomy type.
+  const interestKeys = ["realistic", "investigative", "artistic", "social", "enterprising", "conventional"] as const;
+  const interestBoost = interestKeys[Math.abs(seed) % interestKeys.length];
+  const learningKeys = ["visual", "auditory", "read_write", "kinesthetic"] as const;
+  const learningBoost = learningKeys[Math.abs(seed + 1) % learningKeys.length];
+  const motivationKeys = [
+    "financial",
+    "status",
+    "security",
+    "power",
+    "impact",
+    "creative",
+    "autonomy",
+    "intellectual",
+  ] as const;
+  const motivationBoost = motivationKeys[Math.abs(seed + 2) % motivationKeys.length];
+  const aptitudeKeys = [
+    "numerical",
+    "spatial",
+    "closure",
+    "clerical",
+    "reasoning",
+    "mechanical",
+    "psychomotor",
+    "verbal",
+  ] as const;
+  const aptitudeBoost = aptitudeKeys[Math.abs(seed + 3) % aptitudeKeys.length];
+
   return {
     personality: {
       type: persona.type,
@@ -666,39 +696,58 @@ export function buildDemoReportDimensions(seed = 0): ReportDimensions {
       ],
     },
     interest: [
-      { key: "realistic", label: "Realistic (R)", score: clamp(53 + wobble(6) + (seed % 7) * 2), description: "Hands-on, tools and practical systems." },
-      { key: "investigative", label: "Investigative (I)", score: clamp(77 + wobble(2) + ((seed + 1) % 5)), description: "Research, analysis and solving puzzles." },
-      { key: "artistic", label: "Artistic (A)", score: clamp(73 + wobble(3) + ((seed + 2) % 6)), description: "Creative expression and unstructured work." },
-      { key: "social", label: "Social (S)", score: clamp(60 + wobble(5) + ((seed + 3) % 7)), description: "Helping, teaching and supporting others." },
-      { key: "enterprising", label: "Enterprising (E)", score: clamp(80 + wobble(1) - (seed % 5) * 3), description: "Leadership, persuasion and starting projects." },
-      { key: "conventional", label: "Conventional (C)", score: clamp(63 + wobble(4) + ((seed + 4) % 4)), description: "Organisation, accuracy and structured tasks." },
-    ].sort((a, b) => b.score - a.score),
+      { key: "realistic", label: "Realistic (R)", score: clamp(48 + wobble(6) + (seed % 5) * 2), description: "Hands-on, tools and practical systems." },
+      { key: "investigative", label: "Investigative (I)", score: clamp(52 + wobble(2) + ((seed + 1) % 4) * 2), description: "Research, analysis and solving puzzles." },
+      { key: "artistic", label: "Artistic (A)", score: clamp(50 + wobble(3) + ((seed + 2) % 5) * 2), description: "Creative expression and unstructured work." },
+      { key: "social", label: "Social (S)", score: clamp(49 + wobble(5) + ((seed + 3) % 4) * 2), description: "Helping, teaching and supporting others." },
+      { key: "enterprising", label: "Enterprising (E)", score: clamp(51 + wobble(1) + ((seed + 4) % 5) * 2), description: "Leadership, persuasion and starting projects." },
+      { key: "conventional", label: "Conventional (C)", score: clamp(47 + wobble(4) + ((seed + 5) % 4) * 2), description: "Organisation, accuracy and structured tasks." },
+    ]
+      .map((row) => ({
+        ...row,
+        score: clamp(row.score + (row.key === interestBoost ? 28 : 0)),
+      }))
+      .sort((a, b) => b.score - a.score),
     aptitude: [
-      { key: "numerical", label: "Numerical Ability (NA)", score: clamp(35 + Math.abs(wobble(1)) * 8 + (seed % 4) * 5), band: "Developing", description: "Numbers, patterns and mathematical logic." },
-      { key: "spatial", label: "Spatial Ability (SA)", score: clamp(40 + wobble(3) + (seed % 5) * 4), band: "Average", description: "Visualising and manipulating shapes." },
-      { key: "closure", label: "Closure Ability (CA)", score: clamp(60 + wobble(5)), band: "Average", description: "Finding meaning when information is incomplete." },
-      { key: "clerical", label: "Clerical Ability (CL)", score: clamp(40 + wobble(4)), band: "Average", description: "Managing detailed information accurately." },
-      { key: "reasoning", label: "Reasoning Ability (RA)", score: clamp(80 + wobble(7) - (seed % 3) * 4), band: "High", description: "Patterns and evidence-based decisions." },
-      { key: "mechanical", label: "Mechanical Ability (MA)", score: clamp(60 + wobble(8)), band: "Average", description: "Tools, machines and physical systems." },
-      { key: "psychomotor", label: "Psychomotor Ability (PM)", score: clamp(28 + Math.abs(wobble(6)) * 6), band: "Developing", description: "Hand-eye coordination and steadiness." },
-      { key: "verbal", label: "Verbal Ability (VA)", score: clamp(40 + wobble(2) + ((seed + 2) % 6) * 3), band: "Average", description: "Expressing ideas and understanding text." },
-    ],
+      { key: "numerical", label: "Numerical Ability (NA)", score: clamp(42 + Math.abs(wobble(1)) * 6 + (seed % 4) * 3), band: "Developing", description: "Numbers, patterns and mathematical logic." },
+      { key: "spatial", label: "Spatial Ability (SA)", score: clamp(44 + wobble(3) + (seed % 5) * 3), band: "Average", description: "Visualising and manipulating shapes." },
+      { key: "closure", label: "Closure Ability (CA)", score: clamp(52 + wobble(5) + ((seed + 1) % 4) * 3), band: "Average", description: "Finding meaning when information is incomplete." },
+      { key: "clerical", label: "Clerical Ability (CL)", score: clamp(46 + wobble(4) + ((seed + 2) % 5) * 2), band: "Average", description: "Managing detailed information accurately." },
+      { key: "reasoning", label: "Reasoning Ability (RA)", score: clamp(55 + wobble(7) + ((seed + 3) % 4) * 3), band: "High", description: "Patterns and evidence-based decisions." },
+      { key: "mechanical", label: "Mechanical Ability (MA)", score: clamp(50 + wobble(8) + ((seed + 4) % 5) * 2), band: "Average", description: "Tools, machines and physical systems." },
+      { key: "psychomotor", label: "Psychomotor Ability (PM)", score: clamp(40 + Math.abs(wobble(6)) * 5 + (seed % 3) * 3), band: "Developing", description: "Hand-eye coordination and steadiness." },
+      { key: "verbal", label: "Verbal Ability (VA)", score: clamp(48 + wobble(2) + ((seed + 2) % 6) * 2), band: "Average", description: "Expressing ideas and understanding text." },
+    ].map((row) => ({
+      ...row,
+      score: clamp(row.score + (row.key === aptitudeBoost ? 22 : 0)),
+      band: row.key === aptitudeBoost ? "High" : row.band,
+    })),
     motivation: [
-      { key: "financial", label: "Financial Reward", score: clamp(18 + wobble(8) + (seed % 6) * 5) },
-      { key: "status", label: "Social Status & Prestige", score: clamp(47 + wobble(6)) },
-      { key: "security", label: "Security & Stability", score: clamp(47 + wobble(5) + ((seed + 1) % 4) * 4) },
-      { key: "power", label: "Power & Influence", score: clamp(62 + wobble(2) - (seed % 4) * 3) },
-      { key: "impact", label: "Social Impact", score: clamp(52 + wobble(4) + ((seed + 3) % 5) * 3) },
-      { key: "creative", label: "Creative Expression", score: clamp(54 + wobble(3)) },
-      { key: "autonomy", label: "Autonomy & Freedom", score: clamp(73 + wobble(1) - (seed % 5) * 4) },
-      { key: "intellectual", label: "Intellectual Challenge", score: clamp(45 + wobble(7) + (seed % 7) * 3) },
-    ].sort((a, b) => b.score - a.score),
+      { key: "financial", label: "Financial Reward", score: clamp(38 + wobble(8) + (seed % 5) * 3) },
+      { key: "status", label: "Social Status & Prestige", score: clamp(42 + wobble(6) + ((seed + 1) % 4) * 3) },
+      { key: "security", label: "Security & Stability", score: clamp(44 + wobble(5) + ((seed + 2) % 5) * 2) },
+      { key: "power", label: "Power & Influence", score: clamp(46 + wobble(2) + ((seed + 3) % 4) * 3) },
+      { key: "impact", label: "Social Impact", score: clamp(48 + wobble(4) + ((seed + 4) % 5) * 2) },
+      { key: "creative", label: "Creative Expression", score: clamp(45 + wobble(3) + ((seed + 5) % 4) * 3) },
+      { key: "autonomy", label: "Autonomy & Freedom", score: clamp(47 + wobble(1) + ((seed + 6) % 5) * 2) },
+      { key: "intellectual", label: "Intellectual Challenge", score: clamp(43 + wobble(7) + ((seed + 7) % 4) * 3) },
+    ]
+      .map((row) => ({
+        ...row,
+        score: clamp(row.score + (row.key === motivationBoost ? 26 : 0)),
+      }))
+      .sort((a, b) => b.score - a.score),
     learning: [
-      { key: "visual", label: "Visual", score: clamp(61 + wobble(2) + ((seed + 1) % 5) * 3), description: "Learn through pictures, charts and diagrams." },
-      { key: "auditory", label: "Auditory", score: clamp(48 + wobble(3) + ((seed + 2) % 4) * 4), description: "Learn by listening and discussing." },
-      { key: "read_write", label: "Read & Write", score: clamp(31 + wobble(4) + (seed % 6) * 5), description: "Learn by reading and taking notes." },
-      { key: "kinesthetic", label: "Kinesthetic", score: clamp(62 + wobble(1) - (seed % 4) * 4), description: "Learn by doing and practising." },
-    ].sort((a, b) => b.score - a.score),
+      { key: "visual", label: "Visual", score: clamp(46 + wobble(2) + ((seed + 1) % 4) * 3), description: "Learn through pictures, charts and diagrams." },
+      { key: "auditory", label: "Auditory", score: clamp(44 + wobble(3) + ((seed + 2) % 5) * 3), description: "Learn by listening and discussing." },
+      { key: "read_write", label: "Read & Write", score: clamp(42 + wobble(4) + ((seed + 3) % 4) * 3), description: "Learn by reading and taking notes." },
+      { key: "kinesthetic", label: "Kinesthetic", score: clamp(45 + wobble(1) + ((seed + 4) % 5) * 3), description: "Learn by doing and practising." },
+    ]
+      .map((row) => ({
+        ...row,
+        score: clamp(row.score + (row.key === learningBoost ? 28 : 0)),
+      }))
+      .sort((a, b) => b.score - a.score),
   };
 }
 
@@ -716,34 +765,53 @@ export function resolveStudentCareerReport(student?: {
     gradeBandFromGrade(student?.grade) ||
     (student?.cohort === "ix_x" ? "class_9_10" : student?.cohort === "xi_xii" ? "class_11_12" : "class_9_10");
   const fallback = buildDemoCareerReport(seed, band);
-  const clusterScores = student?.career_report?.clusterScores || fallback.clusterScores;
+  const stored = student?.career_report;
+  // Keep real assessment attempts intact; refresh seed/demo profiles so overview charts stay filled.
+  const keepAssessment = stored?.source === "assessment";
+  const clusterScores = keepAssessment && stored?.clusterScores ? stored.clusterScores : fallback.clusterScores;
   // Keep Class 8–10 stream share charts diverse: primary stream follows top clusters
   // even when an older mock report hard-coded Arts for everyone.
   const streamRecommendations =
     band === "class_9_10" || band === "class_11_12"
       ? streamRecommendationsFromTopClusters(clusterScores.slice(0, 5).map((row) => row.key))
-      : student?.career_report?.streamRecommendations || fallback.streamRecommendations;
+      : stored?.streamRecommendations || fallback.streamRecommendations;
   const primaryStream =
     streamRecommendations.find((row) => row.status === "primary") || streamRecommendations[0];
   const recommendedStreamKey = (primaryStream?.key ||
-    student?.career_report?.recommendedStreamKey ||
+    stored?.recommendedStreamKey ||
     fallback.recommendedStreamKey) as StreamKey | "arts_humanities";
+
+  if (keepAssessment) {
+    return {
+      ...fallback,
+      ...stored,
+      gradeBand: band,
+      recommendedStreamKey,
+      dimensions: stored.dimensions || fallback.dimensions,
+      clusterScores,
+      subjectScores: stored.subjectScores || fallback.subjectScores,
+      streamRecommendations,
+      pathways: stored.pathways || fallback.pathways,
+      source: "assessment",
+    };
+  }
 
   return {
     ...fallback,
-    ...(student?.career_report || {}),
     gradeBand: band,
     recommendedStreamKey,
-    dimensions: student?.career_report?.dimensions || fallback.dimensions,
+    dimensions: fallback.dimensions,
     clusterScores,
-    subjectScores: student?.career_report?.subjectScores || fallback.subjectScores,
+    subjectScores: fallback.subjectScores,
     streamRecommendations,
-    pathways: student?.career_report?.pathways || fallback.pathways,
+    pathways: fallback.pathways,
+    source: "demo",
   };
 }
 
 export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_10"): StudentCareerReport {
-  const clusterShiftBySeed = [0, 6, 7, 10, 13, 3, 4][Math.abs(seed) % 7] || 0;
+  // Rotate primary cluster across all 21 so macro + cluster overview charts fill.
+  const clusterShiftBySeed = Math.abs(seed) % CAREER_CLUSTERS.length;
   const clusterScores = CAREER_CLUSTERS.map((cluster, index) => {
     // Sameera-like descending spread when seed = 0, rotated across diverse primary clusters for cohort analytics.
     const shiftedRank = (index + CAREER_CLUSTERS.length - clusterShiftBySeed) % CAREER_CLUSTERS.length;
@@ -813,6 +881,7 @@ export function buildDemoCareerReport(seed = 0, gradeBand: GradeBand = "class_9_
     clusterScores,
     pathways: pathwaysFromClusters(clusterScores, pathwayStream),
     dimensions: buildDemoReportDimensions(seed),
+    source: "demo",
   };
 }
 
@@ -985,6 +1054,7 @@ export function buildCareerReportFromAssessment(
     subjectScores: base.subjectScores,
     clusterScores,
     pathways: pathwaysFromClusters(clusterScores, pathwayStream),
+    source: "assessment",
     dimensions: {
       personality: {
         type: persona.type,

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@/lib/router";
 import {
   Bell,
-  Crown,
   Menu,
   RotateCcw,
   Search,
@@ -33,18 +32,14 @@ import {
   shellNavLink,
   shellSidebarAction,
   shellAsideInner,
-  shellSidebarCard,
-  shellSidebarCardStrong,
   shellSidebarLogo,
-  shellSidebarMuted,
 } from "@/lib/shellStyles";
 
 const NAV = WORKSPACE_NAV.super_admin.groups;
 
 function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const { sa, students, refresh, actorName } = useSuperAdmin();
+  const { refresh, actorName } = useSuperAdmin();
   const { user, logout } = useAuth();
-  const activeAccounts = (sa.accounts || []).filter((a: any) => a.active).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -55,18 +50,6 @@ function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: 
       </div>
 
       <div className={cn("flex min-h-0 flex-1 flex-col", shellAsideInner)}>
-        <div className={cn("mt-4", shellSidebarCardStrong)}>
-          <p className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-primary">
-            <Crown className="h-3 w-3" /> Highest authority
-          </p>
-          <p className="mt-1 text-[12.5px] font-medium leading-snug text-sidebar-foreground">
-            {activeAccounts} active accounts · {students.length} student records
-          </p>
-          <p className={cn("mt-1 text-[11px] font-normal leading-snug", shellSidebarMuted)}>
-            Includes all Admin operations + exclusive governance
-          </p>
-        </div>
-
         <nav className="avenues-scroll mt-5 flex-1 space-y-5 overflow-y-auto">
           {NAV.map((group) => (
             <div key={group.label}>

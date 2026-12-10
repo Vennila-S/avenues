@@ -1,3 +1,4 @@
+import { Children, isValidElement } from "react";
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { resolveKpiTone } from "@/lib/kpi-tones";
@@ -24,33 +25,51 @@ const FILL = {
   neutral: "bg-muted-foreground/50",
 };
 
-export function Card({ className, children }) {
-  return (
-    <section className={cn("avenues-surface avenues-inset-canvas relative min-w-0 overflow-hidden", className)}>
-      <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
-      {children}
-    </section>
-  );
-}
-
 export function CardHead({ eyebrow, title, description, action, className }) {
   return (
     <div className={cn("avenues-card-head pl-5 sm:pl-6", className)}>
       <div className="min-w-0 flex-1">
-        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>}
-        {title && (
-          <h2 className="mt-0.5 break-words font-heading text-[14.5px] font-semibold tracking-tight text-foreground">
-            {title}
-          </h2>
-        )}
-        {description && (
-          <p className="mt-1 max-w-2xl break-words text-[11.5px] font-medium leading-relaxed text-foreground/68">
-            {description}
-          </p>
-        )}
+        {eyebrow && <p className="type-label text-primary">{eyebrow}</p>}
+        {title && <h2 className="type-section mt-0.5 break-words text-[#4A2410]">{title}</h2>}
+        {description && <p className="type-muted mt-0.5 break-words">{description}</p>}
       </div>
       {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
+  );
+}
+
+/** Soft peach body canvas inside Card — same inset wash as SectionCard. */
+export function CardBody({ className, children }) {
+  return (
+    <div className={cn("avenues-inset-canvas min-w-0 px-3 py-3.5 pl-4 text-sm sm:px-5 sm:py-4 sm:pl-6", className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Peach parent surface — matches SectionCard used by Super Admin / Student.
+ *  CardHead stays on the peach strip; any other children get the soft inset canvas
+ *  (same box-in-box pattern as SA/Student), unless already wrapped in CardBody.
+ */
+export function Card({ className, children }) {
+  const kids = Children.toArray(children);
+  const heads = [];
+  const rest = [];
+  kids.forEach((child) => {
+    if (isValidElement(child) && child.type === CardHead) heads.push(child);
+    else rest.push(child);
+  });
+  const alreadyBodied = rest.length > 0 && rest.every((child) => isValidElement(child) && child.type === CardBody);
+  return (
+    <section className={cn("avenues-surface relative min-w-0 overflow-hidden", className)}>
+      <span className="absolute inset-y-0 left-0 w-1.5 bg-[#B35D2D]" aria-hidden="true" />
+      {heads}
+      {rest.length === 0 ? null : alreadyBodied ? (
+        rest
+      ) : (
+        <div className="avenues-inset-canvas min-w-0">{rest}</div>
+      )}
+    </section>
   );
 }
 
@@ -98,14 +117,13 @@ export function Delta({ delta }) {
 
 export function Kpi({ kpi, to, onOpen }) {
   const surface = resolveKpiTone(kpi.tone);
-  return (
-    <article
-      className={cn(
-        "relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.05rem] border p-3.5 pl-4 transition-all duration-200 sm:p-4",
-        "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
-        surface.card,
-      )}
-    >
+  const hint =
+    kpi.percent != null
+      ? `${kpi.percent}% of ${num(kpi.denominator)}`
+      : kpi.hint;
+
+  const body = (
+    <>
       <span className={cn("absolute inset-y-0 left-0 w-2", surface.bar)} aria-hidden="true" />
       <div className="flex items-start justify-between gap-2">
         <p className={cn("min-w-0 break-words text-[0.65rem] font-semibold uppercase leading-snug tracking-[0.11em]", surface.label)}>
@@ -113,29 +131,39 @@ export function Kpi({ kpi, to, onOpen }) {
         </p>
         <InfoDot text={kpi.hint} className="shrink-0" />
       </div>
-      <p className="mt-2 break-words font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:text-[1.25rem]">
+      <p className="mt-2 break-words font-heading text-[0.95rem] font-semibold leading-none tracking-tight text-foreground tabular-nums sm:mt-2.5 sm:text-[1.25rem]">
         {num(kpi.value)}
       </p>
-      {kpi.percent != null ? (
-        <div className="mt-1.5 min-w-0">
-          <p className="break-words text-[0.72rem] font-medium text-foreground/65">
-            <span className="font-semibold text-foreground">{kpi.percent}%</span> of {num(kpi.denominator)}
-          </p>
-          <Bar value={kpi.percent} tone={kpi.tone} className="mt-2" />
-        </div>
-      ) : (
-        <p className="mt-1.5 break-words text-[0.72rem] font-medium leading-snug text-foreground/65">{kpi.hint}</p>
+      {hint && (
+        <p className="mt-1.5 line-clamp-2 break-words text-[0.65rem] font-medium leading-snug text-foreground/65 sm:text-[0.72rem]">
+          {hint}
+        </p>
       )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <Delta delta={kpi.delta} />
-        {to && (
-          <Link to={to} onClick={onOpen} className="shrink-0 text-[0.72rem] font-semibold text-primary hover:underline">
-            View details
-          </Link>
-        )}
-      </div>
-    </article>
+      {kpi.percent != null && <Bar value={kpi.percent} tone={kpi.tone} className="mt-2" />}
+      {kpi.delta ? (
+        <div className="mt-auto pt-2">
+          <Delta delta={kpi.delta} />
+        </div>
+      ) : null}
+    </>
   );
+
+  const classes = cn(
+    "relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border p-3.5 pl-4 transition-shadow duration-200 sm:p-4 sm:pl-[1.125rem]",
+    "hover:shadow-[0_2px_8px_rgba(15,18,28,0.06),0_14px_32px_rgba(15,18,28,0.05)]",
+    surface.card,
+    to && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+  );
+
+  if (to) {
+    return (
+      <Link to={to} onClick={onOpen} className={classes}>
+        {body}
+      </Link>
+    );
+  }
+
+  return <article className={classes}>{body}</article>;
 }
 
 export function ProgressRow({ label, value, denominator, percent, note, tone = "ember" }) {
@@ -168,32 +196,43 @@ export function Note({ title, children, tone = "neutral", icon: Icon }) {
 
 export function Table({ head, children, className, minWidth = 620 }) {
   return (
-    <div className={cn("overflow-x-auto", className)}>
-      <table className="w-full border-collapse text-left" style={{ minWidth }}>
-        <thead>
-          <tr>
-            {head.map((cell) => (
-              <th
-                key={typeof cell === "string" ? cell : cell.key}
-                className={cn(
-                  "whitespace-nowrap border-b border-border bg-secondary/40 px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-foreground/70",
-                  cell?.align === "right" && "text-right",
-                )}
-              >
-                {typeof cell === "string" ? cell : cell.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
+    <div className={cn("m-3 overflow-hidden rounded-xl border border-[#B35D2D]/55 bg-white sm:m-4", className)}>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left" style={{ minWidth }}>
+          <thead>
+            <tr className="border-b border-[#B35D2D]/20 bg-[#FFF1E1]/70">
+              {head.map((cell) => {
+                const alignRight = typeof cell !== "string" && cell?.align === "right";
+                return (
+                  <th
+                    key={typeof cell === "string" ? cell : cell.key}
+                    className={cn(
+                      "whitespace-nowrap px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#4A2410]/70",
+                      alignRight && "w-[1%] text-right tabular-nums",
+                    )}
+                  >
+                    {typeof cell === "string" ? cell : cell.label}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#B35D2D]/15 bg-white">{children}</tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
 export function Td({ children, className, align }) {
   return (
-    <td className={cn("border-b border-border/60 px-3 py-2 text-[11.5px] align-middle", align === "right" && "text-right tabular-nums", className)}>
+    <td
+      className={cn(
+        "border-b border-[#B35D2D]/15 bg-white px-3 py-2 text-[11.5px] align-middle",
+        align === "right" && "w-[1%] whitespace-nowrap text-right tabular-nums",
+        className,
+      )}
+    >
       {children}
     </td>
   );
@@ -201,8 +240,8 @@ export function Td({ children, className, align }) {
 
 export function Empty({ title, description, action }) {
   return (
-    <div className="rounded-[1.05rem] border border-dashed border-border bg-secondary/40 px-4 py-10 text-center">
-      <p className="font-heading text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
+    <div className="avenues-empty-inset">
+      <p className="font-heading text-[13px] font-semibold tracking-tight text-[#4A2410]">{title}</p>
       {description && (
         <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] font-medium leading-relaxed text-foreground/68">{description}</p>
       )}
@@ -235,19 +274,14 @@ export function RestrictedBlock({ title = "This information is restricted", mess
   );
 }
 
+/** Page chrome shared with Super Admin / Student (`PageHeader` type scale). */
 export function PageTitle({ eyebrow, title, description, actions }) {
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 sm:pb-6">
       <div className="min-w-0 flex-1">
-        {eyebrow && <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>}
-        <h1 className="mt-1.5 break-words font-heading text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-2 max-w-3xl break-words text-[12.5px] font-medium leading-relaxed text-foreground/70">
-            {description}
-          </p>
-        )}
+        {eyebrow && <p className="type-label text-primary">{eyebrow}</p>}
+        <h1 className="type-title mt-1.5 break-words">{title}</h1>
+        {description && <p className="type-muted mt-2 max-w-3xl break-words">{description}</p>}
       </div>
       {actions && (
         <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
