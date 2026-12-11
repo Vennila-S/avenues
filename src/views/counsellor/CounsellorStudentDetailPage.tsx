@@ -161,14 +161,14 @@ function CounsellorStudentDetailPage() {
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <div className="rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-500/10 to-card px-4 py-3.5 shadow-sm">
+            <div className="rounded-2xl border border-[#B35D2D]/45 bg-gradient-to-br from-[#FFF1E1] to-card px-4 py-3.5 shadow-sm">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/15 text-sky-700">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B35D2D]/12 text-[#B35D2D]">
                   <MapPin className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-800/70">Location</p>
-                  <p className="mt-0.5 text-[13px] font-semibold text-foreground">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A2410]/70">Location</p>
+                  <p className="mt-0.5 text-[13px] font-semibold text-[#4A2410]">
                     {[student.block, student.district].filter(Boolean).join(", ") || "Not recorded"}
                   </p>
                 </div>
@@ -178,21 +178,21 @@ function CounsellorStudentDetailPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 to-card px-4 py-3.5 shadow-sm">
+            <div className="rounded-2xl border border-[#B35D2D]/45 bg-gradient-to-br from-[#FFE8D0] to-card px-4 py-3.5 shadow-sm">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B35D2D]/12 text-[#B35D2D]">
                   <FileText className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-800/70">Reports</p>
-                  <p className="mt-0.5 text-[13px] font-semibold text-foreground">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A2410]/70">Reports</p>
+                  <p className="mt-0.5 text-[13px] font-semibold text-[#4A2410]">
                     {student.report_viewed ? "Student opened their report" : "Report not opened yet"}
                   </p>
                 </div>
               </div>
               <Link
                 to={`${basePath}/report`}
-                className="mt-2 inline-flex text-[11.5px] font-semibold text-emerald-800 hover:underline"
+                className="mt-2 inline-flex text-[11.5px] font-semibold text-[#B35D2D] hover:underline"
               >
                 Jump to assessment report →
               </Link>
@@ -214,41 +214,42 @@ function CounsellorStudentDetailPage() {
   );
 }
 
+/** Warm brand accents — same terracotta / peach family as Panel + overview cards. */
 const ACCENT = {
   sky: {
-    shell: "border-sky-500/30 from-sky-500/12",
-    icon: "bg-sky-500/15 text-sky-700",
-    label: "text-sky-800/75",
+    shell: "border-[#B35D2D]/45 from-[#FFF1E1]",
+    icon: "bg-[#B35D2D]/12 text-[#B35D2D]",
+    label: "text-[#4A2410]/70",
   },
   ember: {
-    shell: "border-primary/30 from-primary/12",
-    icon: "bg-primary/15 text-primary",
-    label: "text-primary/80",
+    shell: "border-[#B35D2D]/55 from-[#FFE4C8]",
+    icon: "bg-[#B35D2D]/15 text-[#B35D2D]",
+    label: "text-[#B35D2D]",
   },
   violet: {
-    shell: "border-violet-500/30 from-violet-500/12",
-    icon: "bg-violet-500/15 text-violet-700",
-    label: "text-violet-800/75",
+    shell: "border-[#9A5B3C]/45 from-[#FFF4EA]",
+    icon: "bg-[#9A5B3C]/12 text-[#9A5B3C]",
+    label: "text-[#4A2410]/70",
   },
   teal: {
-    shell: "border-teal-500/30 from-teal-500/12",
-    icon: "bg-teal-500/15 text-teal-700",
-    label: "text-teal-800/75",
+    shell: "border-[#E57A1F]/40 from-[#FFF1E1]",
+    icon: "bg-[#E57A1F]/15 text-[#E57A1F]",
+    label: "text-[#B35D2D]/80",
   },
   emerald: {
-    shell: "border-emerald-500/30 from-emerald-500/12",
-    icon: "bg-emerald-500/15 text-emerald-700",
-    label: "text-emerald-800/75",
+    shell: "border-[#C9A227]/45 from-[#FFF8F0]",
+    icon: "bg-[#C9A227]/18 text-[#8C4A24]",
+    label: "text-[#4A2410]/70",
   },
   orange: {
-    shell: "border-orange-500/30 from-orange-500/12",
-    icon: "bg-orange-500/15 text-orange-700",
-    label: "text-orange-900/75",
+    shell: "border-[#E57A1F]/45 from-[#FFE8D0]",
+    icon: "bg-[#E57A1F]/15 text-[#E57A1F]",
+    label: "text-[#B35D2D]",
   },
   amber: {
-    shell: "border-amber-500/30 from-amber-500/12",
-    icon: "bg-amber-500/15 text-amber-800",
-    label: "text-amber-900/75",
+    shell: "border-[#D4B896]/70 from-[#FFF8F0]",
+    icon: "bg-[#D4B896]/40 text-[#8C4A24]",
+    label: "text-[#4A2410]/70",
   },
 } as const;
 

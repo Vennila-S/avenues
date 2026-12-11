@@ -322,7 +322,7 @@ export function CoveragePanel({
                   </td>
                   <td className="px-2.5 py-2 text-right tabular-nums">{row.eligible}</td>
                   <td className="px-2.5 py-2 text-right tabular-nums">{row.registered}</td>
-                  <td className="px-2.5 py-2 text-right tabular-nums text-[#2F9E76]">{row.reached}</td>
+                  <td className="px-2.5 py-2 text-right tabular-nums text-[#B35D2D]">{row.reached}</td>
                   <td className="px-2.5 py-2 text-right tabular-nums text-[#B35D2D]">{row.notReached}</td>
                   <td className="px-2.5 py-2 text-right">
                     <PercentBadge value={row.reachRate} />

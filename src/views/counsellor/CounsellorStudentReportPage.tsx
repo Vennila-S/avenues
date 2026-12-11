@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
@@ -26,7 +26,6 @@ import { fmtDate, labelFor, toneFor } from "@/lib/counsellor";
 import { REPORT_PDF_LANGUAGES, type ReportPdfLangCode } from "@/lib/reportLanguages";
 import { downloadTablePdf } from "@/lib/reportExports";
 import { downloadStudentAssessmentPdf } from "@/lib/studentAssessmentEngine";
-import { cn } from "@/lib/utils";
 
 function CounsellorStudentReportPage() {
   const studentRef = useStudentProfileRef();
@@ -196,10 +195,10 @@ function CounsellorStudentReportPage() {
                   return (
                     <li
                       key={assessment.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 to-card px-3.5 py-3 shadow-sm"
+                      className="avenues-inset-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-[13px] font-semibold">
+                        <p className="text-[13px] font-semibold text-[#4A2410]">
                           Attempt #{assessment.attempt_number || related.assessments.length - index}
                           {isLatest ? " · Latest" : ""}
                         </p>
@@ -220,7 +219,7 @@ function CounsellorStudentReportPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-8 rounded-lg border-emerald-500/40 bg-card px-3 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-500/10"
+                        className="h-8 rounded-lg border-[#B35D2D]/40 bg-white px-3 text-[11px] font-semibold text-[#4A2410] hover:bg-[#FFF1E1]"
                         disabled={busy === `history-${assessment.id}`}
                         onClick={() => downloadHistoryAttempt(assessment)}
                       >
@@ -241,22 +240,23 @@ function CounsellorStudentReportPage() {
       )}
 
       {tab === "individual" && (
-        <SessionPanel
-          eyebrow="1:1 session report"
-          title="Individual counselling"
-          accent="orange"
-          emptyTitle="No completed 1:1 sessions"
-          emptyDescription="Completed individual sessions appear here for download."
-        >
-          {related.requests.length === 0 ? null : (
+        <Panel eyebrow="1:1 session report" title="Individual counselling">
+          {related.requests.length === 0 ? (
+            <EmptyRow
+              title="No completed 1:1 sessions"
+              description="Completed individual sessions appear here for download."
+            />
+          ) : (
             <ul className="space-y-2.5">
               {related.requests.map((request) => (
                 <li
                   key={request.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-500/25 bg-gradient-to-r from-orange-500/10 to-card px-3.5 py-3 shadow-sm"
+                  className="avenues-inset-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">{request.focus || request.objective || "1:1 session"}</p>
+                    <p className="text-[13px] font-semibold text-[#4A2410]">
+                      {request.focus || request.objective || "1:1 session"}
+                    </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {fmtDate(request.scheduled_for || request.request_date)} · {labelFor(request.status)}
                     </p>
@@ -264,7 +264,7 @@ function CounsellorStudentReportPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-8 rounded-lg border-orange-500/40 bg-card px-3 text-[11px] font-semibold text-orange-900 hover:bg-orange-500/10"
+                    className="h-8 rounded-lg border-[#B35D2D]/40 bg-white px-3 text-[11px] font-semibold text-[#4A2410] hover:bg-[#FFF1E1]"
                     disabled={busy === `individual-${request.id}`}
                     onClick={() => downloadIndividual(request)}
                   >
@@ -279,27 +279,25 @@ function CounsellorStudentReportPage() {
               ))}
             </ul>
           )}
-        </SessionPanel>
+        </Panel>
       )}
 
       {tab === "group" && (
-        <SessionPanel
-          eyebrow="Group session report"
-          title="Group counselling"
-          accent="teal"
-          emptyTitle="No group sessions"
-          emptyDescription="Groups that include this student appear here."
-          empty={related.groups.length === 0}
-        >
-          {related.groups.length === 0 ? null : (
+        <Panel eyebrow="Group session report" title="Group counselling">
+          {related.groups.length === 0 ? (
+            <EmptyRow
+              title="No group sessions"
+              description="Groups that include this student appear here."
+            />
+          ) : (
             <ul className="space-y-2.5">
               {related.groups.map((group) => (
                 <li
                   key={group.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-500/25 bg-gradient-to-r from-teal-500/10 to-card px-3.5 py-3 shadow-sm"
+                  className="avenues-inset-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">{group.name || "Group session"}</p>
+                    <p className="text-[13px] font-semibold text-[#4A2410]">{group.name || "Group session"}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span>{fmtDate(group.scheduled_date || group.completed_on)}</span>
                       <Chip tone={toneFor(group.status)} className="text-[10px]">
@@ -310,7 +308,7 @@ function CounsellorStudentReportPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-8 rounded-lg border-teal-500/40 bg-card px-3 text-[11px] font-semibold text-teal-900 hover:bg-teal-500/10"
+                    className="h-8 rounded-lg border-[#B35D2D]/40 bg-white px-3 text-[11px] font-semibold text-[#4A2410] hover:bg-[#FFF1E1]"
                     disabled={busy === `group-${group.id}` || group.status !== "completed"}
                     onClick={() => downloadGroup(group)}
                   >
@@ -325,40 +323,38 @@ function CounsellorStudentReportPage() {
               ))}
             </ul>
           )}
-        </SessionPanel>
+        </Panel>
       )}
 
       {tab === "macro" && (
-        <SessionPanel
-          eyebrow="Macro Mentorship"
-          title="Macro Mentor"
-          accent="amber"
-          emptyTitle="No Macro Mentor reports"
-          emptyDescription="Reports appear here after a Macro Mentorship session is completed."
-          empty={related.macroReports.length === 0}
-        >
-          {related.macroReports.length === 0 ? null : (
+        <Panel eyebrow="Macro Mentorship" title="Macro Mentor">
+          {related.macroReports.length === 0 ? (
+            <EmptyRow
+              title="No Macro Mentor reports"
+              description="Reports appear here after a Macro Mentorship session is completed."
+            />
+          ) : (
             <ul className="space-y-2.5">
               {related.macroReports.map((report) => (
                 <li
                   key={report.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 to-card px-3.5 py-3 shadow-sm"
+                  className="avenues-inset-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">
+                    <p className="text-[13px] font-semibold text-[#4A2410]">
                       {report.group_name || "Macro group"} · {report.domain || "—"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {fmtDate(report.created_date)} · {report.counsellor_name || "Counsellor"}
                     </p>
-                    <p className="mt-1.5 text-[12px] text-muted-foreground whitespace-pre-wrap line-clamp-3">
+                    <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap text-[12px] text-muted-foreground">
                       {report.note || "—"}
                     </p>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-8 rounded-lg border-amber-500/40 bg-card px-3 text-[11px] font-semibold text-amber-900 hover:bg-amber-500/10"
+                    className="h-8 rounded-lg border-[#B35D2D]/40 bg-white px-3 text-[11px] font-semibold text-[#4A2410] hover:bg-[#FFF1E1]"
                     disabled={busy === `macro-${report.id}`}
                     onClick={() => {
                       setBusy(`macro-${report.id}`);
@@ -402,49 +398,8 @@ function CounsellorStudentReportPage() {
               ))}
             </ul>
           )}
-        </SessionPanel>
+        </Panel>
       )}
-
-    </div>
-  );
-}
-
-function SessionPanel({
-  eyebrow,
-  title,
-  accent,
-  emptyTitle,
-  emptyDescription,
-  empty,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  accent: "orange" | "teal" | "amber";
-  emptyTitle: string;
-  emptyDescription: string;
-  empty?: boolean;
-  children: ReactNode;
-}) {
-  const shell =
-    accent === "orange"
-      ? "border-orange-500/30 from-orange-500/10"
-      : accent === "amber"
-        ? "border-amber-500/30 from-amber-500/10"
-        : "border-teal-500/30 from-teal-500/10";
-  const label =
-    accent === "orange" ? "text-orange-800" : accent === "amber" ? "text-amber-900" : "text-teal-800";
-  const isEmpty = empty ?? !children;
-
-  return (
-    <div className={cn("overflow-hidden rounded-2xl border bg-gradient-to-br to-card shadow-sm", shell)}>
-      <div className="border-b border-border/50 px-4 py-3.5">
-        <p className={cn("text-[10px] font-semibold uppercase tracking-[0.16em]", label)}>{eyebrow}</p>
-        <h2 className="mt-0.5 font-heading text-[16px] font-semibold tracking-tight">{title}</h2>
-      </div>
-      <div className="p-3.5">
-        {isEmpty ? <EmptyRow title={emptyTitle} description={emptyDescription} /> : children}
-      </div>
     </div>
   );
 }

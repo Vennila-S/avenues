@@ -36,6 +36,12 @@ type ChartCardProps = {
   taxonomyCount: number;
 };
 
+function shortLabel(text: string, max = 16) {
+  const value = String(text || "").trim();
+  if (value.length <= max) return value;
+  return `${value.slice(0, max - 1)}…`;
+}
+
 function ChartCard({
   title,
   subtitle,
@@ -45,14 +51,22 @@ function ChartCard({
   emptyHint,
   taxonomyCount,
 }: ChartCardProps) {
-  const chartData = data.map((row) => ({
-    ...row,
-    value: mode === "score" ? row.avgScore ?? row.pct : row.pct,
-  }));
-  const topped = chartData.filter((row) => (mode === "score" ? (row.avgScore ?? 0) > 0 : row.count > 0));
+  const chartData = data.map((row, index) => {
+    const raw = mode === "score" ? row.avgScore ?? row.pct : row.pct;
+    const value = Number(raw);
+    return {
+      id: row.key || `row-${index}`,
+      label: row.name,
+      tick: shortLabel(row.name, 10),
+      count: row.count,
+      pct: row.pct,
+      avgScore: row.avgScore,
+      value: Number.isFinite(value) ? value : 0,
+    };
+  });
+  const topped = chartData.filter((row) => (mode === "score" ? row.value > 0 : row.count > 0));
   const lead = topped[0] || chartData[0];
-  const chartHeight = variant === "hbar" ? Math.max(220, Math.min(420, chartData.length * 18 + 48)) : 220;
-  const legendMax = variant === "pie" ? 12 : 16;
+  const chartHeight = 240;
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#B35D2D]/65 bg-white shadow-[var(--surface-shadow-sm)]">
@@ -67,7 +81,7 @@ function ChartCard({
           </span>
           {lead ? (
             <p className="mt-1 max-w-[9.5rem] truncate text-[10px] text-[#4A2410]/80">
-              Lead · {lead.name}{" "}
+              Lead · {lead.label}{" "}
               <span className="font-semibold tabular-nums">
                 {mode === "score" ? `${lead.avgScore ?? lead.pct}%` : `${lead.pct}%`}
               </span>
@@ -76,112 +90,148 @@ function ChartCard({
         </div>
       </div>
 
-      <div className="px-2.5 pb-2 pt-2" style={{ height: chartHeight }}>
+      <div className="px-2.5 pb-2 pt-2">
         {chartData.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-[11px] text-muted-foreground">
+          <div className="flex h-[220px] items-center justify-center text-[11px] text-muted-foreground">
             {emptyHint || "No data"}
           </div>
+        ) : variant === "hbar" ? (
+          /* Native rows — Recharts layout="vertical" only paints 1–2 bars in this grid. */
+          <ul
+            className={cn(
+              "space-y-1.5 pr-1",
+              chartData.length > 10 ? "max-h-[320px] overflow-y-auto" : "",
+            )}
+          >
+            {chartData.map((row, index) => {
+              const widthPct = Math.max(0, Math.min(100, row.value));
+              const metric =
+                mode === "score"
+                  ? `${row.avgScore ?? row.pct}% avg`
+                  : `${row.count} · ${row.pct}%`;
+              return (
+                <li key={row.id} className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-2">
+                  <span className="truncate text-[10.5px] font-medium text-[#4A2410]" title={row.label}>
+                    {row.label}
+                  </span>
+                  <div
+                    className="h-2.5 overflow-hidden rounded-sm bg-[#B35D2D]/12"
+                    role="img"
+                    aria-label={`${row.label}: ${metric}`}
+                  >
+                    <div
+                      className="h-full rounded-sm transition-[width] duration-300"
+                      style={{
+                        width: `${widthPct}%`,
+                        background: CHART_COLORS[index % CHART_COLORS.length],
+                        opacity: widthPct > 0 ? 1 : 0.25,
+                      }}
+                    />
+                  </div>
+                  <span className="w-14 shrink-0 text-right text-[10px] tabular-nums text-[#4A2410]/85">
+                    {mode === "score" ? `${row.value}%` : `${row.pct}%`}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         ) : variant === "pie" ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={mode === "score" ? chartData : chartData.filter((row) => row.value > 0)}
-                dataKey="value"
-                nameKey="name"
-                innerRadius={48}
-                outerRadius={78}
-                paddingAngle={2}
-              >
-                {(mode === "score" ? chartData : chartData.filter((row) => row.value > 0)).map((entry, index) => (
-                  <Cell key={entry.key} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                formatter={(value: number, _name, item) => [
-                  mode === "score"
-                    ? `${value}% avg`
-                    : `${value}% · ${item?.payload?.count || 0} student${item?.payload?.count === 1 ? "" : "s"}`,
-                  item?.payload?.name || "",
-                ]}
-                contentStyle={{ fontSize: 11, borderRadius: 8 }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={mode === "score" ? chartData : chartData.filter((row) => row.value > 0)}
+                  dataKey="value"
+                  nameKey="label"
+                  innerRadius={48}
+                  outerRadius={78}
+                  paddingAngle={2}
+                >
+                  {(mode === "score" ? chartData : chartData.filter((row) => row.value > 0)).map((entry, index) => (
+                    <Cell key={entry.id} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value: number, _name, item) => [
+                    mode === "score"
+                      ? `${value}% avg`
+                      : `${value}% · ${item?.payload?.count || 0} student${item?.payload?.count === 1 ? "" : "s"}`,
+                    item?.payload?.label || "",
+                  ]}
+                  contentStyle={{ fontSize: 11, borderRadius: 8 }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              layout={variant === "hbar" ? "vertical" : "horizontal"}
-              margin={{
-                top: 6,
-                right: 10,
-                left: variant === "hbar" ? 4 : -8,
-                bottom: variant === "hbar" ? 4 : 28,
-              }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={AVENUES_CHART.grid} />
-              {variant === "hbar" ? (
-                <>
-                  <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={118}
-                    tick={{ fontSize: 9 }}
-                    interval={0}
-                  />
-                </>
-              ) : (
-                <>
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 9 }}
-                    interval={0}
-                    angle={-28}
-                    textAnchor="end"
-                    height={56}
-                  />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
-                </>
-              )}
-              <Tooltip
-                formatter={(value: number, _name, item) => [
-                  mode === "score"
-                    ? `${value}% avg score`
-                    : `${value}% · ${item?.payload?.count || 0} student${item?.payload?.count === 1 ? "" : "s"}`,
-                  item?.payload?.name || "",
-                ]}
-                contentStyle={{ fontSize: 11, borderRadius: 8 }}
-              />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={variant === "hbar" ? 11 : 16}>
-                {chartData.map((entry, index) => (
-                  <Cell
-                    key={entry.key}
-                    fill={CHART_COLORS[index % CHART_COLORS.length]}
-                    fillOpacity={entry.value > 0 ? 1 : 0.18}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div style={{ width: "100%", height: chartHeight }}>
+            <ResponsiveContainer width="100%" height={chartHeight}>
+              <BarChart
+                data={chartData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 36 }}
+                barCategoryGap="18%"
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={AVENUES_CHART.grid} />
+                <XAxis
+                  dataKey="tick"
+                  tick={{ fontSize: 9, fill: "#4A2410" }}
+                  interval={0}
+                  angle={-24}
+                  textAnchor="end"
+                  height={52}
+                />
+                <YAxis
+                  type="number"
+                  domain={[0, 100]}
+                  tick={{ fontSize: 10, fill: "#4A2410" }}
+                  tickFormatter={(v) => `${v}%`}
+                  width={36}
+                />
+                <Tooltip
+                  labelFormatter={(_, payload) => payload?.[0]?.payload?.label || ""}
+                  formatter={(value: number, _name, item) => [
+                    mode === "score"
+                      ? `${value}% avg score`
+                      : `${value}% · ${item?.payload?.count || 0} student${item?.payload?.count === 1 ? "" : "s"}`,
+                    "",
+                  ]}
+                  contentStyle={{
+                    fontSize: 11,
+                    borderRadius: 8,
+                    border: "1px solid rgba(179,93,45,0.35)",
+                    background: "#FFF8F0",
+                  }}
+                />
+                <Bar dataKey="value" name="Score" isAnimationActive={false} radius={[4, 4, 0, 0]} maxBarSize={28}>
+                  {chartData.map((entry, index) => (
+                    <Cell
+                      key={entry.id}
+                      fill={CHART_COLORS[index % CHART_COLORS.length]}
+                      fillOpacity={entry.value > 0 ? 1 : 0.22}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         )}
       </div>
 
-      {chartData.length > 0 && (
+      {chartData.length > 0 && variant !== "hbar" ? (
         <ul
           className={cn(
-            "grid gap-x-3 gap-y-1 border-t border-[#B35D2D]/15 bg-[#FFF8F0]/50 px-3 py-2.5",
-            chartData.length > 8 ? "max-h-40 overflow-y-auto sm:grid-cols-2" : "sm:grid-cols-2",
+            "grid gap-x-3 gap-y-1 border-t border-[#B35D2D]/15 bg-[#FFF8F0]/50 px-3 py-2.5 sm:grid-cols-2",
+            chartData.length > 10 ? "max-h-44 overflow-y-auto" : "",
           )}
         >
-          {chartData.slice(0, Math.max(legendMax, chartData.length)).map((row, index) => (
-            <li key={row.key} className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+          {chartData.map((row, index) => (
+            <li key={row.id} className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
               <span
                 className="h-2 w-2 shrink-0 rounded-full ring-1 ring-[#B35D2D]/20"
                 style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1 truncate font-medium text-[#4A2410]">{row.name}</span>
+              <span className="min-w-0 flex-1 truncate font-medium text-[#4A2410]">{row.label}</span>
               {mode === "score" ? (
                 <span className="shrink-0 tabular-nums">{row.avgScore ?? row.pct}% avg</span>
               ) : (
@@ -192,7 +242,7 @@ function ChartCard({
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </div>
   );
 }
