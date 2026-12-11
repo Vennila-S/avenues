@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { Loading } from "@/components/common/Loading";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Btn, Chip, inputCls } from "@/components/counsellor/ui";
 import type { KpiCardTone } from "@/lib/kpi-tones";
 import { COHORTS, cohortShort, nextRef, scopedStudents } from "@/lib/counsellor";
@@ -473,6 +474,9 @@ export function MacroProfilingBoard({
           );
         })}
       </div>
+      <PageRoleSummary>
+        Macro profiling — filter by profile type, confirm or update each student’s macro, save notes, and select students for a group session.
+      </PageRoleSummary>
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-secondary/25 px-3 py-2">

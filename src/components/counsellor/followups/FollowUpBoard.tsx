@@ -7,6 +7,7 @@ import { appendCounsellorAudit, notifyStudentFromPortal } from "@/lib/demoStoreO
 import { Btn, Chip, EmptyRow, Field, Panel, Segmented, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { KpiFigure } from "@/components/common/KpiFigure";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import {
   addDaysISO,
   cohortShort,
@@ -190,6 +191,9 @@ export function FollowUpBoard({ followups, students, user, onChanged }) {
           <KpiFigure key={item.label} tone={item.tone} label={item.label} value={item.value} size="lg" />
         ))}
       </div>
+      <PageRoleSummary>
+        Follow-up board — add or close contacts, clear overdue and due-today items, and keep awaiting responses moving.
+      </PageRoleSummary>
 
       <button
         type="button"

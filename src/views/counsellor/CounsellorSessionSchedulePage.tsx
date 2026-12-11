@@ -103,7 +103,15 @@ function CounsellorSessionSchedulePage() {
         </p>
       </div>
 
-      <PageHeader eyebrow="Counsellor workspace" title={search.edit === "1" ? "Edit session" : "Schedule session"} />
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title={search.edit === "1" ? "Edit session" : "Schedule session"}
+        description={
+          search.edit === "1"
+            ? "Update date, mode, venue and members for this session, then save so the caseload calendar stays current."
+            : "Set date, mode and venue for the selected group, confirm members, then save the planned session."
+        }
+      />
 
       <OfflineNotice label="You are currently offline. The session can be saved as a draft on this device." />
 

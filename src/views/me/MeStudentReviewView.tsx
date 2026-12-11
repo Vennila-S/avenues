@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -43,6 +43,8 @@ const STATUS_LABEL: Record<string, string> = {
 export default function MeStudentReviewView() {
   const params = useParams<{ studentRef: string }>();
   const studentRef = decodeURIComponent(String(params?.studentRef || ""));
+  const pathname = usePathname() || "";
+  const queueHome = pathname.startsWith("/admin") ? "/admin/verify" : "/me/queue";
   const navigate = useNavigate();
   const { students, meAudit, masterData, refresh } = useMe();
   const { user } = useAuth();
@@ -147,7 +149,7 @@ export default function MeStudentReviewView() {
                 ? "Exception flagged on record."
                 : "Marked under M&E review.",
       );
-      if (decision === "verified") navigate({ to: "/me/queue" });
+      if (decision === "verified") navigate({ to: queueHome });
     } catch (err: any) {
       toast.error(err?.message || "Could not update verification status.");
     }
@@ -205,7 +207,7 @@ export default function MeStudentReviewView() {
       await softArchiveStudent({ data: { studentId: selected.id } });
       refresh();
       toast.success("Student archived.");
-      navigate({ to: "/me/queue" });
+      navigate({ to: queueHome });
     } catch (err: any) {
       toast.error(err?.message || "Could not archive student.");
     }
@@ -215,7 +217,7 @@ export default function MeStudentReviewView() {
     return (
       <div className="space-y-4">
         <Button asChild variant="outline" size="sm">
-          <Link to="/me/queue">
+          <Link to={queueHome}>
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back to queue
           </Link>
         </Button>
@@ -236,7 +238,7 @@ export default function MeStudentReviewView() {
         }`}
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to="/me/queue">
+            <Link to={queueHome}>
               <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back to queue
             </Link>
           </Button>

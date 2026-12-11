@@ -16,6 +16,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Chip, EmptyRow, Metric, Panel, Segmented, inputCls, selectCls } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { COHORTS, cohortShort, fmtDate, labelFor, todayISO, toneFor } from "@/lib/counsellor";
@@ -152,6 +153,9 @@ function CounsellorSessionsPage() {
           tone="violet"
         />
       </div>
+      <PageRoleSummary>
+        Session calendar — schedule or open upcoming online and offline sessions, record attendance, and download completed group reports.
+      </PageRoleSummary>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented options={tabOptions} value={tab} onChange={setTab} />

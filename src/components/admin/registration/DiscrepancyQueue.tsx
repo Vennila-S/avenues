@@ -34,8 +34,8 @@ export function DiscrepancyQueue() {
                   <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{detailOf(student)}</p>
                 </div>
                 <Link
-                  to="/admin/students"
-                  search={{ student: student.id, tab: "correct" }}
+                  to={`/admin/students/${encodeURIComponent(student.id)}`}
+                  search={{ tab: "correct" }}
                   className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-950 hover:border-amber-400"
                 >
                   Correct record

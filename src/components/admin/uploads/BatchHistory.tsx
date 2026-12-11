@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { BATCH_LABEL, BATCH_TONE } from "@/components/admin/bits";
 import { InsetList, InsetListItem } from "@/components/common/InsetList";
-import { Card, CardHead, Chip, Empty, btn, downloadBtn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, btn } from "@/components/client/ui";
 import { downloadCsv } from "@/lib/client-export";
 import { formatDate, formatDateTime } from "@/lib/format";
 
@@ -106,10 +106,10 @@ export function BatchHistory({ batches = [] }) {
                     >
                       {openId === batch.id ? "Hide batch" : "View batch"}
                     </button>
-                    <button type="button" onClick={() => downloadErrors(batch)} className={downloadBtn.csv}>
+                    <button type="button" onClick={() => downloadErrors(batch)} className={btn.outline}>
                       <Download className="h-3.5 w-3.5" aria-hidden="true" /> Error report
                     </button>
-                    <button type="button" onClick={() => downloadSummary(batch)} className={downloadBtn.excel}>
+                    <button type="button" onClick={() => downloadSummary(batch)} className={btn.outline}>
                       <Download className="h-3.5 w-3.5" aria-hidden="true" /> Import summary
                     </button>
                   </div>

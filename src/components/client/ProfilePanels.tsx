@@ -16,7 +16,7 @@ export function InterestPanel() {
         eyebrow="Career interest"
         title="RIASEC interest distribution"
         description="Aggregate interest categories across verified students."
-        action={<ExportButtons annexureKey="interest_distribution" reportName="Profile Categorisation Report" />}
+        action={<ExportButtons annexureKey="interest_distribution" reportName="Profile Categorisation Report" showLabel={false} />}
       />
       <div className="grid flex-1 items-center gap-3 px-4 py-3.5 sm:grid-cols-[180px_1fr]">
         <DonutChart data={model.profiles.interest} centerValue={model.profiles.assessed} centerLabel="Categorised" />
@@ -38,7 +38,7 @@ export function AptitudePanel() {
         eyebrow="Aptitude"
         title="Aptitude strength distribution"
         description="Strongest recorded ability across completed assessments."
-        action={<ExportButtons annexureKey="aptitude_distribution" reportName="Profile Categorisation Report" />}
+        action={<ExportButtons annexureKey="aptitude_distribution" reportName="Profile Categorisation Report" showLabel={false} />}
       />
       <div className="flex-1 px-4 py-3.5">
         {model.profiles.aptitude.length ? (
@@ -66,7 +66,7 @@ export function AbilityPanel() {
         eyebrow="Aptitude framework"
         title="Mean ability scores"
         description="Average score per ability across completed assessments (0–100)."
-        action={<ExportButtons annexureKey="ability_averages" reportName="Profile Categorisation Report" />}
+        action={<ExportButtons annexureKey="ability_averages" reportName="Profile Categorisation Report" showLabel={false} />}
       />
       <div className="flex-1 px-4 py-3.5">
         {data.some((row) => row.value > 0) ? (
@@ -88,7 +88,7 @@ export function PersonalityPanel() {
         eyebrow="Personality"
         title="Personality preference distribution"
         description="Aggregate preference classification from completed assessments."
-        action={<ExportButtons annexureKey="personality_distribution" reportName="Profile Categorisation Report" />}
+        action={<ExportButtons annexureKey="personality_distribution" reportName="Profile Categorisation Report" showLabel={false} />}
       />
       <div className="grid flex-1 items-center gap-3 px-4 py-3.5 sm:grid-cols-[180px_1fr]">
         <DonutChart
@@ -145,7 +145,7 @@ export function GroupingPanel() {
         eyebrow="Profile-based grouping"
         title="Grouping progress"
         description="Monitoring how profile-based groups are formed, without exposing individual results."
-        action={<ExportButtons annexureKey="profile_categorisation" reportName="Profile-Based Categorisation Report" />}
+        action={<ExportButtons annexureKey="profile_categorisation" reportName="Profile-Based Categorisation Report" showLabel={false} />}
       />
       <div className="grid grid-cols-2 gap-2 px-4 py-3.5 sm:grid-cols-5">
         {[

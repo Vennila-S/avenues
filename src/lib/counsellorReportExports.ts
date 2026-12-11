@@ -2,15 +2,6 @@
  * Shared counsellor report export helpers — filters, table formats, and PDF ZIP packs.
  */
 
-import JSZip from "jszip";
-import { downloadStudentCareerReport } from "@/lib/careerReportPdf";
-import { downloadGroupSessionReport } from "@/lib/groupSessionPdf";
-import {
-  assessmentAnswerRows,
-  downloadSessionReportPdf,
-  downloadStudentAnswersPdf,
-  downloadStudentAssessmentPdf,
-} from "@/lib/studentAssessmentEngine";
 import { hasEditedCareerReport } from "@/lib/editReportPlan";
 import {
   downloadTableCsv,
@@ -19,6 +10,18 @@ import {
   type ExportColumn,
 } from "@/lib/reportExports";
 import { cohortLabel, labelFor } from "@/lib/counsellor";
+
+async function careerReportPdf() {
+  return import("@/lib/careerReportPdf");
+}
+
+async function groupSessionPdf() {
+  return import("@/lib/groupSessionPdf");
+}
+
+async function studentAssessmentEngine() {
+  return import("@/lib/studentAssessmentEngine");
+}
 
 export type ExportFormat = "pdf" | "excel" | "csv";
 
@@ -141,7 +144,7 @@ export function filtersSummary(filters: ReportGeoFilters = {}) {
   return parts.length ? parts.join(" · ") : "All records in counsellor scope";
 }
 
-export function downloadTableInFormat(
+export async function downloadTableInFormat(
   format: ExportFormat,
   fileBaseName: string,
   title: string,
@@ -157,7 +160,7 @@ export function downloadTableInFormat(
     downloadTableExcel(fileBaseName, title.slice(0, 28), columns, rows, meta);
     return;
   }
-  downloadTablePdf(fileBaseName, title, filtersSummaryFromMeta(meta), columns, rows, meta);
+  await downloadTablePdf(fileBaseName, title, filtersSummaryFromMeta(meta), columns, rows, meta);
 }
 
 function filtersSummaryFromMeta(meta: Array<[string, string]>) {
@@ -170,6 +173,7 @@ export async function downloadPdfZip(
   indexRows: Array<Record<string, unknown>> = [],
 ) {
   if (!files.length) throw new Error("No PDF files to package.");
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const used = new Set<string>();
   files.forEach((file, idx) => {
@@ -250,7 +254,7 @@ export async function exportAssessmentCompletionPack({
   const meta = baseMeta("Assessment completion", filters, filtered.length);
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(
+    await downloadTableInFormat(
       format,
       "assessment-completion",
       "Assessment completion",
@@ -266,7 +270,7 @@ export async function exportAssessmentCompletionPack({
 
   const files: Array<{ filename: string; blob: Blob }> = [];
   for (const student of completed) {
-    const result = (await downloadStudentCareerReport(student, {
+    const result = (await (await careerReportPdf()).downloadStudentCareerReport(student, {
       variant: "original",
       returnBlob: true,
     })) as { filename: string; blob: Blob };
@@ -302,7 +306,8 @@ function latestAssessmentFor(student: any, assessments: any[] = []) {
   );
 }
 
-export function answersWithQuestionsRows(students: any[], assessments: any[] = []) {
+export async function answersWithQuestionsRows(students: any[], assessments: any[] = []) {
+  const { assessmentAnswerRows } = await studentAssessmentEngine();
   const rows: Record<string, unknown>[] = [];
   students.forEach((student) => {
     const assessment = latestAssessmentFor(student, assessments);
@@ -339,12 +344,12 @@ export async function exportAnswersWithQuestionsPack({
   const meta = baseMeta("Selected answers with questions", filters, filtered.length);
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(
+    await downloadTableInFormat(
       format,
       "answers-with-questions",
       "Answers with questions",
       ANSWER_COLUMNS,
-      answersWithQuestionsRows(filtered, assessments),
+      await answersWithQuestionsRows(filtered, assessments),
       meta,
     );
     return {
@@ -355,7 +360,7 @@ export async function exportAnswersWithQuestionsPack({
 
   if (filtered.length === 1) {
     const student = filtered[0];
-    const filename = (await downloadStudentAnswersPdf(
+    const filename = (await (await studentAssessmentEngine()).downloadStudentAnswersPdf(
       student,
       latestAssessmentFor(student, assessments),
     )) as string;
@@ -364,7 +369,7 @@ export async function exportAnswersWithQuestionsPack({
 
   const files: Array<{ filename: string; blob: Blob }> = [];
   for (const student of filtered) {
-    const result = (await downloadStudentAnswersPdf(student, latestAssessmentFor(student, assessments), {
+    const result = (await (await studentAssessmentEngine()).downloadStudentAnswersPdf(student, latestAssessmentFor(student, assessments), {
       returnBlob: true,
     })) as { filename: string; blob: Blob };
     files.push(result);
@@ -402,7 +407,7 @@ export async function exportAssessmentReportsPack({
   const meta = baseMeta("Assessment reports", filters, filtered.length);
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(
+    await downloadTableInFormat(
       format,
       "assessment-reports",
       "Assessment reports",
@@ -420,7 +425,7 @@ export async function exportAssessmentReportsPack({
   for (const student of filtered) {
     const assessment = latestAssessmentFor(student, assessments);
     const studentGuidance = guidance.find((row) => row.student_ref === student.student_ref);
-    const result = (await downloadStudentAssessmentPdf(student, assessment || student, studentGuidance, {
+    const result = (await (await studentAssessmentEngine()).downloadStudentAssessmentPdf(student, assessment || student, studentGuidance, {
       returnBlob: true,
     })) as { filename: string; blob: Blob };
     files.push(result);
@@ -489,20 +494,20 @@ export async function exportEditReportsPack({
   const meta = baseMeta("Edit reports", filters, filtered.length);
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(format, "edit-reports", "Edit reports", EDIT_COLUMNS, editReportRows(filtered), meta);
+    await downloadTableInFormat(format, "edit-reports", "Edit reports", EDIT_COLUMNS, editReportRows(filtered), meta);
     return { count: filtered.length, filename: `edit-reports.${format === "csv" ? "csv" : "xls"}` };
   }
 
   if (!filtered.length) throw new Error("No edited reports match the current filters.");
 
   if (filtered.length === 1) {
-    const filename = (await downloadStudentCareerReport(filtered[0], { variant: "edited" })) as string;
+    const filename = (await (await careerReportPdf()).downloadStudentCareerReport(filtered[0], { variant: "edited" })) as string;
     return { count: 1, filename };
   }
 
   const files: Array<{ filename: string; blob: Blob }> = [];
   for (const student of filtered) {
-    const result = (await downloadStudentCareerReport(student, {
+    const result = (await (await careerReportPdf()).downloadStudentCareerReport(student, {
       variant: "edited",
       returnBlob: true,
     })) as { filename: string; blob: Blob };
@@ -626,7 +631,7 @@ export async function exportSessionReportsPack({
   const tableRows = rows.map(({ raw: _r, kind: _k, session_key: _s, student_ref: _sr, ...rest }) => rest);
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(format, "session-reports", "Session reports", SESSION_COLUMNS, tableRows, meta);
+    await downloadTableInFormat(format, "session-reports", "Session reports", SESSION_COLUMNS, tableRows, meta);
     return { count: rows.length, filename: `session-reports.${format === "csv" ? "csv" : "xls"}` };
   }
 
@@ -638,11 +643,11 @@ export async function exportSessionReportsPack({
     const row = rows[0];
     if (row.kind === "group") {
       const members = participants.filter((p) => p.group_ref === row.raw.group_ref);
-      const filename = (await downloadGroupSessionReport(row.raw, members)) as string;
+      const filename = (await (await groupSessionPdf()).downloadGroupSessionReport(row.raw, members)) as string;
       return { count: 1, filename };
     }
     const student = studentByRef.get(row.student_ref) || { full_name: row.title, student_ref: row.student_ref };
-    const filename = (await downloadSessionReportPdf(student, row.raw, "individual")) as string;
+    const filename = (await (await studentAssessmentEngine()).downloadSessionReportPdf(student, row.raw, "individual")) as string;
     return { count: 1, filename };
   }
 
@@ -650,14 +655,14 @@ export async function exportSessionReportsPack({
   for (const row of rows) {
     if (row.kind === "group") {
       const members = participants.filter((p) => p.group_ref === row.raw.group_ref);
-      const result = (await downloadGroupSessionReport(row.raw, members, { returnBlob: true })) as {
+      const result = (await (await groupSessionPdf()).downloadGroupSessionReport(row.raw, members, { returnBlob: true })) as {
         filename: string;
         blob: Blob;
       };
       files.push(result);
     } else {
       const student = studentByRef.get(row.student_ref) || { full_name: row.title, student_ref: row.student_ref };
-      const result = (await downloadSessionReportPdf(student, row.raw, "individual", undefined, {
+      const result = (await (await studentAssessmentEngine()).downloadSessionReportPdf(student, row.raw, "individual", undefined, {
         returnBlob: true,
       })) as { filename: string; blob: Blob };
       files.push(result);
@@ -751,7 +756,7 @@ export async function exportMacroMentorshipPack({
   const studentByRef = new Map(students.map((s) => [s.student_ref, s]));
 
   if (format === "excel" || format === "csv") {
-    downloadTableInFormat(format, "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
+    await downloadTableInFormat(format, "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
     return { count: rows.length, filename: `macro-mentorship.${format === "csv" ? "csv" : "xls"}` };
   }
 
@@ -767,7 +772,7 @@ export async function exportMacroMentorshipPack({
 
   if (rows.length === 1) {
     const session = rows[0].raw;
-    downloadTablePdf(
+    await downloadTablePdf(
       `macro-mentorship-${session.group_name || session.id}`,
       "Macro Mentorship Report",
       session.domain || "Session",
@@ -789,7 +794,7 @@ export async function exportMacroMentorshipPack({
   }
 
   // Multi-session PDF: one summary table (detail notes stay on completed single downloads).
-  downloadTableInFormat("pdf", "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
+  await downloadTableInFormat("pdf", "macro-mentorship", "Macro Mentorship", MACRO_MENTORSHIP_COLUMNS, tableRows, meta);
   return { count: rows.length, filename: "macro-mentorship.pdf" };
 }
 
@@ -878,18 +883,18 @@ export async function exportIndividualReportsPack({
   if (format === "excel" || format === "csv" || format === "pdf") {
     // Table export for all three when bulk; PDF of full career report when single student selected for richer file.
     if (format === "pdf" && filtered.length === 1 && ["completed", "reviewed"].includes(filtered[0].assessment_status)) {
-      const filename = (await downloadStudentCareerReport(filtered[0], { variant: "original" })) as string;
+      const filename = (await (await careerReportPdf()).downloadStudentCareerReport(filtered[0], { variant: "original" })) as string;
       return { count: 1, filename };
     }
     if (format === "pdf" && filtered.length > 1) {
       const completed = filtered.filter((s) => ["completed", "reviewed"].includes(s.assessment_status));
       if (!completed.length) {
-        downloadTableInFormat("pdf", "individual-history", "Individual counselling history", INDIVIDUAL_COLUMNS, rows, meta);
+        await downloadTableInFormat("pdf", "individual-history", "Individual counselling history", INDIVIDUAL_COLUMNS, rows, meta);
         return { count: rows.length, filename: "individual-history.pdf" };
       }
       const files: Array<{ filename: string; blob: Blob }> = [];
       for (const student of completed) {
-        const result = (await downloadStudentCareerReport(student, {
+        const result = (await (await careerReportPdf()).downloadStudentCareerReport(student, {
           variant: "original",
           returnBlob: true,
         })) as { filename: string; blob: Blob };
@@ -898,7 +903,7 @@ export async function exportIndividualReportsPack({
       const zipName = await downloadPdfZip(files, "individual-reports", rows);
       return { count: completed.length, filename: zipName };
     }
-    downloadTableInFormat(format, "individual-history", "Individual counselling history", INDIVIDUAL_COLUMNS, rows, meta);
+    await downloadTableInFormat(format, "individual-history", "Individual counselling history", INDIVIDUAL_COLUMNS, rows, meta);
     return { count: rows.length, filename: `individual-history.${format === "csv" ? "csv" : format === "excel" ? "xls" : "pdf"}` };
   }
 
@@ -912,7 +917,7 @@ export function monthlySummaryRows(model: Record<string, unknown>) {
   }));
 }
 
-export function exportMonthlySummaryTable({
+export async function exportMonthlySummaryTable({
   format,
   rows,
   filters,
@@ -927,12 +932,12 @@ export function exportMonthlySummaryTable({
     { key: "value", label: "Value" },
   ];
   const meta = baseMeta("Monthly operational summary", filters || {}, rows.length);
-  downloadTableInFormat(format, "monthly-summary", "Monthly operational summary", columns, rows, meta);
+  await downloadTableInFormat(format, "monthly-summary", "Monthly operational summary", columns, rows, meta);
   return { count: rows.length, filename: `monthly-summary.${format === "csv" ? "csv" : format === "excel" ? "xls" : "pdf"}` };
 }
 
 /** KPI snapshot from the counsellor overview (scoped by district / block / institution). */
-export function exportOverviewKpiSnapshot({
+export async function exportOverviewKpiSnapshot({
   format,
   kpis,
   coverage,
@@ -963,7 +968,7 @@ export function exportOverviewKpiSnapshot({
     { key: "value", label: "Value" },
   ];
   const meta = baseMeta("Counsellor overview KPIs", filters || {}, rows.length);
-  downloadTableInFormat(format, "overview-kpis", "Counsellor overview KPIs", columns, rows, meta);
+  await downloadTableInFormat(format, "overview-kpis", "Counsellor overview KPIs", columns, rows, meta);
   return {
     count: rows.length,
     filename: `overview-kpis.${format === "csv" ? "csv" : format === "excel" ? "xls" : "pdf"}`,
@@ -1006,7 +1011,7 @@ export function caseloadRows(students: any[]) {
   }));
 }
 
-export function exportCaseloadInFormat({
+export async function exportCaseloadInFormat({
   students,
   filters,
   format,
@@ -1017,7 +1022,7 @@ export function exportCaseloadInFormat({
 }) {
   const rows = caseloadRows(students);
   const meta = baseMeta("Counsellor caseload", filters, rows.length);
-  downloadTableInFormat(format, "counsellor-caseload", "Counsellor caseload", CASELOAD_COLUMNS, rows, meta);
+  await downloadTableInFormat(format, "counsellor-caseload", "Counsellor caseload", CASELOAD_COLUMNS, rows, meta);
   return { count: rows.length, filename: `counsellor-caseload.${format === "csv" ? "csv" : format === "excel" ? "xls" : "pdf"}` };
 }
 
@@ -1070,7 +1075,7 @@ export function groupSessionSummaryRows(group: any, participants: any[] = []) {
   ];
 }
 
-export function exportGroupSessionSummary({
+export async function exportGroupSessionSummary({
   group,
   participants = [],
   format,
@@ -1089,7 +1094,7 @@ export function exportGroupSessionSummary({
     ["Group", group.group_ref || group.name || ""],
     ["Generated", new Date().toLocaleString("en-IN", { hour12: false })],
   ];
-  downloadTableInFormat(
+  await downloadTableInFormat(
     format,
     `group-session-${group.group_ref || group.id || "summary"}`,
     "Group session summary",

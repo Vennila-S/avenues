@@ -48,7 +48,7 @@ export function OverseasLibraryView() {
     <LibraryPage
       eyebrow="Guidance library"
       title="Overseas College Library"
-      description="International universities with filters and KPI-style cards — CMC overseas explorer structure."
+      description="Overseas college explorer — filter international options and open profiles to support guidance conversations."
       total={rows.length}
       shown={filtered.length}
       search={query}

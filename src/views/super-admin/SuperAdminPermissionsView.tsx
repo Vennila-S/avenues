@@ -1,8 +1,9 @@
 "use client";
 
-import { Crown, Download, History, LockKeyhole, RotateCcw, ShieldCheck } from "lucide-react";
+import { Crown, History, LockKeyhole, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
+import { DownloadFormatBar } from "@/components/common/DownloadFormatBar";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Badge } from "@/components/ui/badge";
@@ -587,65 +588,49 @@ export default function SuperAdminPermissionsView() {
         description="Every RBAC matrix update or role reassignment is logged with actor and timestamp"
         action={
           <div className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                downloadTableCsv(
-                  "permission-change-history",
-                  [
-                    { key: "timestamp", label: "Date & Time" },
-                    { key: "actor", label: "Performed By" },
-                    { key: "action", label: "Action" },
-                    { key: "target", label: "Target" },
-                    { key: "detail", label: "Details" },
-                  ],
-                  permHistory,
-                )
-              }
-            >
-              <Download className="mr-1 h-3.5 w-3.5" /> CSV
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                downloadTableExcel(
-                  "permission-change-history",
-                  "Permission Changes",
-                  [
-                    { key: "timestamp", label: "Date & Time" },
-                    { key: "actor", label: "Performed By" },
-                    { key: "action", label: "Action" },
-                    { key: "target", label: "Target" },
-                    { key: "detail", label: "Details" },
-                  ],
-                  permHistory,
-                )
-              }
-            >
-              Excel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                downloadTablePdf(
-                  "permission-change-history",
-                  "Role & Permission Change History",
-                  "Audit trail of RBAC matrix changes",
-                  [
-                    { key: "timestamp", label: "Date & Time" },
-                    { key: "actor", label: "Actor" },
-                    { key: "target", label: "Target" },
-                    { key: "detail", label: "Change Detail" },
-                  ],
-                  permHistory.map((p: any) => ({ ...p, timestamp: formatDateTime(p.timestamp) })),
-                )
-              }
-            >
-              PDF
-            </Button>
+            <DownloadFormatBar
+              label="Permission change history"
+              onDownload={{
+                csv: () =>
+                  downloadTableCsv(
+                    "permission-change-history",
+                    [
+                      { key: "timestamp", label: "Date & Time" },
+                      { key: "actor", label: "Performed By" },
+                      { key: "action", label: "Action" },
+                      { key: "target", label: "Target" },
+                      { key: "detail", label: "Details" },
+                    ],
+                    permHistory,
+                  ),
+                excel: () =>
+                  downloadTableExcel(
+                    "permission-change-history",
+                    "Permission Changes",
+                    [
+                      { key: "timestamp", label: "Date & Time" },
+                      { key: "actor", label: "Performed By" },
+                      { key: "action", label: "Action" },
+                      { key: "target", label: "Target" },
+                      { key: "detail", label: "Details" },
+                    ],
+                    permHistory,
+                  ),
+                pdf: () =>
+                  void downloadTablePdf(
+                    "permission-change-history",
+                    "Role & Permission Change History",
+                    "Audit trail of RBAC matrix changes",
+                    [
+                      { key: "timestamp", label: "Date & Time" },
+                      { key: "actor", label: "Actor" },
+                      { key: "target", label: "Target" },
+                      { key: "detail", label: "Change Detail" },
+                    ],
+                    permHistory.map((p: any) => ({ ...p, timestamp: formatDateTime(p.timestamp) })),
+                  ),
+              }}
+            />
           </div>
         }
       >

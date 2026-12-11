@@ -66,7 +66,7 @@ export function CareerLibraryView() {
     <LibraryPage
       eyebrow="Libraries · Career Library"
       title="Career Library"
-      description="Explore diverse career paths and discover opportunities that align with your passions and skills."
+      description="Browse career fields and roles to support counselling conversations — search, open a field, then use details with your caseload."
       total={rows.length}
       shown={filtered.length}
       search={query}

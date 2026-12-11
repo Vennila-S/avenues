@@ -47,7 +47,11 @@ export default function AdminMacroMentorshipCreateGroupPage() {
   if (!counsellorEmail) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin workspace" title="Create group" description="Pick a counsellor first, then create a group." />
+        <PageHeader
+          eyebrow="Admin workspace"
+          title="Create group"
+          description="Task: pick a counsellor on Macro Mentorship first, then return here to create and assign a profiling group."
+        />
         <Link
           to="/admin/macro-mentorship"
           className="inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:underline"
@@ -70,7 +74,7 @@ export default function AdminMacroMentorshipCreateGroupPage() {
       <PageHeader
         eyebrow="Admin workspace · Macro Mentorship"
         title="Create group"
-        description={counsellorName || counsellorEmail}
+        description={`For ${counsellorName || counsellorEmail} — select students, name the profiling group, then save so it moves into Macro Mentorship.`}
       />
 
       <MacroProfilingBoard

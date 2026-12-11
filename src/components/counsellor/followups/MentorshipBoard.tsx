@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Btn, Chip, EmptyRow, Field, Panel, inputCls, selectCls, textareaCls } from "@/components/counsellor/ui";
 import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { KpiFigure } from "@/components/common/KpiFigure";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { addDaysISO, cohortShort, fmtDate, isBeforeToday, labelFor, toneFor } from "@/lib/counsellor";
 
 export function MentorshipBoard({ events, students, onChanged }) {
@@ -91,6 +92,9 @@ export function MentorshipBoard({ events, students, onChanged }) {
           <KpiFigure key={item.label} tone={item.tone} label={item.label} value={item.value} size="lg" />
         ))}
       </div>
+      <PageRoleSummary>
+        Mentorship activities — schedule institution-led events, record attendance and outcomes, and note any follow-up needed.
+      </PageRoleSummary>
 
       <button
         type="button"

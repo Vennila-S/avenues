@@ -67,7 +67,7 @@ export function CollegeCatalogHome({ basePath }: { basePath: string }) {
     <div className="avenues-cl space-y-6">
       <CatalogHero
         title="College Library"
-        description="Explore colleges in India and overseas — browse every institution like Career Library fields."
+        description="College directory for counselling conversations — browse India and overseas institutions, then open profiles for guidance."
         search={query}
         onSearch={setQuery}
         searchPlaceholder="Search college, university, city or country…"

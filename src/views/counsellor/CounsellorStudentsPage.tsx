@@ -125,7 +125,7 @@ function CounsellorStudentsPage() {
     if (exporting) return;
     setExporting(format);
     try {
-      const result = exportCaseloadInFormat({ students: filtered, filters, format });
+      const result = await exportCaseloadInFormat({ students: filtered, filters, format });
       toast.success(`Downloaded ${result.filename} · ${result.count} record(s)`);
     } catch (error) {
       console.error(error);
@@ -140,7 +140,11 @@ function CounsellorStudentsPage() {
       <PageHeader
         eyebrow="Counsellor workspace"
         title="Assigned students"
-        description={loading ? "Loading…" : `${caseload.length} in your scope`}
+        description={
+          loading
+            ? "Loading…"
+            : `${caseload.length} in your scope — search the list, open a student profile, plan a group, or jump to follow-ups and export.`
+        }
         actions={
           <>
             <DownloadMenu onDownload={handleExport} busy={exporting} disabled={loading} />

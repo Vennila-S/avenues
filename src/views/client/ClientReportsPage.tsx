@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useNavigate } from "@/lib/router";
-import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileSpreadsheet, FileText, Loader2, Lock } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, FileText, Loader2, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
 import { useClient } from "@/components/client/ClientProvider";
-import { Card, CardHead, Chip, Empty, Note, Segmented, Table, Td, btn, downloadBtn } from "@/components/client/ui";
+import { Card, CardHead, Chip, Empty, Note, Segmented, Table, Td, btn } from "@/components/client/ui";
+import { DownloadFormatBar } from "@/components/common/DownloadFormatBar";
 import { PageHeader } from "@/components/common/PageHeader";
 import { annexureMeta, downloadCsv, downloadMetadata, downloadWorkbook } from "@/lib/client-export";
 import { filtersSummary, num, prettyDateTime } from "@/lib/client-model";
@@ -109,10 +110,25 @@ function ClientReportsPage() {
       <PageHeader
         eyebrow="Reports & downloads"
         title="Reports, annexures and download history"
+        description="Generate permitted reports and annexures, download CSV/Excel/PDF, and review download history for this Client account."
         actions={
-          <Chip tone="info">
-            {model.meta.period.label} · {num(model.registration.base)} registration records
-          </Chip>
+          <div className="flex flex-wrap items-center gap-2">
+            {featured && statusOf(featured) === "ready" && !featured.restricted ? (
+              <DownloadFormatBar
+                label={featured.name}
+                enabled={{ excel: downloads.excel, csv: downloads.csv, pdf: downloads.pdf }}
+                onDownload={{
+                  excel: () => downloadExcel(featured),
+                  csv: () => downloadCsvBundle(featured),
+                  pdf: () => navigate({ to: "/client/report-preview", search: { report: featured.key } }),
+                }}
+              />
+            ) : (
+              <Chip tone="info">
+                {model.meta.period.label} · {num(model.registration.base)} registration records
+              </Chip>
+            )}
+          </div>
         }
       />
 
@@ -225,28 +241,15 @@ function ClientReportsPage() {
                   </button>
                   {!report.restricted && status === "ready" && (
                     <>
-                      {downloads.excel && (
-                        <button type="button" onClick={() => downloadExcel(report)} className={downloadBtn.excel}>
-                          <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-                          Excel
-                        </button>
-                      )}
-                      {downloads.csv && (
-                        <button type="button" onClick={() => downloadCsvBundle(report)} className={downloadBtn.csv}>
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          CSV
-                        </button>
-                      )}
-                      {downloads.pdf && (
-                        <button
-                          type="button"
-                          onClick={() => navigate({ to: "/client/report-preview", search: { report: report.key } })}
-                          className={downloadBtn.pdf}
-                        >
-                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                          PDF
-                        </button>
-                      )}
+                      <DownloadFormatBar
+                        label={report.name}
+                        enabled={{ excel: downloads.excel, csv: downloads.csv, pdf: downloads.pdf }}
+                        onDownload={{
+                          excel: () => downloadExcel(report),
+                          csv: () => downloadCsvBundle(report),
+                          pdf: () => navigate({ to: "/client/report-preview", search: { report: report.key } }),
+                        }}
+                      />
                       {downloads.package && (
                         <button type="button" onClick={() => downloadPackage(report)} className={btn.primary}>
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />

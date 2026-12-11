@@ -110,7 +110,7 @@ function CounsellorGroupDetailPage() {
       <PageHeader
         eyebrow={`Counsellor workspace · ${group.group_ref} · ${cohortLabel(group.cohort)}`}
         title={group.name}
-        description={`${group.institution || "Institution not recorded"} · ${group.block || "Block not recorded"} · ${group.member_count || (group.member_refs || []).length} students`}
+        description={`${group.institution || "Institution not recorded"} · ${group.block || "Block not recorded"} · ${group.member_count || (group.member_refs || []).length} students — review members, complete the session, submit documentation, and download the group report when ready.`}
         actions={
           <>
             <Chip tone={toneFor(group.status)} dot>

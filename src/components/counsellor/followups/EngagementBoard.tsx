@@ -1,6 +1,7 @@
 import { Link } from "@/lib/router";
 import { Chip, EmptyRow, Panel } from "@/components/counsellor/ui";
 import { KpiFigure } from "@/components/common/KpiFigure";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { cohortShort, fmtDate, labelFor, toneFor } from "@/lib/counsellor";
 
 export function EngagementBoard({ students }) {
@@ -19,6 +20,9 @@ export function EngagementBoard({ students }) {
           size="lg"
         />
       </div>
+      <PageRoleSummary>
+        Digital engagement — spot students who have not opened reports or gone dormant, then open their profile to re-engage.
+      </PageRoleSummary>
 
       <Panel
         eyebrow="Digital engagement"

@@ -52,44 +52,40 @@ export function ValidationPreview({ validated, summary, onDownloadErrors }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full border-collapse text-left" style={{ minWidth: 860 }}>
+      <div className="overflow-x-auto">
+        <table className="avenues-card-table text-left" style={{ minWidth: 860 }}>
           <thead>
             <tr>
-              <th className="border-b border-border px-2.5 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Row</th>
+              <th>Row</th>
               {fields.map((field) => (
-                <th
-                  key={field.key}
-                  className="border-b border-border px-2.5 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground"
-                >
-                  {field.label.replace(" (YYYY-MM-DD)", "")}
-                </th>
+                <th key={field.key}>{field.label.replace(" (YYYY-MM-DD)", "")}</th>
               ))}
-              <th className="border-b border-border px-2.5 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Status</th>
-              <th className="border-b border-border px-2.5 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Validation message</th>
+              <th>Status</th>
+              <th>Validation message</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={fields.length + 3} className="px-3 py-6 text-center text-[11.5px] text-muted-foreground">
+                <td colSpan={fields.length + 3} className="!rounded-xl !border text-center text-muted-foreground">
                   No rows in this category.
                 </td>
               </tr>
             ) : null}
             {rows.slice(0, 100).map((row) => (
               <tr key={row.row}>
-                <td className="border-b border-border/60 px-2.5 py-1.5 text-[11px] tabular-nums">{row.row}</td>
+                <td className="tabular-nums">{row.row}</td>
                 {fields.map((field) => (
-                  <td key={field.key} className="border-b border-border/60 px-2.5 py-1.5 text-[11px]">
-                    {row.values[field.key] || "—"}
-                  </td>
+                  <td key={field.key}>{row.values[field.key] || "—"}</td>
                 ))}
-                <td className="border-b border-border/60 px-2.5 py-1.5">
+                <td>
                   <Chip tone={STATUS_TONE[row.status]}>{row.status}</Chip>
                   {row.issues.length > 0 && (
                     <p className="mt-0.5 text-[10px] leading-snug text-rose-700">{row.issues[0].message}</p>
                   )}
+                </td>
+                <td className="text-[10.5px] text-muted-foreground">
+                  {row.issues?.[0]?.message || (row.status === "valid" ? "Ready to import" : "—")}
                 </td>
               </tr>
             ))}

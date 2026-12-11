@@ -63,7 +63,7 @@ export function ScholarshipsView() {
     <LibraryPage
       eyebrow="Guidance library"
       title="Scholarships"
-      description="Funding opportunities for your caseload — CMC scholarship directory with KPI imagery cards."
+      description="Scholarship directory for your caseload — search opportunities, open eligibility details, and guide students to fits."
       total={rows.length}
       shown={filtered.length}
       search={query}

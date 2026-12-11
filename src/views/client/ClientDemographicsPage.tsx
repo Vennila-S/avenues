@@ -132,6 +132,7 @@ function ClientDemographicsPage() {
       <PageHeader
         eyebrow="Participation & cohorts"
         title="Geography, institutions and demographics"
+        description="Read-only geography and cohort breakdown — compare registration, Programme Base, reach and assessments by area, then download the table."
         actions={<DataDownload name="Geographical participation" description="Geographical breakdown" columns={[{ key: "area", label: "Area" }, { key: "registered", label: "Registration base" }, { key: "verified", label: "Programme base" }, { key: "reached", label: "Students reached" }, { key: "assessed", label: "Assessments completed" }, { key: "pending", label: "Assessments pending" }]} rows={rows.map((row) => ({ area: row.key || row.institution, registered: row.registered, verified: row.verified, reached: row.reached, assessed: row.assessed, pending: row.pending }))} />}
       />
 
@@ -253,6 +254,7 @@ function ClientDemographicsPage() {
               description={`Cross-tabulation of ${labelOf(rowDim)} by ${labelOf(colDim)}`}
               columns={crossColumns}
               rows={crossRows}
+              showLabel={false}
             />
           </div>
         </div>

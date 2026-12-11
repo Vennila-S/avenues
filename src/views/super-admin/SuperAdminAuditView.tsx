@@ -1,17 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileClock, FileSpreadsheet, FileText, Layers } from "lucide-react";
+import { FileClock, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { useSuperAdmin } from "@/components/super-admin/SuperAdminProvider";
+import { DownloadFormatBar } from "@/components/common/DownloadFormatBar";
+import { CardTable } from "@/components/common/CardTable";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { btn } from "@/components/client/ui";
 import { downloadMultiSheetExcel, downloadTableCsv, downloadTableExcel, downloadTablePdf, type ExportColumn } from "@/lib/reportExports";
 import { formatDateTime } from "@/lib/format";
 import { extractStudentRef } from "@/lib/demoStoreOps";
+import { cn } from "@/lib/utils";
 
 type GovernanceReportKey =
   | "student_lifecycle"
@@ -372,7 +376,7 @@ export default function SuperAdminAuditView() {
     reportPage * reportPageSize,
   );
 
-  function handleExport(kind: "csv" | "excel" | "pdf") {
+  async function handleExport(kind: "csv" | "excel" | "pdf") {
     const { title, columns, rows } = activeReportData;
     const slug = `avenues-super-admin-${reportKey}`;
     const meta: Array<[string, string]> = [
@@ -393,7 +397,7 @@ export default function SuperAdminAuditView() {
       downloadTableExcel(slug, title, columns, rows, meta);
       toast.success(`Exported ${title} (Excel .xls)`);
     } else {
-      downloadTablePdf(slug, title, "Generated with active Super Admin governance filters", columns, rows, meta);
+      await downloadTablePdf(slug, title, "Generated with active Super Admin governance filters", columns, rows, meta);
       toast.success(`Exported ${title} (PDF)`);
     }
     mutate(
@@ -402,6 +406,77 @@ export default function SuperAdminAuditView() {
       `${rows.length} record(s) · District: ${districtFilter} · Inst: ${instFilter}`,
       () => {},
     );
+  }
+
+  const LIFECYCLE_COLUMNS: ExportColumn[] = [
+    { key: "timestamp", label: "Date & Time" },
+    { key: "student_ref", label: "Student Ref" },
+    { key: "student_name", label: "Student" },
+    { key: "actor", label: "Performed By" },
+    { key: "role", label: "Role" },
+    { key: "action_type", label: "Event Type" },
+    { key: "action", label: "Action" },
+    { key: "status", label: "Status" },
+    { key: "detail", label: "Detail" },
+  ];
+
+  const FULL_AUDIT_COLUMNS: ExportColumn[] = [
+    { key: "timestamp", label: "Date & Time" },
+    { key: "student_ref", label: "Student Ref" },
+    { key: "actor", label: "Performed By" },
+    { key: "role", label: "Role" },
+    { key: "action_type", label: "Event Type" },
+    { key: "action", label: "Action" },
+    { key: "target", label: "Record Reference" },
+    { key: "status", label: "Status" },
+    { key: "detail", label: "Detail" },
+  ];
+
+  function lifecycleRows() {
+    return lifecycleAudit.map((r: any) => ({
+      ...r,
+      timestamp: formatDateTime(r.timestamp),
+      student_ref: entryStudentRef(r) || "—",
+      student_name: r.student_name || "—",
+      action_type: (r.action_type || "student_update").replaceAll("_", " "),
+      status: r.status || "recorded",
+    }));
+  }
+
+  function fullAuditRows() {
+    return filteredAudit.map((r: any) => ({
+      ...r,
+      timestamp: formatDateTime(r.timestamp),
+      student_ref: entryStudentRef(r) || "—",
+      action_type: (r.action_type || "student_update").replaceAll("_", " "),
+      status: r.status || "recorded",
+    }));
+  }
+
+  async function exportLifecyclePack(kind: "csv" | "excel" | "pdf") {
+    const rows = lifecycleRows();
+    const meta: Array<[string, string]> = [
+      ["Report", "Student Lifecycle Audit"],
+      ["Student Filter", studentFilter],
+      ["Total Records", String(rows.length)],
+    ];
+    if (kind === "csv") downloadTableCsv("avenues-student-lifecycle-audit", LIFECYCLE_COLUMNS, rows, meta);
+    else if (kind === "excel") downloadTableExcel("avenues-student-lifecycle-audit", "Student Lifecycle Audit", LIFECYCLE_COLUMNS, rows, meta);
+    else await downloadTablePdf("avenues-student-lifecycle-audit", "Student Lifecycle Audit", "Lifecycle events across create/verify/correct/assess/counsel", LIFECYCLE_COLUMNS, rows, meta);
+    toast.success(`Downloaded Student Lifecycle Audit (${kind.toUpperCase()})`);
+  }
+
+  async function exportFullAuditPack(kind: "csv" | "excel" | "pdf") {
+    const rows = fullAuditRows();
+    const meta: Array<[string, string]> = [
+      ["Report", "Full Platform Audit Trail"],
+      ["Student Filter", studentFilter],
+      ["Total Records", String(rows.length)],
+    ];
+    if (kind === "csv") downloadTableCsv("avenues-full-platform-audit", FULL_AUDIT_COLUMNS, rows, meta);
+    else if (kind === "excel") downloadTableExcel("avenues-full-platform-audit", "Full Platform Audit Trail", FULL_AUDIT_COLUMNS, rows, meta);
+    else await downloadTablePdf("avenues-full-platform-audit", "Full Platform Audit Trail", "Complete filtered audit trail across all roles", FULL_AUDIT_COLUMNS, rows, meta);
+    toast.success(`Downloaded Full Platform Audit Trail (${kind.toUpperCase()})`);
   }
 
   function handleExportAnnexures() {
@@ -549,19 +624,19 @@ export default function SuperAdminAuditView() {
         title="Platform audit logs & reports"
         description="Full student lifecycle audit — create/upload, verify, correct, assess, counsellor assign, request, open, complete session. Download CSV/Excel/PDF (Super Admin; Admin if programme export is permitted)."
         actions={
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => handleExport("csv")}>
-              <Download className="mr-1 h-3.5 w-3.5" /> CSV
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => handleExport("excel")}>
-              <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
-            </Button>
-            <Button size="sm" variant="outline" onClick={handleExportAnnexures}>
-              <Layers className="mr-1 h-3.5 w-3.5" /> Impact Annexures (.xls)
-            </Button>
-            <Button size="sm" onClick={() => handleExport("pdf")}>
-              <FileText className="mr-1 h-3.5 w-3.5" /> PDF
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <DownloadFormatBar
+              label={activeReportDef.label}
+              onDownload={{
+                excel: () => void handleExport("excel"),
+                csv: () => void handleExport("csv"),
+                pdf: () => void handleExport("pdf"),
+              }}
+            />
+            <button type="button" onClick={handleExportAnnexures} className={btn.outline}>
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              Impact Annexures
+            </button>
           </div>
         }
       />
@@ -637,77 +712,109 @@ export default function SuperAdminAuditView() {
         totalCount={auditTrail.length}
       />
 
-      {/* Governance Report Selector */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        {GOV_REPORTS.map((rep) => {
-          const active = rep.key === reportKey;
-          return (
-            <button
-              key={rep.key}
-              type="button"
-              onClick={() => {
-                setReportKey(rep.key);
-                setReportPage(1);
-              }}
-              className={`rounded-xl border p-3 text-left text-xs transition-colors ${
-                active ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border bg-card hover:border-primary/40"
-              }`}
-            >
-              <p className="font-semibold">{rep.label}</p>
-              <p className="mt-0.5 text-[11px] font-normal text-muted-foreground">{rep.desc}</p>
-            </button>
-          );
-        })}
-      </div>
+      {/* Governance report picker — inset white cards on peach (dashboard list pattern) */}
+      <SectionCard
+        title="Governance reports"
+        description="Pick a report, then download Excel / CSV / PDF with the active filters"
+      >
+        <InsetList>
+          {GOV_REPORTS.map((rep, idx) => {
+            const active = rep.key === reportKey;
+            return (
+              <InsetListItem key={rep.key} className="!p-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportKey(rep.key);
+                    setReportPage(1);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                    active ? "bg-[#FFF1E1]" : "hover:bg-[#FFF8F0]",
+                  )}
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#B35D2D]/30 bg-[#F5F1EC] text-xs font-bold text-[#4A2410]">
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("truncate text-sm font-semibold text-[#4A2410]", active && "text-primary")}>
+                      {rep.label}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">{rep.desc}</p>
+                  </div>
+                  <Badge
+                    className={cn(
+                      "shrink-0 border-border bg-secondary/60 text-[#4A2410]",
+                      active && "border-primary/40 bg-primary/10 text-primary",
+                    )}
+                  >
+                    {active ? "Selected" : "Open"}
+                  </Badge>
+                </button>
+              </InsetListItem>
+            );
+          })}
+        </InsetList>
+      </SectionCard>
 
-      {/* Live Selected Report Preview Table */}
+      {/* Selected report preview — white card rows on peach */}
       <SectionCard
         title={`${activeReportDef.label} (${activeReportData.rows.length})`}
         description={`${activeReportDef.desc} — updates live with the filters above and matches your CSV/Excel/PDF exports.`}
         action={
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => handleExport("csv")}>CSV</Button>
-            <Button size="sm" variant="outline" onClick={() => handleExport("excel")}>Excel</Button>
-            <Button size="sm" onClick={() => handleExport("pdf")}>PDF</Button>
-          </div>
+          <DownloadFormatBar
+            label={activeReportDef.label}
+            onDownload={{
+              excel: () => void handleExport("excel"),
+              csv: () => void handleExport("csv"),
+              pdf: () => void handleExport("pdf"),
+            }}
+          />
         }
       >
         <div className="space-y-4">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead>
-                <tr className="border-b text-muted-foreground">
+          <CardTable minWidth={680}>
+            <thead>
+              <tr>
+                {activeReportData.columns.map((c) => (
+                  <th key={c.key}>{c.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pagedReportRows.map((row, idx) => (
+                <tr key={idx}>
                   {activeReportData.columns.map((c) => (
-                    <th key={c.key} className="py-2.5 pr-3">{c.label}</th>
+                    <td key={c.key}>
+                      {c.key === "status" || c.key === "registration_status" || c.key === "assessment_status" ? (
+                        <Badge
+                          variant={
+                            row[c.key] === "verified" ||
+                            row[c.key] === "Active" ||
+                            row[c.key] === "completed" ||
+                            row[c.key] === "approved"
+                              ? "default"
+                              : "secondary"
+                          }
+                        >
+                          {String(row[c.key] ?? "—").replaceAll("_", " ")}
+                        </Badge>
+                      ) : (
+                        String(row[c.key] ?? "—")
+                      )}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {pagedReportRows.map((row, idx) => (
-                  <tr key={idx} className="border-b last:border-0">
-                    {activeReportData.columns.map((c) => (
-                      <td key={c.key} className="py-2.5 pr-3">
-                        {c.key === "status" || c.key === "registration_status" || c.key === "assessment_status" ? (
-                          <Badge variant={row[c.key] === "verified" || row[c.key] === "Active" || row[c.key] === "completed" || row[c.key] === "approved" ? "default" : "secondary"}>
-                            {String(row[c.key] ?? "—").replaceAll("_", " ")}
-                          </Badge>
-                        ) : (
-                          String(row[c.key] ?? "—")
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-                {pagedReportRows.length === 0 && (
-                  <tr>
-                    <td colSpan={activeReportData.columns.length} className="py-6 text-center text-muted-foreground">
-                      No matching records for the active report and filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+              ))}
+              {pagedReportRows.length === 0 && (
+                <tr>
+                  <td colSpan={activeReportData.columns.length} className="!rounded-xl !border !border-[#B35D2D]/45 py-6 text-center text-muted-foreground">
+                    No matching records for the active report and filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </CardTable>
 
           <PaginationBar
             page={reportPage}
@@ -722,130 +829,82 @@ export default function SuperAdminAuditView() {
         </div>
       </SectionCard>
 
-      {/* Live Multi-Role Audit Trail */}
+      {/* Live multi-role audit trail — same card-row list language */}
       <SectionCard
         title={`Live audit trail (${filteredAudit.length} of ${auditTrail.length})`}
         description="Create/upload · verify · correct · assessment (student or M&E) · counsellor assign · student request · counsellor open/accept/complete"
         action={
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                downloadTableCsv(
-                  "avenues-student-lifecycle-audit",
-                  [
-                    { key: "timestamp", label: "Date & Time" },
-                    { key: "student_ref", label: "Student Ref" },
-                    { key: "student_name", label: "Student" },
-                    { key: "actor", label: "Performed By" },
-                    { key: "role", label: "Role" },
-                    { key: "action_type", label: "Event Type" },
-                    { key: "action", label: "Action" },
-                    { key: "status", label: "Status" },
-                    { key: "detail", label: "Detail" },
-                  ],
-                  lifecycleAudit.map((r: any) => ({
-                    ...r,
-                    timestamp: formatDateTime(r.timestamp),
-                    student_ref: entryStudentRef(r) || "—",
-                    student_name: r.student_name || "—",
-                    action_type: (r.action_type || "student_update").replaceAll("_", " "),
-                    status: r.status || "recorded",
-                  })),
-                  [
-                    ["Report", "Student Lifecycle Audit"],
-                    ["Student Filter", studentFilter],
-                    ["Total Records", String(lifecycleAudit.length)],
-                  ],
-                );
-                toast.success("Downloaded Student Lifecycle Audit (CSV)");
+          <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <DownloadFormatBar
+              label="Student Lifecycle Audit"
+              onDownload={{
+                excel: () => void exportLifecyclePack("excel"),
+                csv: () => void exportLifecyclePack("csv"),
+                pdf: () => void exportLifecyclePack("pdf"),
               }}
-            >
-              Download lifecycle CSV
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                downloadTableExcel(
-                  "avenues-full-platform-audit",
-                  "Full Platform Audit Trail",
-                  [
-                    { key: "timestamp", label: "Date & Time" },
-                    { key: "student_ref", label: "Student Ref" },
-                    { key: "actor", label: "Performed By" },
-                    { key: "role", label: "Role" },
-                    { key: "action_type", label: "Event Type" },
-                    { key: "action", label: "Action" },
-                    { key: "target", label: "Record Reference" },
-                    { key: "status", label: "Status" },
-                    { key: "detail", label: "Detail" },
-                  ],
-                  filteredAudit.map((r: any) => ({
-                    ...r,
-                    timestamp: formatDateTime(r.timestamp),
-                    student_ref: entryStudentRef(r) || "—",
-                    action_type: (r.action_type || "student_update").replaceAll("_", " "),
-                    status: r.status || "recorded",
-                  })),
-                  [
-                    ["Report", "Full Platform Audit Trail"],
-                    ["Student Filter", studentFilter],
-                    ["Total Records", String(filteredAudit.length)],
-                  ],
-                );
-                toast.success("Downloaded Full Platform Audit (Excel)");
+            />
+            <DownloadFormatBar
+              label="Full Platform Audit Trail"
+              onDownload={{
+                excel: () => void exportFullAuditPack("excel"),
+                csv: () => void exportFullAuditPack("csv"),
+                pdf: () => void exportFullAuditPack("pdf"),
               }}
-            >
-              Download full Excel
-            </Button>
+            />
           </div>
         }
       >
         <div className="space-y-4">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left text-xs">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="py-2.5">Date &amp; time</th>
-                  <th>Student</th>
-                  <th>Performed by</th>
-                  <th>Role</th>
-                  <th>Event</th>
-                  <th>Action</th>
-                  <th>Status</th>
-                  <th>Change detail</th>
+          <CardTable minWidth={920}>
+            <thead>
+              <tr>
+                <th>Date &amp; time</th>
+                <th>Student</th>
+                <th>Performed by</th>
+                <th>Role</th>
+                <th>Event</th>
+                <th>Action</th>
+                <th>Status</th>
+                <th>Change detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pagedAudit.map((entry: any) => (
+                <tr key={entry.id}>
+                  <td className="text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <FileClock className="h-3 w-3" aria-hidden="true" /> {formatDateTime(entry.timestamp)}
+                    </span>
+                  </td>
+                  <td>
+                    <p className="font-medium text-[#4A2410]">{entryStudentRef(entry) || "—"}</p>
+                    {entry.student_name ? (
+                      <p className="text-[10px] text-muted-foreground">{entry.student_name}</p>
+                    ) : null}
+                  </td>
+                  <td className="font-medium">{entry.actor}</td>
+                  <td>
+                    <Badge variant="outline">{entry.role}</Badge>
+                  </td>
+                  <td className="capitalize text-muted-foreground">
+                    {String(entry.action_type || "student_update").replaceAll("_", " ")}
+                  </td>
+                  <td className="font-semibold text-[#4A2410]">{entry.action}</td>
+                  <td>
+                    <Badge variant="secondary">{entry.status || "recorded"}</Badge>
+                  </td>
+                  <td className="text-muted-foreground">{entry.detail}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {pagedAudit.map((entry: any) => (
-                  <tr key={entry.id} className="border-b last:border-0">
-                    <td className="py-3 text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><FileClock className="h-3 w-3" /> {formatDateTime(entry.timestamp)}</span>
-                    </td>
-                    <td>
-                      <p className="font-medium">{entryStudentRef(entry) || "—"}</p>
-                      <p className="text-[10px] text-muted-foreground">{entry.student_name || ""}</p>
-                    </td>
-                    <td className="font-medium">{entry.actor}</td>
-                    <td><Badge variant="outline">{entry.role}</Badge></td>
-                    <td className="capitalize text-muted-foreground">{String(entry.action_type || "student_update").replaceAll("_", " ")}</td>
-                    <td className="font-semibold">{entry.action}</td>
-                    <td><Badge variant="secondary">{entry.status || "recorded"}</Badge></td>
-                    <td className="text-muted-foreground">{entry.detail}</td>
-                  </tr>
-                ))}
-                {pagedAudit.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="py-6 text-center text-muted-foreground">
-                      No audit entries match the active filters.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+              ))}
+              {pagedAudit.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="!rounded-xl !border !border-[#B35D2D]/45 py-6 text-center text-muted-foreground">
+                    No audit entries match the active filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </CardTable>
 
           <PaginationBar
             page={page}

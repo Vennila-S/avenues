@@ -5,30 +5,21 @@ import { Link } from "@/lib/router";
 import {
   CalendarClock,
   CheckCircle2,
-  ChevronDown,
   Compass,
-  Download,
   Eye,
-  FileSpreadsheet,
-  FileText,
   Route,
   Sparkles,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useStudent } from "@/components/student/StudentProvider";
+import { DownloadFormatMenu } from "@/components/common/DownloadFormatMenu";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SectionCard } from "@/components/common/SectionCard";
 import { FilterBar, PaginationBar } from "@/components/common/TableControls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { downloadIndividualCounsellingReport } from "@/lib/counsellingReports";
 import {
@@ -49,7 +40,6 @@ function ReportDownloadMenu({
   onSelect,
   label = "Download",
   size = "sm",
-  variant = "outline",
 }: {
   disabled?: boolean;
   onSelect: (format: DownloadFormat) => void | Promise<void>;
@@ -57,28 +47,7 @@ function ReportDownloadMenu({
   size?: "sm" | "default";
   variant?: "outline" | "default";
 }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size={size} variant={variant} className={size === "sm" ? "h-7 px-2" : undefined} disabled={disabled}>
-          <Download className="mr-1 h-3.5 w-3.5" />
-          {label}
-          <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[10rem]">
-        <DropdownMenuItem onSelect={() => void onSelect("pdf")}>
-          <FileText className="mr-2 h-3.5 w-3.5" /> PDF
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void onSelect("excel")}>
-          <FileSpreadsheet className="mr-2 h-3.5 w-3.5" /> Excel
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void onSelect("csv")}>
-          <Download className="mr-2 h-3.5 w-3.5" /> CSV
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return <DownloadFormatMenu disabled={disabled} onDownload={onSelect} label={label} size={size} />;
 }
 
 function exportTabular(

@@ -28,6 +28,7 @@ function ClientMentorshipPage() {
       <PageHeader
         eyebrow="Counselling, Career Cell & mentorship"
         title="Mentorship and career exposure"
+        description="Track mentorship and career-exposure events against the contract target — review participation and download the event list."
         actions={
           <DataDownload
             name="Mentorship events"

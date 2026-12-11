@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Chip, EmptyRow, Metric, Panel, Segmented } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { cohortShort, fmtDate, labelFor, scopedStudents, toneFor } from "@/lib/counsellor";
@@ -62,6 +63,9 @@ export function CounsellorGuidancePage() {
         <Metric label="Acknowledged" value={stats.acknowledged} hint="Student received or discussed the plan" icon={FileText} tone="violet" />
         <Metric label="Action underway" value={stats.actioned} hint={`${stats.completed} completed`} icon={Compass} tone="positive" />
       </div>
+      <PageRoleSummary>
+        Stream and pathway guidance — generate, share and follow stream mapping or career pathway plans for eligible students in your caseload.
+      </PageRoleSummary>
 
       <Panel
         eyebrow="Register"

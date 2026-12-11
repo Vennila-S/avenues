@@ -48,7 +48,7 @@ export function CollegeLibraryView() {
     <LibraryPage
       eyebrow="Guidance library"
       title="College Library"
-      description="Domestic institutions for counselling conversations — KPI cards with location and pathway meta."
+      description="College directory for counselling conversations — browse institutions, open profiles, and match pathways with students."
       total={rows.length}
       shown={filtered.length}
       search={query}

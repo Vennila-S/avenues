@@ -7,6 +7,7 @@ import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Segmented, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -83,6 +84,9 @@ function ClientHelpdeskPage() {
           />
         ))}
       </div>
+      <PageRoleSummary>
+        Career Cell helpdesk — track tickets received, resolved and overdue by institution, then download the aggregated summary.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
         <Card>

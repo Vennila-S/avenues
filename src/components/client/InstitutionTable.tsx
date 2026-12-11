@@ -61,7 +61,7 @@ export function InstitutionTable() {
         eyebrow="Institution progress"
         title="Institution-wise operational progress"
         description="Sortable institution table. Export uses exactly the same filtered records as this view."
-        action={<ExportButtons annexureKey="institution_participation" reportName="Institution-wise Report" />}
+        action={<ExportButtons annexureKey="institution_participation" reportName="Institution-wise Report" showLabel={false} />}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-2">
         <div className="relative w-full max-w-[260px]">

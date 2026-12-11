@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Metric, Panel, Segmented, Chip, EmptyRow, inputCls, selectCls } from "@/components/counsellor/ui";
 import { OfflineNotice } from "@/components/counsellor/SyncStatus";
 import { COHORTS, cohortShort, fmtDate, fmtTime, labelFor, pct, toneFor } from "@/lib/counsellor";
@@ -123,6 +124,9 @@ function CounsellorGroupsPage() {
         <Metric label="Students invited" value={counts.invited} hint={`Attendance ${attendanceAverage}% on average`} icon={ClipboardList} tone="info" />
         <Metric label="Awaiting documentation" value={counts.needingDocs} hint={`${counts.needingFollowUp} with follow-up actions`} icon={FileWarning} tone="caution" />
       </div>
+      <PageRoleSummary>
+        Group counselling board — form groups, track institution and cohort coverage, complete sessions, and finish documentation and follow-ups.
+      </PageRoleSummary>
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Panel eyebrow="Institution progress" title="Coverage by institution">

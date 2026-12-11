@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useAdmin } from "@/components/admin/AdminProvider";
+import { CardTable } from "@/components/common/CardTable";
 import { Empty } from "@/components/client/ui";
 import { COHORT_LABEL } from "@/lib/admin-model";
 import { getMockStore } from "@/lib/mockData";
@@ -89,75 +90,66 @@ export function CounsellingRecords() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left" style={{ minWidth: 1180 }}>
-          <thead>
-            <tr>
-              {HEAD.map((label) => (
-                <th
-                  key={label}
-                  className="whitespace-nowrap border-b border-border px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {students.map((student) => {
-              const studentRef = student.student_ref || student.ref;
-              const individualReports = completedIndividuals.filter((row: any) => row.student_ref === studentRef);
-              const groupReports = completedGroups.filter(
-                (row: any) => Array.isArray(row.member_refs) && row.member_refs.includes(studentRef),
-              );
-              return (
-                <tr key={student.id} className="hover:bg-secondary/40">
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] font-medium">{studentRef}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.full_name || student.name}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.institution}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px]">{COHORT_LABEL[student.cohort] || "—"}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px]">{student.counsellor_email || student.counsellor_ref || "Not assigned"}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.counselling_status).replace(/_/g, " ")}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.group_status).replace(/_/g, " ")}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.guidance_status).replace(/_/g, " ")}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.pathway_status).replace(/_/g, " ")}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px] capitalize">{String(student.follow_up_status).replace(/_/g, " ")}</td>
-                  <td className="border-b border-border/60 px-3 py-2 text-[11px]">
-                    {individualReports.length + groupReports.length === 0 ? (
-                      <span className="text-muted-foreground">No closed reports</span>
-                    ) : canDownload && individualReports.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {individualReports.map((row: any) => (
-                          <button
-                            key={row.id}
-                            type="button"
-                            onClick={() => downloadIndividual(row)}
-                            className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium hover:border-primary/50 hover:text-primary"
-                          >
-                            <Download className="h-2.5 w-2.5" aria-hidden="true" />
-                            {busyKey === (row.request_ref || row.id) ? "…" : "1:1"}
-                          </button>
-                        ))}
-                        {groupReports.length > 0 && (
-                          <span className="text-[10px] text-muted-foreground">
-                            · {groupReports.length} group on file
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {individualReports.length + groupReports.length} saved
-                        {canDownload ? " (group download not available here)" : " (no download access)"}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+    <div className="space-y-3 px-1 py-1 sm:px-2">
+      <CardTable minWidth={1180}>
+        <thead>
+          <tr>
+            {HEAD.map((label) => (
+              <th key={label}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student) => {
+            const studentRef = student.student_ref || student.ref;
+            const individualReports = completedIndividuals.filter((row: any) => row.student_ref === studentRef);
+            const groupReports = completedGroups.filter(
+              (row: any) => Array.isArray(row.member_refs) && row.member_refs.includes(studentRef),
+            );
+            return (
+              <tr key={student.id}>
+                <td className="font-semibold text-[#4A2410]">{studentRef}</td>
+                <td className="font-semibold text-[#4A2410]">{student.full_name || student.name}</td>
+                <td>{student.institution}</td>
+                <td>{COHORT_LABEL[student.cohort] || "—"}</td>
+                <td>{student.counsellor_email || student.counsellor_ref || "Not assigned"}</td>
+                <td className="capitalize">{String(student.counselling_status).replace(/_/g, " ")}</td>
+                <td className="capitalize">{String(student.group_status).replace(/_/g, " ")}</td>
+                <td className="capitalize">{String(student.guidance_status).replace(/_/g, " ")}</td>
+                <td className="capitalize">{String(student.pathway_status).replace(/_/g, " ")}</td>
+                <td className="capitalize">{String(student.follow_up_status).replace(/_/g, " ")}</td>
+                <td>
+                  {individualReports.length + groupReports.length === 0 ? (
+                    <span className="text-muted-foreground">No closed reports</span>
+                  ) : canDownload && individualReports.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {individualReports.map((row: any) => (
+                        <button
+                          key={row.id}
+                          type="button"
+                          onClick={() => downloadIndividual(row)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#B35D2D]/40 bg-[#FFF8F0] px-1.5 py-0.5 text-[10px] font-semibold text-[#4A2410] hover:border-[#B35D2D]"
+                        >
+                          <Download className="h-2.5 w-2.5" aria-hidden="true" />
+                          {busyKey === (row.request_ref || row.id) ? "…" : "1:1"}
+                        </button>
+                      ))}
+                      {groupReports.length > 0 && (
+                        <span className="text-[10px] text-muted-foreground">· {groupReports.length} group on file</span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {individualReports.length + groupReports.length} saved
+                      {canDownload ? " (group download not available here)" : " (no download access)"}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </CardTable>
 
       <p className="text-[10.5px] leading-relaxed text-muted-foreground">
         Closed individual and group session reports are stored against the student record. Individual (1:1) downloads are

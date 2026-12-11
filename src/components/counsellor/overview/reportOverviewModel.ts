@@ -210,7 +210,7 @@ export function buildStudentReportOverview(caseload: any[] = []): StudentReportO
   };
 }
 
-export function exportStudentReportOverviewPack({
+export async function exportStudentReportOverviewPack({
   model,
   filters = {},
   format,
@@ -282,7 +282,7 @@ export function exportStudentReportOverviewPack({
       { sheetName: "Distributions", columns: shareCols, rows },
     ]);
   } else {
-    downloadTablePdf(
+    await downloadTablePdf(
       base,
       "Student report overview",
       "Aggregate psychometric shares for students who completed assessment — full Sameera taxonomy.",

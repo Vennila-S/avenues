@@ -41,7 +41,7 @@ export function ResourcesView() {
     <LibraryPage
       eyebrow="Guidance library"
       title="Resources"
-      description="Career landscape reports and prep guides — cover-style KPI cards matching CMC partner Resources."
+      description="Career landscape guides and prep resources — browse and open materials you can use in sessions with students."
       total={rows.length}
       shown={filtered.length}
       search={query}

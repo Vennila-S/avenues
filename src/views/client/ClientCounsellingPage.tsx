@@ -6,6 +6,7 @@ import { ExportButtons } from "@/components/client/ExportButtons";
 import { TrendChart } from "@/components/client/charts";
 import { Card, CardHead, Chip, Empty, Note, ProgressRow, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, prettyDay } from "@/lib/client-model";
 
@@ -46,13 +47,16 @@ function ClientCounsellingPage() {
           hint={`${num(counselling.attended)} of ${num(counselling.invited)} invitations`}
         />
       </div>
+      <PageRoleSummary>
+        Counselling delivery — track group formation, attendance and engagement aggregates for your programme, then export group session summaries.
+      </PageRoleSummary>
 
       <Card>
         <CardHead
           eyebrow="Group counselling"
           title="Session progress"
           description="Session status and attendance. Counsellor identity and discussion notes are not included in the client view."
-          action={<ExportButtons annexureKey="group_sessions" reportName="Group Counselling Summary" />}
+          action={<ExportButtons annexureKey="group_sessions" reportName="Group Counselling Summary" showLabel={false} />}
         />
         <Table
           head={["Group", "Profile theme", "Institution", "Cohort", "Students", "Date", "Status", "Attendance", "Documentation"]}
@@ -93,7 +97,7 @@ function ClientCounsellingPage() {
             eyebrow="Individual guidance"
             title="Requests and referrals"
             description="Individual counselling follows an identified need, request or referral — it is not required for every student."
-            action={<ExportButtons annexureKey="individual_requests" reportName="Individual Counselling Activity Summary" />}
+            action={<ExportButtons annexureKey="individual_requests" reportName="Individual Counselling Activity Summary" showLabel={false} />}
           />
           <div className="grid grid-cols-2 gap-2 px-4 py-3.5 sm:grid-cols-3">
             <KpiFigure tone="ember" label="Requests" value={num(counselling.requests.total)} />
@@ -141,7 +145,7 @@ function ClientCounsellingPage() {
             eyebrow="Counsellor activity"
             title="Operational delivery by institution"
             description="Sessions delivered, requests processed and follow-ups closed. No confidential notes are included."
-            action={<ExportButtons annexureKey="counsellor_activity" reportName="Counsellor Activity Report" />}
+            action={<ExportButtons annexureKey="counsellor_activity" reportName="Counsellor Activity Report" showLabel={false} />}
           />
           <Table head={["Institution", "Group sessions", "Individual sessions", "Requests", "Follow-ups closed", "Students reached"]} minWidth={700}>
             {counselling.counsellors.map((row) => (

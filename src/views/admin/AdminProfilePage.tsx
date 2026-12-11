@@ -32,7 +32,11 @@ function AdminProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin workspace" title="Profile and permissions" />
+      <PageHeader
+        eyebrow="Admin workspace"
+        title="Profile and permissions"
+        description="Your account, assigned scope, and a clear list of what this Admin role can do — and what stays with Super Admin."
+      />
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>

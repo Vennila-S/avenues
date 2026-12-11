@@ -277,7 +277,7 @@ export function DownloadsPanel({
         const studentsForExport = selected.length
           ? scopedStudents.filter((s) => selected.includes(s.student_ref))
           : scopedStudents;
-        result = exportCaseloadInFormat({ students: studentsForExport, filters: scope, format });
+        result = await exportCaseloadInFormat({ students: studentsForExport, filters: scope, format });
       } else if (pack === "assessment") {
         result = await exportAssessmentCompletionPack({ students, filters: scope, format });
       } else if (pack === "assessment_report") {
