@@ -23,7 +23,7 @@ export function chartSeriesColor(index: number) {
   return AVENUES_CHART.series[index % AVENUES_CHART.series.length];
 }
 
-/** Mustard / terracotta heat for reach % cells (Coverage matrix style). */
+/** Terracotta heat for reach % cells (Coverage matrix — same brand tones as tabs). */
 export function pctHeatClass(rate: number) {
   if (rate >= 75) return "avenues-pct-badge avenues-pct-badge-high";
   if (rate >= 50) return "avenues-pct-badge avenues-pct-badge-mid";
@@ -32,10 +32,11 @@ export function pctHeatClass(rate: number) {
   return "avenues-pct-badge avenues-pct-badge-empty";
 }
 
+/** Reach bars stay in the warm brand family (never teal/green). */
 export function reachBarFill(rate: number) {
-  if (rate >= 75) return AVENUES_CHART.positive;
+  if (rate >= 75) return AVENUES_CHART.reached;
   if (rate >= 50) return AVENUES_CHART.amber;
   if (rate >= 25) return AVENUES_CHART.gold;
-  if (rate > 0) return AVENUES_CHART.reached;
+  if (rate > 0) return AVENUES_CHART.reachedStrong;
   return "rgba(140, 123, 107, 0.35)";
 }

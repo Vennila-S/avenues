@@ -51,7 +51,7 @@ export function DividedInsetList({
   );
 }
 
-/** Mustard / theme % pill used in coverage matrices and tables. */
+/** Terracotta theme % pill used in coverage matrices and tables. */
 export function PercentBadge({
   value,
   className,

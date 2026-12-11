@@ -460,18 +460,18 @@
     background-color: #fffaf5 !important;
   }
 
-  /* Coverage / table percentage pills — mustard → terracotta heat */
+  /* Coverage / table percentage pills — terracotta brand heat (matches tabs / chart) */
   .avenues-pct-badge {
     @apply inline-flex min-w-[2.75rem] justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white;
   }
   .avenues-pct-badge-high {
-    background: #c9a227;
+    background: #b35d2d;
   }
   .avenues-pct-badge-mid {
     background: #e57a1f;
   }
   .avenues-pct-badge-low {
-    background: #b35d2d;
+    background: #c9a227;
   }
   .avenues-pct-badge-warn {
     background: #8c7b6b;
