@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { updateAdminTask } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { TASK_TONE } from "@/components/admin/bits";
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { Chip, Empty } from "@/components/client/ui";
 import { TASK_STATUS_LABEL } from "@/lib/admin-model";
 import { formatDate } from "@/lib/format";
@@ -35,56 +36,58 @@ export function TaskBoard() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {error ? (
-        <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800">
           {error}
         </p>
       ) : null}
 
-      {dataset.tasks.map((task) => (
-        <div key={task.id} className="rounded-lg border border-border bg-card px-3 py-2.5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[12px] font-medium leading-snug">{task.title}</p>
-              <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{task.detail}</p>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                {task.due_date ? `Due ${formatDate(task.due_date, "d MMM yyyy")}` : "No due date"}
-                {task.completed_on ? ` · Completed ${formatDate(task.completed_on, "d MMM yyyy")}` : ""}
-              </p>
-              {task.completion_note ? (
-                <p className="mt-1 rounded bg-secondary/50 px-2 py-1 text-[10.5px] text-muted-foreground">
-                  Completion note: {task.completion_note}
+      <InsetList>
+        {dataset.tasks.map((task) => (
+          <InsetListItem key={task.id}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold leading-snug text-[#4A2410]">{task.title}</p>
+                <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{task.detail}</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  {task.due_date ? `Due ${formatDate(task.due_date, "d MMM yyyy")}` : "No due date"}
+                  {task.completed_on ? ` · Completed ${formatDate(task.completed_on, "d MMM yyyy")}` : ""}
                 </p>
-              ) : null}
+                {task.completion_note ? (
+                  <p className="mt-1 rounded-lg border border-[#B35D2D]/20 bg-[#FFF8F0] px-2 py-1 text-[10.5px] text-muted-foreground">
+                    Completion note: {task.completion_note}
+                  </p>
+                ) : null}
+              </div>
+              <Chip tone={TASK_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</Chip>
             </div>
-            <Chip tone={TASK_TONE[task.status]}>{TASK_STATUS_LABEL[task.status]}</Chip>
-          </div>
 
-          {task.status !== "completed" ? (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <input
-                value={notes[task.id] || ""}
-                onChange={(event) => setNotes((current) => ({ ...current, [task.id]: event.target.value }))}
-                placeholder="Completion note (optional)"
-                className="h-7 min-w-[180px] flex-1 rounded-md border border-input bg-background px-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring/30"
-              />
-              {STATUSES.filter((status) => status !== task.status).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  disabled={busy === task.id}
-                  onClick={() => change(task, status)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[10px] font-medium hover:text-primary disabled:opacity-50"
-                >
-                  {busy === task.id ? <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> : null}
-                  {TASK_STATUS_LABEL[status]}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ))}
+            {task.status !== "completed" ? (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <input
+                  value={notes[task.id] || ""}
+                  onChange={(event) => setNotes((current) => ({ ...current, [task.id]: event.target.value }))}
+                  placeholder="Completion note (optional)"
+                  className="h-7 min-w-[180px] flex-1 rounded-lg border border-[#B35D2D]/35 bg-white px-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring/30"
+                />
+                {STATUSES.filter((status) => status !== task.status).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    disabled={busy === task.id}
+                    onClick={() => change(task, status)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#B35D2D]/40 bg-[#FFF8F0] px-2 py-0.5 text-[10px] font-semibold text-[#4A2410] hover:border-[#B35D2D] disabled:opacity-50"
+                  >
+                    {busy === task.id ? <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> : null}
+                    {TASK_STATUS_LABEL[status]}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </InsetListItem>
+        ))}
+      </InsetList>
     </div>
   );
 }

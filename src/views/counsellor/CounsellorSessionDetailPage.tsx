@@ -74,7 +74,7 @@ function CounsellorSessionDetailPage() {
       <PageHeader
         eyebrow={`Counsellor workspace · ${group.group_ref} · ${cohortShort(group.cohort)}`}
         title={group.name}
-        description={`${fmtDate(group.scheduled_date)}${group.start_time ? ` · ${fmtTime(group.start_time)}–${fmtTime(group.end_time)}` : ""} · ${isOnline ? "Online" : group.venue || "Venue TBC"} · ${memberCount} students`}
+        description={`${fmtDate(group.scheduled_date)}${group.start_time ? ` · ${fmtTime(group.start_time)}–${fmtTime(group.end_time)}` : ""} · ${isOnline ? "Online" : group.venue || "Venue TBC"} · ${memberCount} students — take attendance, capture outcomes, and close documentation for this session.`}
         actions={
           <>
             <Chip tone={toneFor(group.status)} dot className="text-[10px]">

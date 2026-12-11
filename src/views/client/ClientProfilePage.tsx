@@ -59,6 +59,7 @@ function ClientProfilePage() {
       <PageHeader
         eyebrow="Client profile & access"
         title="Account, scope and permissions"
+        description="Your Client account, assigned programme scope, and a clear list of what this read-only role can see."
         actions={<Chip tone="positive">Read-only access</Chip>}
       />
 

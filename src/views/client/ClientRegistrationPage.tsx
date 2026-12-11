@@ -6,6 +6,7 @@ import { DrilldownTable } from "@/components/client/DrilldownTable";
 import { ExportButtons } from "@/components/client/ExportButtons";
 import { Card, CardHead, Chip, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { num, pct } from "@/lib/client-model";
 
 function Figure({ label, value, hint, tone }) {
@@ -52,6 +53,9 @@ function ClientRegistrationPage() {
           tone={<Chip tone="critical">{registration.returned} returned</Chip>}
         />
       </div>
+      <PageRoleSummary>
+        Registration monitoring — compare Registration Base vs Programme Base, spot pending or returned records, and export status annexures. Read-only for Client.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <BreakdownCard
@@ -92,7 +96,7 @@ function ClientRegistrationPage() {
           eyebrow="Status breakdown"
           title="Registration status definitions"
           description="Each status and what it means for the Programme Base."
-          action={<ExportButtons annexureKey="verification_progress" reportName="Verification Progress Report" />}
+          action={<ExportButtons annexureKey="verification_progress" reportName="Verification Progress Report" showLabel={false} />}
         />
         <Table head={["Status", "Records", "Share", "Definition", "In Programme Base"]} minWidth={720}>
           {registration.byStatus.map((status) => (

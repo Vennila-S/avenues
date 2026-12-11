@@ -164,9 +164,9 @@ export default function MeAssessmentsView() {
     toast.success(`Applied ${label} to ${result.applied}. Skipped ${result.skipped.length}.`);
   }
 
-  function handleDownloadPaper(format: "pdf" | "excel" | "csv") {
+  async function handleDownloadPaper(format: "pdf" | "excel" | "csv") {
     try {
-      const pack = downloadAssessmentQuestionsByClass({ grade: dlGrade, language: dlLanguage, format });
+      const pack = await downloadAssessmentQuestionsByClass({ grade: dlGrade, language: dlLanguage, format });
       toast.success(`Downloaded ${pack.questions.length} questions for ${dlGrade} (${pack.pack_label}).`);
       setDownloadOpen(false);
     } catch (err: any) {

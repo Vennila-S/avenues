@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileCheck2, FileUp, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { usePathname } from "next/navigation";
 import { Link, useNavigate, useSearch } from "@/lib/router";
 import { useMe } from "@/components/me/MeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -79,13 +80,19 @@ export default function MeQueueView() {
   });
 
   const role = workspaceOf(user);
+  const pathname = usePathname() || "";
   const canVerify = hasRbacPermission(role, "me_verification", "approve");
   const canCreateStudent = hasRbacPermission(role, "student_records_create", "create");
+  // Admin opens this view under /admin/verify — stay in Admin routes ( /me/* is M&E-shell only ).
+  const inAdmin = pathname.startsWith("/admin");
+  const bulkRegistrationHref = inAdmin ? "/admin/bulk-registration" : "/me/bulk-registration";
+  const reviewHref = (row: { student_ref?: string; id?: string }) =>
+    `${inAdmin ? "/admin/verify" : "/me/queue"}/${encodeURIComponent(row.student_ref || row.id || "")}`;
   const canArchive = hasRbacPermission(role, "student_records_delete", "delete");
   const [showArchived, setShowArchived] = useState(false);
 
   function openRecord(row: any) {
-    navigate({ to: `/me/queue/${encodeURIComponent(row.student_ref || row.id)}` });
+    navigate({ to: reviewHref(row) });
   }
 
   async function handleRestore(studentId: string, studentRef: string) {
@@ -347,7 +354,7 @@ export default function MeQueueView() {
             {canCreateStudent ? (
               <>
                 <Button asChild variant="outline" size="sm">
-                  <Link to="/me/bulk-registration">
+                  <Link to={bulkRegistrationHref}>
                     <FileUp className="mr-1.5 h-3.5 w-3.5" /> Bulk register students
                   </Link>
                 </Button>
@@ -592,7 +599,7 @@ export default function MeQueueView() {
                       </td>
                       <td className="text-right">
                         <Button asChild size="sm" variant="outline">
-                          <Link to={`/me/queue/${encodeURIComponent(row.student_ref || row.id)}`}>
+                          <Link to={reviewHref(row)}>
                             Review &amp; edit
                           </Link>
                         </Button>

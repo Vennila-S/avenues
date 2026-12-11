@@ -19,9 +19,17 @@ function AdminRecordsPage() {
   const navigate = useNavigate();
 
   return (
-    <AdminRbacGate resourceKey="student_records_view" title="Permitted records">
+    <AdminRbacGate
+      resourceKey="student_records_view"
+      title="Permitted records"
+      description="Review assessment completion and counselling status for students in scope, and close operational tasks assigned to you."
+    >
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin workspace" title="Permitted records" />
+        <PageHeader
+          eyebrow="Admin workspace"
+          title="Permitted records"
+          description="Review assessment completion and counselling status for students in scope, and close operational tasks assigned to you."
+        />
 
         <Segmented
           options={TABS}

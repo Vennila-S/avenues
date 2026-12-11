@@ -20,7 +20,7 @@ function Overview() {
       <PageHeader
         eyebrow="Admin workspace · Programme operations"
         title="Dashboard"
-        description="Operational overview across student records, Registration Base, Programme Base, bulk uploads and permitted reports."
+        description="Quick scan of KPIs and open work — clear the action queue, check Registration/Programme Base, then jump into corrections, uploads, verification or reports."
         actions={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10.5px] font-semibold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />

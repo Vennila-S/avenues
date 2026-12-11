@@ -1,5 +1,3 @@
-import jsPDF from "jspdf";
-
 export type ExportColumn = {
   key: string;
   label: string;
@@ -113,7 +111,7 @@ ${worksheets}
   );
 }
 
-export function downloadTablePdf(
+export async function downloadTablePdf(
   fileBaseName: string,
   title: string,
   subtitle: string,
@@ -121,6 +119,8 @@ export function downloadTablePdf(
   rows: Record<string, unknown>[],
   meta: Array<[string, string]> = [],
 ) {
+  // Load jsPDF only when a PDF is requested — keeps route chunks small (avoids ChunkLoadError).
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ orientation: columns.length > 5 ? "landscape" : "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

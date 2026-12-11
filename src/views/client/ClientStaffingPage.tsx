@@ -6,6 +6,7 @@ import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -88,6 +89,9 @@ function ClientStaffingPage() {
           />
         ))}
       </div>
+      <PageRoleSummary>
+        Counsellor staffing — see deployment, capacity and workload by institution so you can spot vacancies and utilisation pressure.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
         <Card>

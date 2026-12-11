@@ -2,7 +2,6 @@
 
 import { useSearch, useNavigate } from "@/lib/router";
 import { useMemo, useState } from "react";
-import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { useServerFn } from "@/lib/useServerFn";
 import { logAdminReport } from "@/lib/admin-fns";
 import { useAdmin } from "@/components/admin/AdminProvider";
@@ -11,7 +10,7 @@ import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { ReportLibrary } from "@/components/admin/reports/ReportLibrary";
 import { ReportPreview } from "@/components/admin/reports/ReportPreview";
 import { ReportHistory } from "@/components/admin/reports/ReportHistory";
-import { downloadBtn } from "@/components/client/ui";
+import { DownloadFormatBar } from "@/components/common/DownloadFormatBar";
 import { PageHeader } from "@/components/common/PageHeader";
 import { REPORT_CATEGORIES, reportByKey, reportRows } from "@/lib/admin-reports";
 import { filtersSummary, num } from "@/lib/admin-model";
@@ -21,12 +20,6 @@ import { hasRbacPermission } from "@/lib/rbac";
 import { workspaceOf } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 import { resolveKpiTone } from "@/lib/kpi-tones";
-
-const DOWNLOAD_BUTTONS = [
-  { kind: "excel", label: "Excel", icon: FileSpreadsheet, className: downloadBtn.excel },
-  { kind: "csv", label: "CSV", icon: Download, className: downloadBtn.csv },
-  { kind: "pdf", label: "PDF", icon: FileText, className: downloadBtn.pdf },
-];
 
 function AdminReportsPage() {
   const { students, filters, dataset, summary, refresh } = useAdmin();
@@ -99,42 +92,36 @@ function AdminReportsPage() {
   };
 
   return (
-    <AdminRbacGate resourceKey="programme_settings" title="Reports & downloads">
+    <AdminRbacGate
+      resourceKey="programme_settings"
+      title="Reports & downloads"
+      description="Pick a permitted report, apply filters, generate it, then download CSV, Excel or PDF — history stays on this page."
+    >
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin workspace" title="Reports & downloads" />
+        <PageHeader
+          eyebrow="Admin workspace"
+          title="Reports & downloads"
+          description="Pick a permitted report, apply filters, generate it, then download CSV, Excel or PDF — history stays on this page."
+          actions={
+            <DownloadFormatBar
+              label={report.name}
+              busyKind={busyKind}
+              onDownload={{
+                excel: () => download("excel"),
+                csv: () => download("csv"),
+                pdf: () => download("pdf"),
+              }}
+            />
+          }
+        />
 
         <AdminFilterBar />
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {DOWNLOAD_BUTTONS.map((button) => {
-              const Icon = button.icon;
-              const busy = busyKind === button.kind;
-              return (
-                <button
-                  key={button.kind}
-                  type="button"
-                  disabled={Boolean(busyKind)}
-                  onClick={() => download(button.kind)}
-                  className={button.className}
-                >
-                  {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {busy ? "Preparing…" : button.label}
-                </button>
-              );
-            })}
-            <span className="text-[10.5px] text-muted-foreground">{report.name}</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            <span className="font-semibold text-foreground">{num(students.length)}</span> record
-            {students.length === 1 ? "" : "s"} in filter
-            {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
-          </p>
-        </div>
+        <p className="text-[11px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{num(students.length)}</span> record
+          {students.length === 1 ? "" : "s"} in filter
+          {dataset?.scope?.label ? ` · ${dataset.scope.label}` : ""}
+        </p>
 
         {notice ? (
           <p className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800">{notice}</p>

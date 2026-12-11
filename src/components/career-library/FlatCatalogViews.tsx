@@ -20,21 +20,21 @@ const COPY: Record<
 > = {
   entrance: {
     title: "Entrance Exams",
-    description: "Explore entrance examinations — browse like Career Library fields, then open a full exam profile.",
+    description: "Entrance exam directory for counsellor guidance — search exams, open a profile, and share requirements with students.",
     searchPlaceholder: "Search exam, stream or conducting body…",
     eyebrow: "Exam Corner",
     empty: "No entrance exams found",
   },
   scholarship: {
     title: "Scholarships",
-    description: "Explore scholarships and student support — browse cards, then open full eligibility details.",
+    description: "Scholarship directory for your caseload — search opportunities, open eligibility details, and guide students to fits.",
     searchPlaceholder: "Search scholarship or eligibility…",
     eyebrow: "Financial Aid",
     empty: "No scholarships found",
   },
   resource: {
     title: "Resources",
-    description: "Career landscape guides and prep resources — same card browse experience as Career Library.",
+    description: "Career landscape guides and prep resources — browse and open materials you can use in sessions with students.",
     searchPlaceholder: "Search guides and resources…",
     eyebrow: "Resources",
     empty: "No resources found",

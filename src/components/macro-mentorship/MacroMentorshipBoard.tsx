@@ -680,7 +680,7 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
       <div className="space-y-6">
         <Header
           title="Macro Mentorship"
-          subtitle="Pick a counsellor to create or assign profiling groups, then track sessions."
+          subtitle="Pick a counsellor → create or assign profiling groups → accept session requests → mark sessions complete and download reports."
           eyebrow="Admin workspace"
         />
         <div className="avenues-grid-kpi">
@@ -770,8 +770,8 @@ export function MacroMentorshipBoard({ user, mode }: Props) {
         title={isAdmin ? counsellorLabel : "Macro Mentorship"}
         subtitle={
           isAdmin
-            ? "Only admin creates/assigns groups → Request. Counsellor accepts → Pending for both."
-            : "Only admin can create or assign groups. Accept Requests below → Pending, then complete."
+            ? "Create/assign groups (→ Request), track sessions, mark complete, and download session PDFs for this counsellor."
+            : "Accept session requests, move them to pending, mark complete when done, and download session PDFs. Only admin creates groups."
         }
         eyebrow={isAdmin ? "Admin workspace · Macro Mentorship" : "Counsellor workspace"}
         back={

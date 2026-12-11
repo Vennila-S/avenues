@@ -26,7 +26,11 @@ function AdminUploadsPage() {
   if (!canView) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin workspace" title="Bulk uploads" />
+        <PageHeader
+          eyebrow="Admin workspace"
+          title="Bulk uploads"
+          description="Upload student files, map columns, validate rows, confirm the import, and review batch history — permission required."
+        />
         <RestrictedBlock
           title="This action is restricted. Please contact your Super Admin for the required access."
           message="Bulk uploads follow the same Role & Permissions matrix used for Super Admin inherited Admin operations."
@@ -45,6 +49,7 @@ function AdminUploadsPage() {
       <PageHeader
         eyebrow="Admin workspace"
         title="Bulk uploads"
+        description="Upload a CSV/Excel file, map columns, validate rows, confirm the import, then review batch history and error reports."
         actions={
           canImport ? (
             <button

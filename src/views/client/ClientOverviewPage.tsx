@@ -4,6 +4,7 @@ import { Link } from "@/lib/router";
 import { FileDown, ShieldCheck } from "lucide-react";
 import { useClient } from "@/components/client/ClientProvider";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Button } from "@/components/ui/button";
 import { KpiGrid } from "@/components/client/overview/KpiGrid";
 import { BaseSummary } from "@/components/client/overview/BaseSummary";
@@ -41,6 +42,9 @@ function ClientOverviewPage() {
       />
 
       <KpiGrid />
+      <PageRoleSummary>
+        Read-only programme overview — scan KPIs, then drill into registration, coverage, assessments and counselling. Export reports from the downloads page.
+      </PageRoleSummary>
 
       {model.registration.pending > 0 && (
         <Note tone="caution" title="Incomplete data">

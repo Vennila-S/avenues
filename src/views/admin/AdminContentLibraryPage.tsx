@@ -6,7 +6,7 @@ import { SuperAdminProvider } from "@/components/super-admin/SuperAdminProvider"
 import SuperAdminContentView from "@/views/super-admin/SuperAdminContentView";
 import { AdminRbacGate } from "@/components/admin/AdminRbacGate";
 import { PageHeader } from "@/components/common/PageHeader";
-import { downloadBtn } from "@/components/client/ui";
+import { btn } from "@/components/client/ui";
 import { Chip, Panel, Segmented } from "@/components/counsellor/ui";
 import { useAuth } from "@/lib/AuthContext";
 import { getMockStore, persistMockStore } from "@/lib/mockData";
@@ -60,7 +60,11 @@ export default function AdminContentLibraryPage() {
 
   if (hasFullPower) {
     return (
-      <AdminRbacGate resourceKey="content_library" title="Content & question bank">
+      <AdminRbacGate
+        resourceKey="content_library"
+        title="Content & question bank"
+        description="Upload career, college, exam, scholarship and assessment content — publish so it appears for students and counsellors."
+      >
         <SuperAdminProvider allowDelegatedAdmin>
           <SuperAdminContentView />
         </SuperAdminProvider>
@@ -69,9 +73,17 @@ export default function AdminContentLibraryPage() {
   }
 
   return (
-    <AdminRbacGate resourceKey="content_library" title="Content library uploads">
+    <AdminRbacGate
+      resourceKey="content_library"
+      title="Counsellor content uploads"
+      description="Upload counsellor content packs by type, check what is already published, and export the current library files."
+    >
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin workspace" title="Counsellor content uploads" />
+      <PageHeader
+        eyebrow="Admin workspace"
+        title="Counsellor content uploads"
+        description="Upload counsellor content packs by type, check what is already published, and export the current library files."
+      />
 
       <Segmented
         options={KINDS.map((k) => ({ key: k, label: CONTENT_KIND_META[k].title }))}
@@ -98,7 +110,7 @@ export default function AdminContentLibraryPage() {
               downloadContentTemplate(kind);
               setMessage(`Template downloaded: ${meta.fileStem}-template.csv`);
             }}
-            className={downloadBtn.csv}
+            className={btn.outline}
           >
             <Download className="h-3.5 w-3.5" /> Export template
           </button>
@@ -108,7 +120,7 @@ export default function AdminContentLibraryPage() {
               exportCurrentContent(kind, rows);
               setMessage(`Exported ${rows.length} current row(s).`);
             }}
-            className={downloadBtn.excel}
+            className={btn.outline}
           >
             <Download className="h-3.5 w-3.5" /> Export current
           </button>
@@ -181,22 +193,20 @@ export default function AdminContentLibraryPage() {
         </div>
         {message ? <p className="mt-3 text-[11.5px] text-muted-foreground">{message}</p> : null}
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-          <table className="min-w-full text-left text-[11.5px]">
-            <thead className="bg-secondary/50 text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
+        <div className="mt-4">
+          <table className="avenues-card-table min-w-full text-left text-[11.5px]">
+            <thead>
               <tr>
                 {previewCols.map((key) => (
-                  <th key={key} className="px-3 py-2 font-semibold">
-                    {meta.fields.find((f) => f.key === key)?.label || key}
-                  </th>
+                  <th key={key}>{meta.fields.find((f) => f.key === key)?.label || key}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.slice(0, 10).map((row) => (
-                <tr key={row.id} className="border-t border-border">
+                <tr key={row.id}>
                   {previewCols.map((key) => (
-                    <td key={key} className="max-w-[220px] truncate px-3 py-2" title={row[key]}>
+                    <td key={key} className="max-w-[220px] truncate" title={row[key]}>
                       {row[key] || "—"}
                     </td>
                   ))}

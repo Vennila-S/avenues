@@ -87,7 +87,11 @@ function CounsellorGroupsNewPage() {
         </p>
       </div>
 
-      <PageHeader eyebrow="Counsellor workspace" title="New group session" />
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title="New group session"
+        description="Build a group from your caseload or a profiling group, set schedule details, then save as draft or plan the session."
+      />
 
       <OfflineNotice label="You are currently offline. The group can be saved as a draft on this device." />
 

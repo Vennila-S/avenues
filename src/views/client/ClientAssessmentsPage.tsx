@@ -7,6 +7,7 @@ import { TrendChart } from "@/components/client/charts";
 import { AbilityPanel, AptitudePanel, InterestPanel, PersonalityPanel } from "@/components/client/ProfilePanels";
 import { Card, CardHead, Chip, Empty, Note, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -38,6 +39,9 @@ function ClientAssessmentsPage() {
           hint={`${num(assessment.completed)} completed of ${num(model.registration.verified)} verified students`}
         />
       </div>
+      <PageRoleSummary>
+        Assessment progress — monitor assigned, completed and pending counts, review institution completion, and export assessment annexures. Read-only aggregates only.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
         <Card>
@@ -45,7 +49,7 @@ function ClientAssessmentsPage() {
             eyebrow="Completion summary"
             title="Assessments by institution"
             description="Eligible students, assigned, completed and pending — the denominator behind each completion rate."
-            action={<ExportButtons annexureKey="assessment_pending" reportName="Pending Assessment Report" />}
+            action={<ExportButtons annexureKey="assessment_pending" reportName="Pending Assessment Report" showLabel={false} />}
           />
           <Table head={["Institution", "Eligible", "Assigned", "Completed", "Pending", "Rate"]} minWidth={560}>
             {institutionRows.map((row) => (

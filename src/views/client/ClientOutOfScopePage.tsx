@@ -14,6 +14,7 @@ function ClientOutOfScopePage() {
       <PageHeader
         eyebrow="Outside Client scope"
         title="This view is not part of the Client role"
+        description="This module is outside Client programme access — use the Client navigation for authorised monitoring views only."
       />
       <RestrictedBlock
         title="This information is restricted and is not available under your current programme access permissions"

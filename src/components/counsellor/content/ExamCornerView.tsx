@@ -50,7 +50,7 @@ export function ExamCornerView() {
     <LibraryPage
       eyebrow="Guidance library"
       title="Exam Corner"
-      description="Entrance examinations directory — CMC exam-corner structure with expandable KPI cards."
+      description="Entrance exam directory for counsellor guidance — search exams, open a profile, and share requirements with students."
       total={rows.length}
       shown={filtered.length}
       search={query}

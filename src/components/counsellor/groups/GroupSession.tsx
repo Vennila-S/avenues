@@ -132,7 +132,7 @@ export function GroupSession({ group, students, participants, onSaved, onComplet
         const filename = await downloadGroupSessionReport(sessionPayload(), roster);
         toast.success(`Downloaded ${filename}`);
       } else {
-        exportGroupSessionSummary({ group: sessionPayload(), participants: roster, format });
+        await exportGroupSessionSummary({ group: sessionPayload(), participants: roster, format });
         toast.success(`Downloaded group session ${format.toUpperCase()}`);
       }
     } catch (error) {

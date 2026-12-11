@@ -102,7 +102,7 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
     else setSelectedIds(mine.map((g) => g.id));
   }
 
-  function exportGroups(list: any[]) {
+  async function exportGroups(list: any[]) {
     if (!list.length) {
       toast.error("Select at least one profiling group to export");
       return;
@@ -118,7 +118,7 @@ export function ProfilingGroupsPanel({ user, students, groups, loading, onChange
     try {
       if (exportFormat === "csv") downloadTableCsv(base, EXPORT_COLUMNS, rows, meta);
       else if (exportFormat === "excel") downloadTableExcel(base, "Profiling", EXPORT_COLUMNS, rows, meta);
-      else downloadTablePdf(base, "Profiling groups", names, EXPORT_COLUMNS, rows, meta);
+      else await downloadTablePdf(base, "Profiling groups", names, EXPORT_COLUMNS, rows, meta);
       toast.success(`Exported ${list.length} group${list.length === 1 ? "" : "s"} as ${exportFormat.toUpperCase()}`);
     } catch (err: any) {
       toast.error(err?.message || "Export failed");

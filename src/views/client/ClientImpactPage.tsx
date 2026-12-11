@@ -7,6 +7,7 @@ import { BreakdownCard } from "@/components/client/BreakdownCard";
 import { BarList } from "@/components/client/charts";
 import { Card, CardHead, Chip, Note, ProgressRow, Table, Td, btn } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { num, pct, prettyDateTime } from "@/lib/client-model";
 import { KpiFigure } from "@/components/common/KpiFigure";
 
@@ -74,6 +75,9 @@ function ClientImpactPage() {
           />
         ))}
       </div>
+      <PageRoleSummary>
+        Programme impact — review consolidated outcomes against the Programme Base, then open the impact report for a printable view.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
         <Card>

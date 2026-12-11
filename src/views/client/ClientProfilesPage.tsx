@@ -5,6 +5,7 @@ import { ExportButtons } from "@/components/client/ExportButtons";
 import { CombinedPanel, GroupingPanel } from "@/components/client/ProfilePanels";
 import { Card, CardHead, Note } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -33,6 +34,9 @@ function ClientProfilesPage() {
           <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={figure.value} />
         ))}
       </div>
+      <PageRoleSummary>
+        Profile insights — review aggregate psychometric patterns for planning groups and sessions; nothing here identifies an individual student.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">
         <CombinedPanel />

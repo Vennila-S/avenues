@@ -26,9 +26,17 @@ function AdminRegistrationPage() {
   ];
 
   return (
-    <AdminRbacGate resourceKey="me_verification" title="Verification progress">
+    <AdminRbacGate
+      resourceKey="me_verification"
+      title="Verification progress"
+      description="Monitor Registration Base vs Programme Base, spot pending or returned records, and clear data discrepancies for M&E."
+    >
       <div className="space-y-6">
-        <PageHeader eyebrow="Admin workspace" title="Verification progress" />
+        <PageHeader
+          eyebrow="Admin workspace"
+          title="Verification progress"
+          description="Monitor Registration Base vs Programme Base, spot pending or returned records, and clear data discrepancies for M&E."
+        />
 
         <AdminFilterBar />
 

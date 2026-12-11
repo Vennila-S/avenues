@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { KpiFigure } from "@/components/common/KpiFigure";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Panel, Detail } from "@/components/counsellor/ui";
 import { FormatDownloadGroup } from "@/components/counsellor/reports/FormatDownloadGroup";
 import { EMPTY_REPORT_FILTERS } from "@/components/counsellor/reports/ReportExportBar";
@@ -163,7 +164,7 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
     if (busyFormat) return;
     setBusyFormat(format);
     try {
-      const result = exportMonthlySummaryTable({ format, rows: exportRows });
+      const result = await exportMonthlySummaryTable({ format, rows: exportRows });
       toast.success(`Downloaded ${result.filename}`);
     } catch (error) {
       console.error(error);
@@ -205,6 +206,9 @@ export function MonthlyReport({ students, groups, requests, guidance, followups,
         busyFormat={busyFormat}
         hint="Monthly operational summary"
       />
+      <PageRoleSummary>
+        Monthly caseload summary — review coverage, assessment, sessions and engagement metrics for your assigned students, then download the pack.
+      </PageRoleSummary>
 
       <MetricSection
         title="Coverage"
@@ -533,7 +537,7 @@ export function GroupReport({ groups, participants }) {
         const filename = await downloadGroupSessionReport(group, members);
         toast.success(`Downloaded ${filename}`);
       } else {
-        exportGroupSessionSummary({ group, participants: members, format });
+        await exportGroupSessionSummary({ group, participants: members, format });
         toast.success(`Downloaded group session ${format.toUpperCase()}`);
       }
     } catch (error) {

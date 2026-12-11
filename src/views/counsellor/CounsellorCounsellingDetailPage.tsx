@@ -262,7 +262,7 @@ function CounsellorCounsellingDetailPage() {
       <PageHeader
         eyebrow={`Counsellor workspace · ${request.request_ref}`}
         title={request.student_name}
-        description={request.institution || student?.school || undefined}
+        description={`${request.institution || student?.school || "Individual counselling"} — accept the request, run the session, record notes and close the case when complete.`}
         actions={
           <Chip tone={statusTone} dot>
             {statusLabel}

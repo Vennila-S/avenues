@@ -37,7 +37,11 @@ function CounsellorFollowupsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Counsellor workspace" title="Follow-ups & mentorship" />
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title="Follow-ups & mentorship"
+        description="Track open follow-ups, mentorship events and digital engagement — log the next contact, mark progress, and keep students moving."
+      />
 
       <OfflineNotice />
 

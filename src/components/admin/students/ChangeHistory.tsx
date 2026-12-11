@@ -1,3 +1,4 @@
+import { InsetList, InsetListItem } from "@/components/common/InsetList";
 import { Empty } from "@/components/client/ui";
 import { formatDateTime } from "@/lib/format";
 
@@ -18,11 +19,11 @@ export function ChangeHistory({ corrections }) {
   }
 
   return (
-    <ol className="space-y-2">
+    <InsetList>
       {corrections.map((row) => (
-        <li key={row.id} className="rounded-lg border border-border bg-card px-3 py-2.5">
+        <InsetListItem key={row.id}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-[11.5px] font-semibold">{row.field_label}</p>
+            <p className="text-[11.5px] font-semibold text-[#4A2410]">{row.field_label}</p>
             <p className="text-[10px] text-muted-foreground">{formatDateTime(row.at)}</p>
           </div>
           <p className="mt-1 text-[11px]">
@@ -41,8 +42,8 @@ export function ChangeHistory({ corrections }) {
               <span className="font-medium text-sky-700">Returned to M&E for verification</span>
             ) : null}
           </div>
-        </li>
+        </InsetListItem>
       ))}
-    </ol>
+    </InsetList>
   );
 }

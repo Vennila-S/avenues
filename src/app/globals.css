@@ -428,6 +428,38 @@
     box-shadow: var(--surface-shadow-sm);
   }
 
+  /* Table rows as spaced white cards on peach (Admin Student records reference) */
+  .avenues-card-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.625rem;
+  }
+  .avenues-card-table thead th {
+    @apply whitespace-nowrap px-3 pb-1 pt-0 text-left text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#4A2410]/70;
+    border: none;
+    background: transparent;
+  }
+  .avenues-card-table tbody tr td {
+    @apply px-3 py-2.5 text-[11.5px] align-middle text-foreground;
+    background-color: #ffffff !important;
+    border-top: 1px solid rgba(179, 93, 45, 0.45);
+    border-bottom: 1px solid rgba(179, 93, 45, 0.45);
+    box-shadow: var(--surface-shadow-sm);
+  }
+  .avenues-card-table tbody tr td:first-child {
+    border-left: 1px solid rgba(179, 93, 45, 0.45);
+    border-top-left-radius: 0.75rem;
+    border-bottom-left-radius: 0.75rem;
+  }
+  .avenues-card-table tbody tr td:last-child {
+    border-right: 1px solid rgba(179, 93, 45, 0.45);
+    border-top-right-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+  }
+  .avenues-card-table tbody tr:hover td {
+    background-color: #fffaf5 !important;
+  }
+
   /* Coverage / table percentage pills — mustard → terracotta heat */
   .avenues-pct-badge {
     @apply inline-flex min-w-[2.75rem] justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white;

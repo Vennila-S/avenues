@@ -19,7 +19,7 @@ export function CareerLibraryHome({ basePath }: { basePath: string }) {
     <div className="avenues-cl space-y-6">
       <CatalogHero
         title="Career Library"
-        description="Explore diverse career paths and discover opportunities that align with your passions and skills."
+        description="Browse career fields and roles to support counselling conversations — search, open a field, then use details with your caseload."
         search={query}
         onSearch={setQuery}
         searchPlaceholder="Search career fields…"

@@ -85,7 +85,11 @@ function CounsellorReportsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Counsellor workspace" title="Reports" />
+      <PageHeader
+        eyebrow="Counsellor workspace"
+        title="Reports"
+        description="Download caseload packs, review the monthly summary, and open student or group session history for your assigned students."
+      />
 
       <OfflineNotice />
 

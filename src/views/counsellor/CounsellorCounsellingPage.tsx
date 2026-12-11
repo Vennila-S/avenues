@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useCollection } from "@/hooks/useCollection";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Metric, Panel, Segmented, inputCls } from "@/components/counsellor/ui";
 import { RequestQueue } from "@/components/counsellor/counselling/RequestQueue";
 import { CreateIndividualSessionForm } from "@/components/counsellor/counselling/CreateIndividualSessionForm";
@@ -116,6 +117,9 @@ function CounsellorCounsellingPage() {
         <Metric label="New requests" value={counts.new} hint="Awaiting your acceptance" icon={Clock} tone="caution" />
         <Metric label="Sessions created" value={counts.scheduled} hint={`${counts.completed} completed`} icon={ClipboardList} tone="info" />
       </div>
+      <PageRoleSummary>
+        Individual counselling queue — accept new requests, create or open sessions, and move pending cases through to completed.
+      </PageRoleSummary>
 
       {creating && (
         <CreateIndividualSessionForm

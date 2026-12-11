@@ -6,6 +6,7 @@ import { DataDownload } from "@/components/client/DataDownload";
 import { FreshnessStrip } from "@/components/client/FreshnessStrip";
 import { Card, CardHead, Chip, Empty, ProgressRow, RestrictedBlock, Table, Td } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num, pct } from "@/lib/client-model";
 
@@ -68,6 +69,9 @@ function ClientEquityPage() {
           <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={num(figure.value)} size="lg" />
         ))}
       </div>
+      <PageRoleSummary>
+        Equity and access — monitor language coverage, accessibility support and flagged gaps so the programme can close access shortfalls.
+      </PageRoleSummary>
 
       <Card>
         <CardHead
@@ -176,6 +180,7 @@ function ClientEquityPage() {
           action={
             <DataDownload
               name="Coverage gap analysis"
+              showLabel={false}
               description="Institutions below the participation thresholds"
               columns={[
                 { key: "institution", label: "Institution" },

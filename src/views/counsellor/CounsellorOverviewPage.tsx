@@ -22,6 +22,7 @@ import {
 } from "@/components/counsellor/reports/ReportExportBar";
 import { Segmented } from "@/components/counsellor/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { type ReportGeoFilters } from "@/lib/counsellorReportExports";
 import { hasRbacPermission } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
@@ -53,12 +54,12 @@ function CounsellorOverviewPage() {
     try {
       const result =
         tab === "report_overview"
-          ? exportStudentReportOverviewPack({
+          ? await exportStudentReportOverviewPack({
               model: reportModel,
               filters,
               format,
             })
-          : exportCoveragePack({
+          : await exportCoveragePack({
               caseload: overview.caseload,
               filters,
               format,
@@ -104,6 +105,9 @@ function CounsellorOverviewPage() {
       {tab === "overview" ? (
         <div className="space-y-6">
           <KpiGrid kpis={overview.kpis} coverage={overview.coverage} />
+          <PageRoleSummary>
+            Your caseload hub — scan assigned students, assessment progress, queue and follow-ups, then open coverage, schedule and priority panels to plan today’s work.
+          </PageRoleSummary>
           <CoveragePanel caseload={overview.caseload} />
           <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
             <SchedulePanel schedule={overview.schedule} />

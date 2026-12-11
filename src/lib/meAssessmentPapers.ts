@@ -1,4 +1,3 @@
-import jsPDF from "jspdf";
 import { gradeBandFromGrade } from "@/lib/careerReport";
 import { getQuestionsForLanguage } from "@/lib/questionBank";
 import { downloadTableCsv, downloadTableExcel } from "@/lib/reportExports";
@@ -61,7 +60,7 @@ const PAPER_COLUMNS = [
   { key: "option_d", label: "Option D" },
 ];
 
-export function downloadAssessmentQuestionsByClass(params: {
+export async function downloadAssessmentQuestionsByClass(params: {
   grade: string;
   language?: string;
   format: "pdf" | "excel" | "csv";
@@ -88,6 +87,7 @@ export function downloadAssessmentQuestionsByClass(params: {
     return pack;
   }
 
+  const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const margin = 14;
   const usable = 182;

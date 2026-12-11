@@ -28,6 +28,7 @@ function ClientGovernancePage() {
       <PageHeader
         eyebrow="Deliverables, quality & governance"
         title="Deliverables, quality assurance and service monitoring"
+        description="Monitor contract deliverables, milestones and quality checks — read-only service monitoring for the programme owner."
       />
       <FreshnessStrip note="Deliverable and milestone dates come from the approved contract schedule; nothing is inferred where a record is missing." />
       <TimelineCard />

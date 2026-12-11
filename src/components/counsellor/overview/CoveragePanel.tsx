@@ -128,7 +128,7 @@ function coverageSummary(caseload: any[]) {
 }
 
 /** Shared top-level export for overview + coverage (uses page scope filters). */
-export function exportCoveragePack({
+export async function exportCoveragePack({
   caseload,
   filters = {},
   groupBy = "institution",
@@ -220,7 +220,7 @@ export function exportCoveragePack({
       },
     ]);
   } else {
-    downloadTablePdf(
+    await downloadTablePdf(
       base,
       "Student coverage matrix",
       "Annexure F · coverage metrics and group matrix for the counsellor caseload.",

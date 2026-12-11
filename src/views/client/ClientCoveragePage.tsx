@@ -8,6 +8,7 @@ import { InstitutionTable } from "@/components/client/InstitutionTable";
 import { TrendChart } from "@/components/client/charts";
 import { Card, CardHead, Chip, Empty, ProgressRow } from "@/components/client/ui";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { KpiFigure } from "@/components/common/KpiFigure";
 import { num } from "@/lib/client-model";
 
@@ -39,6 +40,9 @@ function ClientCoveragePage() {
           <KpiFigure key={figure.label} tone={figure.tone} label={figure.label} value={num(figure.value)} size="lg" />
         ))}
       </div>
+      <PageRoleSummary>
+        Coverage and participation — see reach from registration through counselling by district, institution and cohort, then export participation annexures.
+      </PageRoleSummary>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
         <Card>

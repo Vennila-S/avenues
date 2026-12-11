@@ -25,6 +25,7 @@ export default function CounsellorProfilingPage() {
       <PageHeader
         eyebrow="Counsellor workspace"
         title="Profiling"
+        description="Assign macro profiles, filter by profile type, manage profiling groups, then create group sessions from selected students."
         actions={
           <>
             <Segmented

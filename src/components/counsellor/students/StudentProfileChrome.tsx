@@ -141,7 +141,7 @@ export function StudentProfileChrome({ children }: { children: ReactNode }) {
       <PageHeader
         eyebrow="Counsellor workspace · Student profile"
         title={student.full_name}
-        description={`${ref} · ${cohortShort(student.cohort)} · ${student.grade || "—"} · ${student.school || "—"}`}
+        description={`${ref} · ${cohortShort(student.cohort)} · ${student.grade || "—"} · ${student.school || "—"} — review status tiles, history and reports; schedule sessions or follow-ups from here.`}
         actions={
           <>
             <Chip tone={toneFor(student.assessment_status)} dot className="bg-card/80 text-[10px] shadow-sm">

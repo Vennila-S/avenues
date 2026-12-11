@@ -196,20 +196,17 @@ export function Note({ title, children, tone = "neutral", icon: Icon }) {
 
 export function Table({ head, children, className, minWidth = 620 }) {
   return (
-    <div className={cn("m-3 overflow-hidden rounded-xl border border-[#B35D2D]/55 bg-white sm:m-4", className)}>
+    <div className={cn("px-3 py-3 sm:px-4", className)}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left" style={{ minWidth }}>
+        <table className="avenues-card-table text-left" style={{ minWidth }}>
           <thead>
-            <tr className="border-b border-[#B35D2D]/20 bg-[#FFF1E1]/70">
+            <tr>
               {head.map((cell) => {
                 const alignRight = typeof cell !== "string" && cell?.align === "right";
                 return (
                   <th
                     key={typeof cell === "string" ? cell : cell.key}
-                    className={cn(
-                      "whitespace-nowrap px-3 py-2 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#4A2410]/70",
-                      alignRight && "w-[1%] text-right tabular-nums",
-                    )}
+                    className={cn(alignRight && "!text-right")}
                   >
                     {typeof cell === "string" ? cell : cell.label}
                   </th>
@@ -217,7 +214,7 @@ export function Table({ head, children, className, minWidth = 620 }) {
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#B35D2D]/15 bg-white">{children}</tbody>
+          <tbody>{children}</tbody>
         </table>
       </div>
     </div>
@@ -228,7 +225,7 @@ export function Td({ children, className, align }) {
   return (
     <td
       className={cn(
-        "border-b border-[#B35D2D]/15 bg-white px-3 py-2 text-[11.5px] align-middle",
+        "align-middle",
         align === "right" && "w-[1%] whitespace-nowrap text-right tabular-nums",
         className,
       )}
@@ -333,14 +330,14 @@ export function Segmented({ options, value, onChange, className }) {
   );
 }
 
-/** Excel / CSV / PDF button colours — same group used on counsellor Reports & monitoring. */
+/**
+ * @deprecated Prefer `DownloadFormatBar` / `DownloadMenu` (single Download dropdown).
+ * Kept so leftover single-action call sites do not break.
+ */
 export const downloadBtn = {
-  excel:
-    "inline-flex items-center justify-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11.5px] font-semibold text-emerald-900 transition-colors hover:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-50",
-  csv:
-    "inline-flex items-center justify-center gap-1.5 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11.5px] font-semibold text-sky-900 transition-colors hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-50",
-  pdf:
-    "inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-[11.5px] font-semibold text-violet-900 transition-colors hover:border-violet-400 disabled:cursor-not-allowed disabled:opacity-50",
+  excel: "inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50",
+  csv: "inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50",
+  pdf: "inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50",
 };
 
 export const btn = {

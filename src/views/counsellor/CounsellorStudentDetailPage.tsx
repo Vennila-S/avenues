@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useCollection } from "@/hooks/useCollection";
+import { PageRoleSummary } from "@/components/common/PageRoleSummary";
 import { Chip } from "@/components/counsellor/ui";
 import { HistoryCard } from "@/components/counsellor/students/HistoryCard";
 import {
@@ -106,6 +107,9 @@ function CounsellorStudentDetailPage() {
               hint={student.preferred_language || "English"}
             />
           </div>
+          <PageRoleSummary>
+            Student profile — use the status tiles to see journey, macro and assessment state, then open reports, sessions or follow-ups for this student.
+          </PageRoleSummary>
 
           <div>
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
